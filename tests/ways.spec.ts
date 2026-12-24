@@ -12,9 +12,10 @@ test.afterEach(() => expect(errors).toEqual([]));
 const line = (page: Page) => page.getByRole("combobox").or(page.locator(".say input")).first();
 
 test("every day of the bakery shows its first page", async ({ page }) => {
-  const says: Record<string, string> = {
-    normal: "Hallo, Lena.", first: "Willkommen bei Bäckerei Krume.", many: "Alle 24", two: "Bitte neu starten", broken: "Dateien ist gerade gestört.",
-    empty: "Noch ist keine App für dich offen.", nodev: "Hallo, Lena.", noai: "Formbricks ist angefragt.", guest: "Bäckerei Krume hat dir 2 Apps geöffnet",
+  const hello = /^(Hallo|Guten Morgen|Guten Abend), Lena\.$/; // whatever the hour
+  const says: Record<string, string | RegExp> = {
+    normal: hello, first: "Willkommen bei Bäckerei Krume.", many: "Alle 24", two: "Bitte neu starten", broken: "Dateien ist gerade gestört.",
+    empty: "Noch ist keine App für dich offen.", nodev: hello, noai: "Formbricks ist angefragt.", guest: "Bäckerei Krume hat dir 2 Apps geöffnet",
   };
   for (const [scene, text] of Object.entries(says)) {
     await page.goto(`/?scene=${scene}`);
