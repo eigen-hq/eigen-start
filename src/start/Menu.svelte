@@ -1,6 +1,6 @@
 <script lang="ts">
   // What one can do about an app, right where it stands.
-  import AppIcon from "../ds/AppIcon.svelte";
+  import AppIcon from "@cell/ui/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
   import { w } from "../lib/words/index.ts";
@@ -44,7 +44,7 @@
 </script>
 
 <div class="pop" role="menu" tabindex="-1" aria-label={a.label} bind:this={el} style:left="{left}px" style:top="{top}px" style:width="{width}px" onkeydown={keys}>
-  <div class="pt"><AppIcon title={a.label} mark={a.mark} state={a.state} size={40} /><span><b>{a.label}</b><small>{a.note || a.product || a.use}</small></span></div>
+  <div class="pt"><AppIcon title={a.label} mark={a.mark} class={a.state} size={40} /><span><b>{a.label}</b><small>{a.note || a.product || a.use}</small></span></div>
   {#each todo as d (d.label)}
     {#if d.href}<a role="menuitem" href={d.href} target="_blank" rel="noopener" onclick={() => run(d)}><Icon name={d.icon} size={18} />{d.label}</a>
     {:else}<button role="menuitem" onclick={() => run(d)}><Icon name={d.icon} size={18} />{d.label}</button>{/if}

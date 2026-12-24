@@ -2,7 +2,7 @@
 // the person's language, with the product's own name below (E-562), and with
 // what they asked for and does not run yet beside them.
 import type { Schemas } from "../lib/api/client.ts";
-import { logo, type Logo } from "../ds/logos.ts";
+import { logo, type Logo } from "@cell/ui/logos";
 import { w } from "../lib/words/index.ts";
 
 export type App = Schemas["MyApp"];

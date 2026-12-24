@@ -3,7 +3,7 @@
   import Mark from "@cell/ui/Mark.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
   import { onDay } from "../lib/dates.ts";
-  import { qr } from "../lib/qr.ts";
+  import { qr } from "@cell/ui/qr";
   import { w } from "../lib/words/index.ts";
   import type { Ui } from "./ui.svelte.ts";
   let { ui }: { ui: Ui } = $props();

@@ -1,7 +1,7 @@
 <script lang="ts">
   // Something opens: its tile flies to the middle while the screen becomes
   // the whole window, and the browser is on its way there meanwhile.
-  import AppIcon from "../ds/AppIcon.svelte";
+  import AppIcon from "@cell/ui/AppIcon.svelte";
   import { still, type Ui } from "./ui.svelte.ts";
   let { ui }: { ui: Ui } = $props();
   const e = $derived(ui.entering!);

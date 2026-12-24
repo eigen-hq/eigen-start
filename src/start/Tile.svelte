@@ -1,7 +1,7 @@
 <script lang="ts">
   // One app: its logo, what it is for, and the way in. It is a link, so a
   // new tab, a bookmark or dragging it out works as everywhere.
-  import AppIcon from "../ds/AppIcon.svelte";
+  import AppIcon from "@cell/ui/AppIcon.svelte";
   import type { Item } from "./shelf.ts";
   import type { Ui } from "./ui.svelte.ts";
   let { ui, app, i = 0, wide = false }: { ui: Ui; app: Item; i?: number; /** With what one does in it beside the name. */ wide?: boolean } = $props();
@@ -20,5 +20,5 @@
   role={app.state ? "button" : undefined} draggable={!!app.url}
   onclick={(e) => (held ? (e.preventDefault(), (held = false)) : ui.tap(e, app))}
   oncontextmenu={(e) => (e.preventDefault(), ui.showMenu(app, e.currentTarget))} ontouchstart={touch} ontouchend={lift} ontouchmove={lift} ontouchcancel={lift}>
-  <AppIcon title={app.label} mark={app.mark} state={app.state} size="var(--ai)" /><span>{app.label}{#if wide && more}<small>{more}</small>{/if}</span>
+  <AppIcon title={app.label} mark={app.mark} class={app.state} size="var(--ai)" /><span>{app.label}{#if wide && more}<small>{more}</small>{/if}</span>
 </a>
