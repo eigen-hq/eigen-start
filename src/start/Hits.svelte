@@ -1,7 +1,7 @@
 <script lang="ts">
   // What the line found: apps, what lies in them, and what the agent can do
   // about it, each one Enter away.
-  import AppIcon from "../ds/AppIcon.svelte";
+  import AppIcon from "@cell/ui/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
   import { ago } from "../lib/dates.ts";
@@ -20,7 +20,7 @@
   <div class="hits" id="hits" role="listbox" aria-label={w.hits.list}>
     {#each ui.hits as h, i (h.key)}
       <button class="hit" id="hit-{i}" role="option" tabindex="-1" aria-selected={i === ui.sel} data-key={h.key} onclick={(e) => ui.take(h, e.currentTarget)} onpointermove={() => (ui.sel = i)}>
-        {#if h.kind === "app" || h.kind === "closed"}<AppIcon title={h.app.label} mark={h.app.mark} state={h.kind === "closed" ? "ask" : h.app.state} size={40} /><span><b>{@render hl(h.app.label)}</b><small>{#if h.kind === "closed"}{w.hits.closed}{:else if h.app.note}{h.app.note}{:else}{@render hl([h.app.product, h.app.use].filter(Boolean).join(" | "))}{/if}</small></span>
+        {#if h.kind === "app" || h.kind === "closed"}<AppIcon title={h.app.label} mark={h.app.mark} class={h.kind === "closed" ? "ask" : h.app.state} size={40} /><span><b>{@render hl(h.app.label)}</b><small>{#if h.kind === "closed"}{w.hits.closed}{:else if h.app.note}{h.app.note}{:else}{@render hl([h.app.product, h.app.use].filter(Boolean).join(" | "))}{/if}</small></span>
         {:else if h.kind === "doc"}
           {@const a = h.doc.app ? ui.w.item(h.doc.app) : undefined}
           {#if h.doc.app}<AppIcon title={a?.label ?? h.doc.app} mark={a?.mark} size={40} />{:else}<span class="ic0"><Icon name="write" size={20} /></span>{/if}<span><b>{@render hl(h.doc.title)}</b><small>{sub(h)}</small>{#if h.doc.snippet}<small class="x">{@render hl(h.doc.snippet)}</small>{/if}</span>

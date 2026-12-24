@@ -1,7 +1,7 @@
 <script lang="ts">
   // Beside the conversation: what runs for the person and what they asked
   // before; while they search, where the hits lie.
-  import AppIcon from "../ds/AppIcon.svelte";
+  import AppIcon from "@cell/ui/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { w } from "../lib/words/index.ts";
   import type { Talk } from "./talks.ts";

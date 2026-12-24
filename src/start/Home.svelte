@@ -1,6 +1,6 @@
 <script lang="ts">
   // The first page: the greeting and the person's apps, as many as fit.
-  import AppIcon from "../ds/AppIcon.svelte";
+  import AppIcon from "@cell/ui/AppIcon.svelte";
   import { w } from "../lib/words/index.ts";
   import Greeting from "./Greeting.svelte";
   import Plus from "./Plus.svelte";

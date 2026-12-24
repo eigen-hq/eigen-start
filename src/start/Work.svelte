@@ -2,7 +2,7 @@
   // Where one finds, asks and has things done.
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
-  import AppIcon from "../ds/AppIcon.svelte";
+  import AppIcon from "@cell/ui/AppIcon.svelte";
   import Prose from "../lib/Prose.svelte";
   import { ago } from "../lib/dates.ts";
   import { w } from "../lib/words/index.ts";

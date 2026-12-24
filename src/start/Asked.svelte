@@ -1,7 +1,7 @@
 <script lang="ts">
   // A request to the people who look after the IT, as a conversation: what
   // was asked, where it stands, and what one can do about it.
-  import AppIcon from "../ds/AppIcon.svelte";
+  import AppIcon from "@cell/ui/AppIcon.svelte";
   import { ago } from "../lib/dates.ts";
   import { w } from "../lib/words/index.ts";
   import { coming, item, type Request } from "./shelf.ts";
@@ -27,7 +27,7 @@
       {#if app && r.state !== "withdrawn" && r.state !== "declined"}
         {#if app.url}
           <a class="crd" href={app.url} onclick={(e) => ui.tap(e, app)}><AppIcon title={app.label} mark={app.mark} size={44} /><span><b>{app.label}</b><small>{app.product || app.use || w.app.signedIn}</small></span></a>
-        {:else}<div class="crd"><AppIcon title={app.label} mark={app.mark} state={app.state} size={44} /><span><b>{app.label}</b><small>{app.note}</small></span></div>{/if}
+        {:else}<div class="crd"><AppIcon title={app.label} mark={app.mark} class={app.state} size={44} /><span><b>{app.label}</b><small>{app.note}</small></span></div>{/if}
       {/if}
       {#if r.next.includes("withdraw")}<div class="bts"><button class="b" onclick={() => ui.w.withdraw(r.id).catch(ui.oops)}>{w.request.back}</button></div>{/if}
     </div>

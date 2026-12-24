@@ -5,7 +5,7 @@
 // while it grows, and a sentence written the same twice is done. The level
 // of the same microphone moves the waves in the line.
 import { api, ApiError, must } from "./api/client.ts";
-import { Agreement, RATE, wav } from "./dictation.ts";
+import { Agreement, RATE, wav } from "@cell/ui/dictation";
 import { w } from "./words/index.ts";
 
 /** The browser can hear the microphone. */

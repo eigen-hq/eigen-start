@@ -1,9 +1,9 @@
 <script lang="ts">
   // The person: how they sign in, where and how the agent writes them, what
   // it remembers, and their own assistant.
-  import AppIcon from "../ds/AppIcon.svelte";
+  import AppIcon from "@cell/ui/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import { logo } from "../ds/logos.ts";
+  import { logo } from "@cell/ui/logos";
   import Mascot from "@cell/ui/Mascot.svelte";
   import { signIn, signOut } from "../lib/api/auth.ts";
   import { codeOf } from "../lib/api/client.ts";

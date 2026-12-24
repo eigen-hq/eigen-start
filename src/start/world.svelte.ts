@@ -6,7 +6,7 @@ import { api, must, type Schemas } from "../lib/api/client.ts";
 import { called } from "../lib/api/auth.ts";
 import { keep } from "../lib/keep.ts";
 import { follow } from "../lib/live.ts";
-import { coalesce } from "../lib/newest.ts";
+import { coalesce } from "@cell/ui/newest";
 import { w } from "../lib/words/index.ts";
 import { onDay } from "../lib/dates.ts";
 import { fresh, kind, says, shown, title, type Device, type Kind } from "./computers.ts";

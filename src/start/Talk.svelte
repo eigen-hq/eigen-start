@@ -1,7 +1,7 @@
 <script lang="ts">
   // A conversation with the agent: the person's words on the right, the
   // agent's as plain text, and under them only what is needed to go on.
-  import AppIcon from "../ds/AppIcon.svelte";
+  import AppIcon from "@cell/ui/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { ago } from "../lib/dates.ts";
   import { fault } from "../lib/fault.ts";
@@ -94,7 +94,7 @@
           {:else if t.phase === "Failed"}<p>{w.talk.failed}</p>{/if}
 
           {#if c.apps.length}
-            <div class="src">{#each c.apps.flatMap((n) => ui.w.item(n) ?? []) as a (a.name)}<a href={a.url ?? "#"} onclick={(e) => ui.tap(e, a)}><AppIcon title={a.label} mark={a.mark} state={a.state} size={34} /><span><b>{a.label}</b><small>{a.note || a.product || a.use}</small></span></a>{/each}</div>
+            <div class="src">{#each c.apps.flatMap((n) => ui.w.item(n) ?? []) as a (a.name)}<a href={a.url ?? "#"} onclick={(e) => ui.tap(e, a)}><AppIcon title={a.label} mark={a.mark} class={a.state} size={34} /><span><b>{a.label}</b><small>{a.note || a.product || a.use}</small></span></a>{/each}</div>
           {/if}
           {#if t.answer?.sources?.length}
             <div class="web"><small>{w.talk.sources}</small>{#each t.answer.sources.slice(0, 5) as x (x.url)}<a class="lk" href={x.url} target="_blank" rel="noopener noreferrer">{short(x.title || new URL(x.url).hostname, 70)}</a>{/each}</div>

@@ -4,7 +4,7 @@
 // After the console's ds/talk/follow.svelte.ts.
 import { api, must, type Schemas } from "../lib/api/client.ts";
 import { follow, hear, quiet, settled, type RunEvent } from "../lib/live.ts";
-import { coalesce, newest, STALE } from "../lib/newest.ts";
+import { coalesce, newest, STALE } from "@cell/ui/newest";
 import { turns } from "../lib/thread.ts";
 import { trail } from "../lib/looking.ts";
 import { said } from "../lib/said.ts";
