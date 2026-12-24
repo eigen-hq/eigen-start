@@ -20,7 +20,7 @@
   import Plate from "./Plate.svelte";
   import Say from "./Say.svelte";
   import Table from "./Table.svelte";
-  import { still, Ui, wait, type View } from "./ui.svelte.ts";
+  import { still, type Toast, Ui, wait, type View } from "./ui.svelte.ts";
   import Work from "./Work.svelte";
   import type { World } from "./world.svelte.ts";
   let { world }: { world: World } = $props();
@@ -82,6 +82,12 @@
     const timer = setTimeout(() => ui.toast === t && (ui.toast = null), t.why ? 9000 : 5200);
     return () => clearTimeout(timer);
   });
+
+  /** Does what the message offers. In the markup the message is gone with ui.toast, here it stays in hand. */
+  function press(t: Toast) {
+    ui.toast = null;
+    t.act?.run();
+  }
 
   function keys(e: KeyboardEvent) {
     const a = document.activeElement, field = !!a?.matches("input, textarea");
@@ -188,7 +194,7 @@
   {#if ui.menu}{#key ui.menu}<Menu {ui} />{/key}{/if}
   {#if ui.toast}
     {@const t = ui.toast}
-    {#key t}<div class="toast" role="status"><span>{t.text}{#if t.why}<small>{t.why}</small>{/if}</span>{#if t.act}<button onclick={() => ((ui.toast = null), t.act!.run())}>{t.act.label}</button>{/if}</div>{/key}
+    {#key t}<div class="toast" role="status"><span>{t.text}{#if t.why}<small>{t.why}</small>{/if}</span>{#if t.act}<button onclick={() => press(t)}>{t.act.label}</button>{/if}</div>{/key}
   {/if}
   {#if ui.entering}<Enter {ui} />{/if}
 </div>

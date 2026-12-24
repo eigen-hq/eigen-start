@@ -49,6 +49,9 @@ test("locks a lost computer with the keyboard", async ({ page }) => {
   await page.getByRole("button", { name: /Noch einmal/ }).press("Enter");
   await expect(page.getByText("Dein Computer ist zu.")).toBeVisible();
   await expect(page.getByText("Du bist jetzt überall abgemeldet")).toBeVisible();
+  // The way back in works.
+  await Promise.all([page.waitForEvent("load"), page.getByRole("button", { name: "Neu anmelden" }).click()]);
+  await expect(page).toHaveURL("/");
 });
 
 test("a guest sees their apps and nothing else", async ({ page }) => {
