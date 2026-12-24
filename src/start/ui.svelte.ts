@@ -382,9 +382,11 @@ export class Ui {
       this.say_(w.news.locked, "neutral");
       this.toast = { text: w.plate.signedOut, act: { label: w.plate.again, run: () => location.assign("/") }, stays: true };
     } catch (e) {
+      // It may be locked all the same, with only the signing out not done: the page says what is.
+      await this.w.readComputers().catch(() => undefined);
       this.leaving = false;
       this.oops(e);
-      throw e;
+      if (!this.w.devices.find((d) => d.id === id)?.lost) throw e;
     }
   };
   unlock = async (id: string) => {

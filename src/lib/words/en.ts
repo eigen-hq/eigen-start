@@ -113,7 +113,7 @@ export const en: Words = {
   groups: { work: "Working together", business: "Customers and money", team: "Team and every day", make: "Design and build", you: "For you", other: "More" },
   all: { title: "All apps", sub: (n) => `${n} are open to you. Just type to find one.` },
 
-  line: { ask: "What do you need?", find: "Find an app or what is in it", go: "Just start typing", on: "Write on", me: "Or simply tell me", app: "Find an app", answer: "Your answer", send: "Go", speak: "Speak", stop: "Done speaking" },
+  line: { ask: "What do you need?", find: "Find an app or what is in it", go: "Just start typing", on: "Reply", me: "Or simply tell me", app: "Find an app", answer: "Your answer", send: "Go", speak: "Speak", stop: "Done speaking" },
   start: {
     title: "What do you need?",
     first: "You can ask me anything.",
@@ -277,8 +277,8 @@ export const en: Words = {
     none: {
       h: "Make this computer yours",
       p: "Then it keeps itself up to date, and if it is ever gone, you lock it here.",
-      steps: [["Load the file", "It works for an hour and only for this computer."], ["Open the file", "A double click, then the computer's password."], ["It lights up", "That is all there is to do."]],
-      load: "Load the file",
+      steps: [["Download the file", "It works for an hour and only for this computer."], ["Open the file", "A double click, then the computer's password."], ["It lights up", "That is all there is to do."]],
+      load: "Download the file",
       other: "Fedora, openSUSE or Red Hat?",
       otherBack: "Ubuntu, Debian or Mint?",
       line: "Rather in the terminal?",

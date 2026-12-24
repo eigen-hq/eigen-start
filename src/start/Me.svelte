@@ -66,7 +66,7 @@
       <section><h3>{w.me.signIn}</h3>
         <div class="rw"><span><b>{w.me.password}</b><small>{s.signIn.passwordSet ? w.me.passwordSet(onDay(s.signIn.passwordSet)) : w.me.passwordNone}</small></span><button class="b" onclick={() => signIn("password")}>{w.me.change}</button></div>
         {#each s.signIn.phones as p, i (p.id)}
-          <div class="rw"><span><b>{p.name}</b><small>{w.me.phoneCodes(onDay(p.added))}</small></span>{#if s.signIn.phones.length > 1 && i < s.signIn.phones.length - 1}<button class="b" onclick={() => doing(s.removePhone(p.id))}>{w.me.remove}</button>{:else}<button class="b" onclick={() => signIn("phone")}>{w.phone.new}</button>{/if}</div>
+          <div class="rw"><span><b>{p.name || w.computer.phone}</b><small>{w.me.phoneCodes(onDay(p.added))}</small></span>{#if s.signIn.phones.length > 1 && i < s.signIn.phones.length - 1}<button class="b" onclick={() => doing(s.removePhone(p.id))}>{w.me.remove}</button>{:else}<button class="b" onclick={() => signIn("phone")}>{w.phone.new}</button>{/if}</div>
         {:else}<div class="rw"><span><b>{w.phone.codes}</b><small>{w.phone.noCodes}</small></span><button class="b" onclick={() => signIn("phone")}>{w.phone.add}</button></div>{/each}
       </section>
     {/if}

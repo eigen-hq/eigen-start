@@ -20,7 +20,10 @@ export const shown = (d: Device) => d.state !== "left" && d.state !== "erased";
 const DAY = 86_400_000;
 /** Joined within the last hour. */
 export const fresh = (d: Device, now = Date.now()) => now - new Date(d.joined).getTime() < DAY / 24;
-export const title = (d: Device) => d.name || [d.vendor, d.model].filter(Boolean).join(" ") || w.computer.yours;
+/** Its name as people say it: the one somebody gave it, else what it is, such
+ * as ThinkPad X1 Carbon. A host name (lena-thinkpad, DESKTOP-4F8A2) and a part
+ * number (20XW005PGE) are neither. */
+export const title = (d: Pick<Device, "name" | "model">) => [d.name, d.model].find((x) => x && / /.test(x.trim())) ?? w.computer.yours;
 const issue = (d: Device) => d.issues[0]?.key;
 
 /** Its state in a few words, for the edge and beside its picture. */

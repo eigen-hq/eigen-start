@@ -3,6 +3,8 @@ import { test } from "node:test";
 import { look, trail } from "../src/lib/looking.ts";
 import { plain, prose } from "../src/lib/prose.ts";
 import { turns } from "../src/lib/thread.ts";
+import { w } from "../src/lib/words/index.ts";
+import { title } from "../src/start/computers.ts";
 
 const label = (a: string) => ({ nextcloud: "Files" })[a] ?? "";
 
@@ -39,4 +41,9 @@ test("a transcript becomes turns, and the model's brief never shows as the perso
   assert.equal(t.length, 1);
   assert.ok(t[0]!.from?.first);
   assert.deepEqual(t[0]!.outcome, { kind: "answer", text: "Done.", seq: 1 });
+});
+
+test("a computer goes by a name people say", () => {
+  for (const [name, model, want] of [["Lena's laptop", "ThinkPad X1 Carbon", "Lena's laptop"], ["lena-thinkpad", "ThinkPad X1 Carbon", "ThinkPad X1 Carbon"], ["DESKTOP-4F8A2", "20XW005PGE", w.computer.yours]] as const)
+    assert.equal(title({ name, model }), want);
 });
