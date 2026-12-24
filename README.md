@@ -1,0 +1,50 @@
+# Eigen Start
+
+The page for everyone who works at a company that runs on the
+[platform](https://github.com/eigen-hq/eigen-platform): their apps, their computer, and one line that
+finds things, answers and gets things done. The console is for those who run the cell; this page is
+for all the others.
+
+The name is a working title. It stands in one place, `src/brand.ts`.
+
+## What it does
+
+- **Apps.** Every app the person may open, by what it is for. One they asked for shows how far it is.
+- **One line.** Opens an app, finds what is written in the apps, answers questions, takes on a task.
+- **Their computer.** How it is, what to do about it, and locking it when it is gone.
+- **Themselves.** Sign-in, where and how the agent writes them, what it remembers, their own AI.
+
+It only shows what the platform's API gives this person. There is no server of its own, no database
+and no key: static files that the platform hands out on `start.<domain>`.
+
+## Work on it
+
+```
+npm ci
+npm run dev        # http://localhost:5220, without a cell
+npm run check      # types and unit tests
+npm run e2e        # the ways people take, in a browser
+npm run build
+```
+
+`npm run dev` answers from a made-up bakery (`mock/`). `?scene=` shows another day there: `normal`,
+`first`, `many`, `two`, `broken`, `empty`, `nodev`, `noai`, `guest`.
+
+When the platform's API changes: `npm run api -- ../eigen-platform` takes over the calls listed in
+`api/operations.txt`; the type check says what no longer fits.
+
+To release, raise `version` in `package.json` and merge to `main`: the workflow puts the built page into
+`start.tar.gz` of that release, and the platform's `Dockerfile` names the release it builds in.
+
+## Where things are
+
+| Folder | What is in it |
+|---|---|
+| `src/start` | The page: `world` is what it knows, `ui` where the person is, the rest are views |
+| `src/lib` | Sign-in, the API, live news, dates, prose; `words/` holds every word people read |
+| `src/ds` | Building blocks only this page has; the shared ones are in `@cell/ui` |
+| `mock` | The made-up bakery behind `npm run dev` |
+
+## License
+
+[AGPL-3.0](LICENSE)

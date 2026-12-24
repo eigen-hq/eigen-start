@@ -1,0 +1,75 @@
+<script lang="ts">
+  // The one line: it opens an app, finds what lies in one, asks and has
+  // things done. It stands in the same place on every side of the page.
+  import Icon from "@cell/ui/Icon.svelte";
+  import { ApiError } from "../lib/api/client.ts";
+  import { canSpeak, listen, type Listening } from "../lib/voice.ts";
+  import { w } from "../lib/words/index.ts";
+  import { still, type Ui } from "./ui.svelte.ts";
+  let { ui }: { ui: Ui } = $props();
+  const s = $derived(ui.w);
+  const hidden = $derived(ui.view === "back" || ui.view === "mob");
+  const rest = $derived(s.ai ? w.line.ask : w.line.find);
+  const place = $derived(
+    ui.view === "work" ? (ui.mode === "talk" ? (ui.conversation?.asks.length ? w.line.answer : w.line.on) : s.ai ? w.line.go : rest) : ui.view === "me" && s.ai ? w.line.me : ui.view === "all" ? w.line.app : rest,
+  );
+  // At rest it shows what one can say, one after the other.
+  const shows = $derived(s.ai && ui.view === "home" && !still());
+  let n = $state(0);
+  const l = $derived([rest, ...ui.ideas.map(([, t]) => t)]);
+  $effect(() => {
+    if (!shows) return;
+    const t = setInterval(() => n++, 4600);
+    return () => clearInterval(t);
+  });
+
+  let mic = $state<Listening | null>(null), opening: AbortController | undefined;
+  $effect(() => () => (opening?.abort(), mic?.cancel()));
+  async function speak() {
+    if (mic) return mic.stop();
+    if (opening) return;
+    opening = new AbortController();
+    if (ui.view !== "work") await ui.go("work", "start");
+    const base = ui.q ? `${ui.q.trimEnd()} ` : "";
+    try {
+      ui.listening = true;
+      mic = await listen({
+        heard: (done, growing) => ((ui.q = `${base}${done}${growing}`), ui.typed()),
+        writing: () => {},
+        end: (failure) => {
+          mic = null;
+          ui.listening = false;
+          if (failure) ui.oops(failure instanceof ApiError ? failure : new Error(failure));
+          void ui.focus();
+        },
+      }, opening.signal);
+    } catch (e) {
+      ui.listening = false;
+      ui.oops(e);
+    } finally {
+      opening = undefined;
+    }
+  }
+
+  function keys(e: KeyboardEvent) {
+    if (e.isComposing || (e.key !== "ArrowDown" && e.key !== "ArrowUp") || ui.view !== "work" || !ui.hits.length) return;
+    e.preventDefault();
+    const n = ui.hits.length;
+    ui.sel = (ui.sel + (e.key === "ArrowDown" ? 1 : -1) + n) % n;
+    const h = ui.hits[ui.sel];
+    if (h?.kind === "idea") ui.q = h.text;
+    document.getElementById(`hit-${ui.sel}`)?.scrollIntoView({ block: "nearest" });
+  }
+  // It leads to where one asks and finds; on a phone only once one taps it.
+  const enter = () => ui.view !== "work" && void ui.go("work", ui.q.trim() ? "hits" : "start");
+</script>
+
+<form class="say" class:off={hidden} class:auto={shows && !ui.q} class:rec={!!mic && !ui.q} inert={hidden} autocomplete="off" onsubmit={(e) => (e.preventDefault(), mic?.cancel(), ui.submit())}>
+  <span class="lead"><Icon name={s.ai ? "ai" : "search"} size={18} /></span>
+  <input type="text" bind:this={ui.input} bind:value={ui.q} oninput={ui.typed} onfocus={enter} onkeydown={keys} placeholder={shows ? " " : place} aria-label={place} autocomplete="off" enterkeyhint="send" maxlength="4000"
+    role="combobox" aria-expanded={ui.mode === "hits" && ui.hits.length > 0} aria-controls="hits" aria-activedescendant={ui.mode === "hits" && ui.sel >= 0 ? `hit-${ui.sel}` : undefined} />
+  <span class="ph" aria-hidden="true">{#if shows}{#key n}<b>{l[n % l.length]}</b>{/key}{/if}</span>
+  <span class="wv" aria-hidden="true">{#each Array(18) as _, i (i)}<i></i>{/each}</span>
+  {#if s.ai && s.place.voice && canSpeak}<button type="button" class="mic" class:on={!!mic} aria-pressed={!!mic} aria-label={mic ? w.line.stop : w.line.speak} onclick={speak}><Icon name={mic ? "stop" : "mic"} size={18} /></button>{/if}
+  <button class="go" aria-label={w.line.send}><Icon name="up" size={18} /></button>
+</form>

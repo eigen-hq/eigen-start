@@ -1,0 +1,33 @@
+# CLAUDE.md
+
+Instructions for coding agents in this repo. Codex reads the same file as `AGENTS.md`.
+
+This is the page for people who work at a company, not for those who run its IT. The product, its
+principles and its guardrails are in eigen-platform's `CLAUDE.md`; they hold here too.
+
+## What this page is
+
+- **For someone without IT knowledge.** They want their apps, an answer, or something done. Everything
+  else stays away. What only an admin could need belongs in the console.
+- **A laptop.** Its screen holds apps and answers, its edge says how the computer is, its back what to
+  do about it. Something new finds its place in this picture, or it is not needed.
+- **One line for everything.** No second search, no chat window beside it, no menu of functions.
+
+## Rules
+
+- **Only the platform's API.** No server of its own, no storage but the browser's, no key. If the API
+  lacks something, add it in eigen-platform, for every client, never around it.
+- **Every word is in `src/lib/words`**, in German and English. No status codes, field names or product
+  internals; a failure says what is, why, and what helps (`lib/fault.ts`).
+- **Look and shared parts come from `@cell/ui`.** An icon or a base style that is missing goes there.
+  `src/ds` holds only what this page alone has.
+- **Technical names stay neutral** ("start"); the product's name is in `src/brand.ts` only.
+- **The page's security policy allows no inline styles or scripts and no data: addresses.** Set a style
+  with `style:`, never with `style="..."`.
+- Language of code, docs and commits: English. Commits: Conventional Commits.
+
+## Before you hand over
+
+`npm run check`, then look at what you changed in `npm run dev`: light and dark, on a desk and at 390 px,
+and in every scene it touches (`?scene=`, see README). It stands still with reduced motion and works with
+the keyboard alone.

@@ -1,0 +1,182 @@
+// `npm run dev`: the page without a cell. It answers the calls the page
+// makes from the made-up bakery in cell.ts and signs the person in with a
+// token that is no token. ?scene=first shows another day (cell.ts, scenes);
+// every load with it starts that day anew.
+import type { IncomingMessage, ServerResponse } from "node:http";
+import type { Plugin } from "vite";
+import { run } from "./agent.ts";
+import { blank, cell, joined, ME, newRequest, scenes, type Cell, type S, type Scene, type Talk } from "./cell.ts";
+
+const day = new Map<Scene, Cell>();
+const events = new Set<ServerResponse>(), streams = new Map<string, Set<ServerResponse>>();
+const sceneOf = (req: IncomingMessage) => (/(?:^|; )scene=(\w+)/.exec(req.headers.cookie ?? "")?.[1] ?? "normal") as Scene;
+const sse = (res: ServerResponse, e: object) => res.write(`data: ${JSON.stringify(e)}\n\n`);
+
+const tokens = (name: string) => JSON.stringify({ access: "mock", idToken: `mock.${Buffer.from(JSON.stringify({ name })).toString("base64url")}.mock`, expires: 8.64e15, obtained: 0 });
+
+class Refusal extends Error {
+  readonly status: number;
+  readonly body: object;
+  constructor(status: number, code: string, error: string) {
+    super(error);
+    this.status = status;
+    this.body = { error, code };
+  }
+}
+const gone = () => new Refusal(404, "not-found", "It is not there any more");
+
+const view = (t: Talk) => ({ ...t, items: undefined });
+type Call = { c: Cell; id: string; at: string; q: URLSearchParams; body: Record<string, unknown> };
+const task = ({ c, id }: Call) => c.tasks.find((t) => t.name === id) ?? (() => { throw gone(); })();
+const moved = (t: Talk) => events.forEach((r) => sse(r, { type: "MODIFIED", kind: "Task", name: t.name, phase: t.phase }));
+const go = (c: Cell, t: Talk, text: string) => run(c, t, text, () => moved(t), (e) => streams.get(t.name)?.forEach((r) => sse(r, e)));
+const req = ({ c, id }: Call) => c.requests.find((r) => r.id === id) ?? (() => { throw gone(); })();
+const dev = ({ c, id }: Call) => c.devices.devices.find((d) => d.id === id) ?? (() => { throw gone(); })();
+const now = () => new Date().toISOString();
+const fold = (s: string) => s.toLowerCase();
+
+const routes: Record<string, (x: Call) => unknown> = {
+  "GET whoami": ({ c }) => c.caller,
+  "GET me/workplace": ({ c }) => c.place,
+  "GET me/apps": ({ c, q }) => {
+    const f = fold(q.get("for") ?? "");
+    return f ? [...c.apps, ...c.closed].filter((a) => fold(`${a.title} ${a.usedFor ?? ""}`).includes(f)) : c.apps;
+  },
+  "GET me/requests": ({ c }) => ({ items: c.requests, cursor: "1", more: false }),
+  "POST me/requests": ({ c, body }) => {
+    const b = body as S["MyRequestNew"], a = c.closed.find((x) => x.name === b.app);
+    const r = newRequest(Date.now(), `r${Date.now()}`, a?.title ?? b.what ?? "", "sent", { kind: b.kind, what: b.what, ...(a && { app: { name: a.name, title: a.title } }), changedAt: now(), createdAt: now() });
+    c.requests.push(r);
+    return r;
+  },
+  "POST me/requests/*/messages": (x) => Object.assign(req(x), { state: "looking", messages: [...req(x).messages, { at: now(), from: "you", name: "Lena Krämer", text: String(x.body.text) }], changedAt: now() }),
+  "POST me/requests/*/withdraw": (x) => Object.assign(req(x), { state: "withdrawn", next: [], changedAt: now() }),
+  "GET context": ({ c, q }) => {
+    const f = fold(q.get("q") ?? "").split(/\s+/).filter((w) => w.length > 1);
+    return c.entries.filter((e) => f.some((w) => fold(`${e.title} ${e.body}`).includes(w))).map((e) => ({ ...e, body: undefined, snippet: e.body?.split("\n")[0] }));
+  },
+  "GET context/*": ({ c, id }) => c.entries.find((e) => e.id === id) ?? (() => { throw gone(); })(),
+  "GET tasks": ({ c }) => c.tasks.map(view),
+  "POST tasks": ({ c, body }) => {
+    const t = blank(`ask-${Date.now().toString(36)}`, String(body.input), Date.now());
+    c.tasks.unshift(t);
+    go(c, t, t.input);
+    return view(t);
+  },
+  "GET tasks/*": (x) => view(task(x)),
+  "GET tasks/*/items": (x) => task(x).items,
+  "POST tasks/*/reply": (x) => {
+    const t = task(x), text = String(x.body.text);
+    t.proposal = null;
+    if (t.phase === "Running" || t.phase === "Pending") (t.queued ??= []).push({ by: ME, at: now(), text });
+    else {
+      t.reply = { by: ME, at: now(), text };
+      t.stopped = null;
+      go(x.c, t, text);
+    }
+    return view(t);
+  },
+  "POST tasks/*/stop": (x) => (Object.assign(task(x), { phase: "Failed", stopped: { by: ME, at: now() }, finishedAt: now() }), moved(task(x)), view(task(x))),
+  "POST tasks/*/proposal/approve": (x) => {
+    const t = task(x), done = String(t.proposal!.values.done);
+    t.proposal = { ...t.proposal!, sent: now() };
+    t.items.push({ seq: t.items.length, at: now(), item: { type: "function_call", callId: "yes", name: "answer", arguments: JSON.stringify({ summary: done }) } }, { seq: t.items.length + 1, at: now(), item: { type: "function_call_output", callId: "yes", output: "Recorded." } });
+    Object.assign(t, { phase: "Succeeded", result: done, answer: { summary: done } });
+    moved(t);
+    return view(t);
+  },
+  "PUT tasks/*/ratings/*": (x) => (Object.assign(task(x), { ratings: [{ at: Number(x.at), ...x.body }] }), {}),
+  "DELETE tasks/*/ratings/*": (x) => (Object.assign(task(x), { ratings: [] }), {}),
+  "POST transcriptions": () => ({ text: "Was steht heute auf meiner Aufgabenliste?", segments: [] }),
+  "GET me/promises": ({ c }) => c.promises,
+  "POST me/promises/*/release": ({ c, id }) => Object.assign(c.promises.find((p) => p.id === id)!, { state: "released" }),
+  "POST me/promises/*/restore": ({ c, id }) => Object.assign(c.promises.find((p) => p.id === id)!, { state: "open" }),
+  // The third look after the file loaded, the computer is there.
+  "GET me/devices": ({ c }) => {
+    if (c.joins && ++c.joins > 4) (c.joins = 0), c.devices.devices.push(joined(Date.now()));
+    return c.devices;
+  },
+  "POST me/devices/codes": () => ({ packages: [{ kind: "deb", arch: "amd64", url: "/mock-file/lenas-computer.deb" }, { kind: "rpm", arch: "amd64", url: "/mock-file/lenas-computer.rpm" }], command: "curl -fsS https://api.krume.example/join/k7f2-m9qd | sudo sh", expiresAt: new Date(Date.now() + 3_600_000).toISOString() }),
+  "PUT me/devices/*/lost": (x) => (setTimeout(() => Object.assign(dev(x), { locked: true }), 6000), Object.assign(dev(x), { state: "lost", lost: now(), locked: false })),
+  "DELETE me/devices/*/lost": (x) => Object.assign(dev(x), { state: "good", lost: undefined, locked: undefined }),
+  "DELETE me/devices/*": ({ c, id }) => void (c.devices.devices = c.devices.devices.filter((d) => d.id !== id)),
+  "GET me/preferences": ({ c }) => c.prefs,
+  "PUT me/preferences": ({ c, body }) => Object.assign(c.prefs, body),
+  "GET me/notes": ({ c }) => c.notes,
+  "DELETE me/notes/*": ({ c, id }) => void Object.assign(c.notes.find((n) => n.id === id)!, { retiredAt: now() }),
+  "POST me/notes/*/restore": ({ c, id }) => Object.assign(c.notes.find((n) => n.id === id)!, { retiredAt: undefined }),
+  "GET me/sign-in": ({ c }) => c.signIn,
+  "DELETE me/sign-in/phones/*": ({ c, id }) => ((c.signIn.phones = c.signIn.phones.filter((p) => p.id !== id)), c.signIn),
+  "GET me/mail-address": ({ c }) => c.mail,
+  "PUT me/mail-address": ({ c, body }) => {
+    const to = String(body.address);
+    if (!to.includes("@")) throw new Refusal(400, "no-mail-address", "That is not a mail address");
+    if (to === c.mail.mailbox || body.code === "123456") return Object.assign(c.mail, { address: to, waiting: undefined });
+    if (body.code) throw new Refusal(400, "wrong-code", "The code is not right");
+    return Object.assign(c.mail, { waiting: { address: to, until: new Date(Date.now() + 900_000).toISOString() } });
+  },
+  "GET me/assistants": ({ c }) => c.assistants,
+  "DELETE me/assistants/*": ({ c, id }) => void (c.assistants = c.assistants.filter((a) => a.id !== id)),
+};
+
+async function read(r: IncomingMessage): Promise<Record<string, unknown>> {
+  const all: Buffer[] = [];
+  for await (const b of r) all.push(b as Buffer);
+  try {
+    return JSON.parse(Buffer.concat(all).toString()) as Record<string, unknown>;
+  } catch {
+    return {};
+  }
+}
+
+export function mock(): Plugin {
+  return {
+    name: "mock",
+    transformIndexHtml(_, ctx) {
+      const asked = new URL(ctx.originalUrl ?? "/", "http://mock").searchParams.get("scene") as Scene | null;
+      if (asked && scenes.includes(asked)) day.delete(asked);
+      const set = asked && scenes.includes(asked) ? `document.cookie = "scene=${asked}; path=/";` : "";
+      return [{ tag: "script", children: `${set} sessionStorage.setItem("start.tokens", JSON.stringify(document.cookie.includes("scene=guest") ? ${tokens("Carla Neumann")} : ${tokens("Lena Krämer")}));`, injectTo: "head-prepend" }];
+    },
+    configureServer(server) {
+      server.middlewares.use(async (r, res, next) => {
+        const url = new URL(r.url ?? "/", `http://${r.headers.host ?? "localhost"}`), p = url.pathname;
+        if (p.startsWith("/mock-app/")) {
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          return void res.end(`<!doctype html><meta name="viewport" content="width=device-width"><title>${p.slice(10).replace(/\W/g, "")}</title><body style="font:16px system-ui;display:grid;place-content:center;min-height:90vh;text-align:center"><p>Hier öffnet sich <b>${p.slice(10).replace(/\W/g, "")}</b>.</p><p><a href="/">Zurück</a></p>`);
+        }
+        const c = day.get(sceneOf(r)) ?? cell(sceneOf(r), Date.now(), url.origin);
+        day.set(c.scene, c);
+        if (p.startsWith("/mock-file/")) {
+          c.joins = 1;
+          res.setHeader("Content-Disposition", `attachment; filename="${p.slice(11)}"`);
+          return void res.end("A made-up file of the mock.");
+        }
+        if (!p.startsWith("/v0/")) return next();
+        const parts = p.slice(4).split("/").map(decodeURIComponent);
+        if (p === "/v0/events" || p.endsWith("/stream")) {
+          res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
+          res.write(": connected\n\n");
+          const set = p === "/v0/events" ? events : (streams.get(parts[1]!) ?? streams.set(parts[1]!, new Set()).get(parts[1]!)!);
+          set.add(res);
+          return void r.on("close", () => set.delete(res));
+        }
+        const keys = [parts.join("/"), parts.map((x, i) => (i === (parts[0] === "me" ? (parts[1] === "sign-in" ? 3 : 2) : 1) || (parts[2] === "ratings" && i === 3) ? "*" : x)).join("/")];
+        const f = keys.map((k) => routes[`${r.method} ${k}`]).find(Boolean);
+        try {
+          if (!f) throw new Refusal(501, "not-in-mock", `The mock does not play ${r.method} ${p}`);
+          const out = f({ c, id: parts[parts[0] === "me" ? (parts[1] === "sign-in" ? 3 : 2) : 1] ?? "", at: parts[3] ?? "", q: url.searchParams, body: await read(r) });
+          res.statusCode = out === undefined ? 204 : 200;
+          if (out === undefined) return void res.end();
+          res.setHeader("Content-Type", "application/json");
+          res.end(JSON.stringify(out));
+        } catch (e) {
+          if (!(e instanceof Refusal)) console.error(e);
+          res.statusCode = e instanceof Refusal ? e.status : 500;
+          res.setHeader("Content-Type", "application/json");
+          res.end(JSON.stringify(e instanceof Refusal ? e.body : { error: String(e), code: "internal" }));
+        }
+      });
+    },
+  };
+}

@@ -1,0 +1,109 @@
+/* On a phone: the laptop stands on top, everything lies below it, the line is at the thumb. */
+.s-lap[data-device="phone"] .hd { height: 60px; padding: 0 16px; }
+.s-lap[data-device="phone"] .hd .av { width: 36px; height: 36px; font-size: 12px; }
+.s-lap[data-device="phone"] .lt { --W: min(352px, 90cqw, 42cqh); --T: 108px; --S: 32px; --R: 14px; --P: 6px; }
+.s-lap[data-device="phone"] .strip { padding: 0 12px; font-size: 12px; border-radius: 3px 3px 16px 16px; grid-template-columns: minmax(0, 1fr) 16% minmax(0, 1fr); }
+.s-lap[data-device="phone"] .strip::before { content: ""; position: absolute; inset: -8px 0; }
+.s-lap[data-device="phone"] .strip .r svg { width: 13px; }
+.s-lap[data-device="phone"]:is([data-k="none"], [data-k="join"]):not([data-view="back"]) .strip { --S: 44px; }
+.s-lap[data-device="phone"] .strip .mid { font-size: 14px; }
+.s-lap[data-device="phone"] .led::after { bottom: 2px; }
+.s-lap[data-device="phone"] .glow { height: 44px; }
+.s-lap[data-device="phone"] .gr { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; padding: 10px 16px; transition: opacity 0.25s; }
+.s-lap[data-device="phone"] h1 { font-size: clamp(20px, 8.4cqw, 25px); text-wrap: balance; }
+.s-lap[data-device="phone"] .gr p { margin-top: 6px; font-size: 13px; line-height: 1.4; }
+.s-lap[data-device="phone"] .peep { width: 84px; margin-left: 52px; }
+.s-lap[data-device="phone"] .news { left: auto; right: calc(50% - 44px); top: -50px; white-space: normal; border-radius: 18px 18px 5px 18px; transform-origin: 100% 100%; width: max-content; max-width: calc(var(--W) * 0.5 + 40px); }
+.s-lap[data-device="phone"] .lt.told .peep { transform: translateY(10%); }
+.s-lap[data-device="phone"] .nw { padding: 8px 2px 8px 14px; font-size: 13px; line-height: 1.3; text-wrap: balance; }
+.s-lap[data-device="phone"] .nx { width: 30px; }
+.s-lap[data-device="phone"] .call { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transition: opacity 0.3s; }
+.s-lap[data-device="phone"] .call .m { width: 46px; height: 46px; }
+
+/* Closer means here: the laptop makes room and its screen becomes the face. */
+.s-lap[data-device="phone"].near .lt { --W: 132px; --T: 12px; --S: 9px; --R: 9px; --P: 4px; }
+.s-lap[data-device="phone"].near .strip { font-size: 0; pointer-events: none; border-radius: 1px 1px 6px 6px; }
+.s-lap[data-device="phone"].near :is(.strip svg, .led) { display: none; }
+.s-lap[data-device="phone"].near .gr { opacity: 0; }
+.s-lap[data-device="phone"].near .call { opacity: 1; }
+.s-lap[data-device="phone"].near .peep, .s-lap[data-device="phone"].near .live .peep { opacity: 0; transform: translateY(115%); }
+.s-lap[data-device="phone"].near .glow { opacity: 0; }
+.s-lap[data-device="phone"].near[data-k="lost"] .call { opacity: 1; }
+.s-lap[data-device="phone"].near .brand { visibility: hidden; }
+.s-lap[data-device="phone"].near .bk { display: grid; order: -1; position: absolute; left: 10px; top: 10px; }
+.s-lap[data-device="phone"].near .past { display: grid; }
+.s-lap[data-device="phone"][data-view="work"] .av, .s-lap[data-device="phone"]:is([data-view="me"], [data-view="all"]) .past, .s-lap[data-device="phone"]:is([data-who="guest"], [data-who="noai"]) .past { display: none; }
+
+.s-lap[data-device="phone"] .under { position: absolute; z-index: 1; inset: calc(108px + min(352px, 90cqw, 42cqh) * 0.538 + 50px) 0 0; transition: inset 0.5s var(--out); }
+.s-lap[data-device="phone"][data-k="none"] .under { margin-top: 12px; }
+.s-lap[data-device="phone"].near .under { inset: 104px 0 0; }
+.s-lap[data-device="phone"][data-view="back"] .under { inset: calc(84px + min(352px, 90cqw, 42cqh) * 0.538 + 38px) 0 0; margin: 0; }
+.s-lap[data-device="phone"] .say { bottom: 16px; width: calc(100% - 32px); }
+.s-lap[data-device="phone"] .say input { font-size: 16px; }
+.s-lap[data-device="phone"][data-view="back"] .say { opacity: 0; pointer-events: none; }
+.s-lap[data-device="phone"] .home { justify-content: flex-start; gap: 16px; padding: 14px 14px 92px; overflow-y: auto; scrollbar-width: none; }
+.s-lap[data-device="phone"] .aps { --ai: 60px; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 0; }
+.s-lap[data-device="phone"] .ap { font-size: 12px; gap: 8px; }
+.s-lap[data-device="phone"] .aps.few, .s-lap[data-device="phone"][data-who="guest"] .aps.few { --ai: 48px; grid-template-columns: minmax(0, 1fr); gap: 4px; justify-content: stretch; }
+.s-lap[data-device="phone"] .aps.few .ap { gap: 14px; padding: 5px 8px; font-size: 15px; }
+.s-lap[data-device="phone"] .aps.few small { margin-top: 0; }
+.s-lap[data-device="phone"] .tries { flex-direction: column; width: 100%; } .s-lap[data-device="phone"] .tries .b { height: 48px; }
+.s-lap[data-device="phone"] .ask-anna { text-align: center; }
+
+.s-lap[data-device="phone"] .work { display: block; padding: 0; }
+.s-lap[data-device="phone"] .ct { position: absolute; inset: 0 0 80px; margin: 0; padding: 0 18px; }
+.s-lap[data-device="phone"] .ct:is([data-mode="start"], [data-mode="hits"]) { justify-content: flex-start; padding-top: 14px; }
+.s-lap[data-device="phone"] .st0 h2 { font-size: 27px; text-wrap: balance; }
+.s-lap[data-device="phone"] .hits { margin: 0 -8px; }
+.s-lap[data-device="phone"] .hit { grid-template-columns: 40px minmax(0, 1fr); padding: 9px 8px; } .s-lap[data-device="phone"] .hit em { display: none; }
+.s-lap[data-device="phone"] .hit[aria-selected="true"] { background: none; }
+.s-lap[data-device="phone"] .tk-th { padding-top: 18px; -webkit-mask: linear-gradient(transparent, #000 18px); mask: linear-gradient(transparent, #000 18px); }
+.s-lap[data-device="phone"] .bts .b { height: 42px; }
+.s-lap[data-device="phone"] .src { grid-template-columns: minmax(0, 1fr); }
+.s-lap[data-device="phone"] .lft { display: none; position: absolute; z-index: 2; inset: 0 0 80px; padding: 14px 24px; background: var(--bg-page); }
+.s-lap[data-device="phone"] .lft .fc { display: none; }
+.s-lap[data-device="phone"][data-sheet="1"] .lft { display: flex; animation: came 0.35s var(--ease) both; }
+.s-lap[data-device="phone"] .th b { font-size: 15px; } .s-lap[data-device="phone"] .th small { font-size: 13px; } .s-lap[data-device="phone"] .th > button:first-child { padding: 11px 44px 11px 10px; } .s-lap[data-device="phone"] .th .stp { opacity: 1; width: 36px; height: 36px; background: none; }
+.s-lap[data-device="phone"] .nwq { height: 44px; font-size: 15px; }
+.s-lap[data-device="phone"][data-mode="hits"] .lft { display: block; inset: 0 0 auto; padding: 8px 0 0; background: none; animation: none; }
+.s-lap[data-device="phone"][data-mode="hits"] .sd { display: flex; gap: 6px; overflow-x: auto; margin: 0; padding: 0 16px 4px; }
+.s-lap[data-device="phone"][data-mode="hits"] .sd h3 { display: none; }
+.s-lap[data-device="phone"] .fl { display: flex; flex: none; width: auto; margin: 0; gap: 8px; padding: 7px 14px 7px 9px; border-radius: 999px; background: var(--shade); }
+.s-lap[data-device="phone"] .fl[aria-pressed="true"] { background: var(--ink); color: var(--bg-page); } .s-lap[data-device="phone"] .fl[aria-pressed="true"] em { color: inherit; }
+.s-lap[data-device="phone"][data-mode="hits"] .lft:has(.fl) + .ct { inset: 52px 0 80px; }
+
+.s-lap[data-device="phone"] .scroll { padding: 14px 20px 100px; -webkit-mask: linear-gradient(#000 calc(100% - 100px), transparent calc(100% - 60px)); mask: linear-gradient(#000 calc(100% - 100px), transparent calc(100% - 60px)); }
+.s-lap[data-device="phone"] .secs { margin: 0 -6px; } .s-lap[data-device="phone"] .all section { flex: 1 1 100%; margin-top: 20px; } .s-lap[data-device="phone"] .all h3 { padding-left: 6px; }
+.s-lap[data-device="phone"] .all .grid { --ai: 56px; grid-template-columns: repeat(4, minmax(0, 1fr)); } .s-lap[data-device="phone"] .all .ap { font-size: 12px; }
+.s-lap[data-device="phone"] .cols { grid-template-columns: minmax(0, 1fr); gap: 26px; } .s-lap[data-device="phone"] .seg { display: grid; grid-auto-flow: column; grid-auto-columns: auto; justify-self: stretch; } .s-lap[data-device="phone"] .seg button { height: 38px; padding: 0 8px; text-align: center; }
+.s-lap[data-device="phone"] .rw .b { height: 36px; padding: 0 14px; font-size: 13px; } .s-lap[data-device="phone"] .wide .rw { flex-wrap: wrap; } .s-lap[data-device="phone"] .top .b { height: 36px; font-size: 13px; }
+
+/* The back on a phone: the lid with its light on top, what sticks on it below. */
+.s-lap[data-device="phone"][data-view="back"] .lt { --W: min(352px, 90cqw, 42cqh); --T: 84px; }
+.s-lap[data-device="phone"] .plate { display: grid; grid-template-rows: 100%; place-items: center; padding: 0; } .s-lap[data-device="phone"] .logo { position: static; } .s-lap[data-device="phone"] .logo svg { width: 84px; }
+.s-lap[data-device="phone"] .back .scroll { padding: 20px 18px 22px; display: flex; flex-direction: column; gap: 18px; -webkit-mask: none; mask: none; --alt: var(--ink); --alm: var(--mute); --hi: transparent; }
+.s-lap[data-device="phone"] .back .scroll > * { flex: none; }
+.s-lap[data-device="phone"]:not([data-view="home"]) .gr { opacity: 0; }
+.s-lap[data-device="phone"].near .room { opacity: 0.45; }
+.s-lap[data-device="phone"] .ph0 h2 { font-size: 27px; } .s-lap[data-device="phone"] .ph0 p { margin-top: 5px; font-size: 15px; }
+.s-lap[data-device="phone"][data-k="none"] .ph0 .dot { display: none; }
+.s-lap[data-device="phone"] .stk { grid-template-columns: minmax(0, 1fr); gap: 8px; align-self: stretch; }
+.s-lap[data-device="phone"] .stk li { rotate: none; translate: none; background: var(--surface); box-shadow: none; padding: 13px 16px; } .s-lap[data-device="phone"] .stk .warn { box-shadow: inset 0 0 0 2px var(--warn); }
+.s-lap[data-device="phone"] .stk small { margin-top: 1px; }
+.s-lap[data-device="phone"] .ft { flex-direction: column; align-items: stretch; gap: 12px; margin-top: auto; } .s-lap[data-device="phone"] .ft .b { height: 48px; } .s-lap[data-device="phone"] .ft small { text-align: center; }
+.s-lap[data-device="phone"] .latch { flex: none; --k: 50px; } .s-lap[data-device="phone"] .tr { background: var(--shade-h); } .s-lap[data-device="phone"] .tx { font-size: 13px; padding: 0 12px 0 calc(var(--k) + 14px); } .s-lap[data-device="phone"] .latch.on .tx { padding: 0 calc(var(--k) + 14px) 0 12px; }
+.s-lap[data-device="phone"] .devs { display: flex; gap: 6px; margin: 0 -2px; overflow-x: auto; scrollbar-width: none; } .s-lap[data-device="phone"] .devs .b { height: 38px; padding: 0 14px; font-size: 13px; } .s-lap[data-device="phone"] .devs .b[aria-pressed="true"] { background: var(--ink); color: var(--bg-page); }
+.s-lap[data-device="phone"] .toast { bottom: 82px; width: max-content; }
+.s-lap[data-device="phone"][data-k="lost"][data-view="home"] .live .peep { transform: translateY(43%); } .s-lap[data-device="phone"][data-k="lost"][data-view="home"] .live.told .peep { transform: translateY(10%); } .s-lap[data-device="phone"][data-k="lost"] .news { top: -50px; }
+.s-lap[data-device="phone"][data-k="lost"][data-view="home"] .home { padding-top: 14px; }
+
+/* Small phones: the laptop draws in, so twelve apps fit without scrolling. */
+@container (max-height: 720px) {
+  .s-lap[data-device="phone"][data-view="home"] .lt { --W: min(352px, 90cqw, 36cqh); --T: 100px; }
+  .s-lap[data-device="phone"][data-view="home"] .under { inset: calc(100px + min(352px, 90cqw, 36cqh) * 0.538 + 36px) 0 0; }
+  .s-lap[data-device="phone"][data-view="home"] h1 { font-size: 21px; }
+  .s-lap[data-device="phone"][data-view="home"] .gr p { margin-top: 4px; font-size: 12px; }
+  .s-lap[data-device="phone"][data-view="home"]:is([data-k="none"], [data-k="join"]) .under { inset: calc(100px + min(352px, 90cqw, 36cqh) * 0.538 + 48px) 0 0; }
+  .s-lap[data-device="phone"][data-view="home"] .news { max-width: calc(var(--W) * 0.5 + 88px); }
+  .s-lap[data-device="phone"][data-view="home"] .peep { margin-left: 34px; }
+}

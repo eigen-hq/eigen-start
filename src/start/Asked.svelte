@@ -1,0 +1,35 @@
+<script lang="ts">
+  // A request to the people who look after the IT, as a conversation: what
+  // was asked, where it stands, and what one can do about it.
+  import AppIcon from "../ds/AppIcon.svelte";
+  import { ago } from "../lib/dates.ts";
+  import { w } from "../lib/words/index.ts";
+  import { coming, item, type Request } from "./shelf.ts";
+  import { asked } from "./talks.ts";
+  import type { Ui } from "./ui.svelte.ts";
+  let { ui, r }: { ui: Ui; r: Request } = $props();
+  const app = $derived((r.app && ui.w.item(r.app.name)) ?? coming(r) ?? (r.app ? item({ name: r.app.name, title: r.app.title, url: r.app.url, capabilities: [] }) : undefined));
+  const title = $derived(app?.label ?? r.title);
+  const says = $derived(r.state === "ready" ? w.request.ready(title) : w.request[r.state]);
+  const letters = (n: string) => n.split(/[\s._-]+/).map((x) => x[0]).slice(0, 2).join("").toUpperCase();
+</script>
+
+<div class="tk">
+  <div class="tk-th" aria-live="polite">
+    <div class="tk-q">{asked(r)}</div>
+    {#each r.messages as m, i (i)}
+      {#if m.from === "you"}<div class="tk-q">{m.text}</div>
+      {:else}<div class="tk-an"><span class="av">{letters(m.name)}</span><div><small>{m.name} | {ago(m.at)}</small><p>{m.text}</p></div></div>{/if}
+    {/each}
+    <div class="tk-a came">
+      {#if r.state === "declined" && r.why}<div class="tk-an"><span class="av">{letters(ui.w.place.admins[0] ?? "IT")}</span><div><small>{ago(r.changedAt)}</small><p>{r.why}</p></div></div>{/if}
+      <p>{says}</p>
+      {#if app && r.state !== "withdrawn" && r.state !== "declined"}
+        {#if app.url}
+          <a class="crd" href={app.url} onclick={(e) => ui.tap(e, app)}><AppIcon title={app.label} mark={app.mark} size={44} /><span><b>{app.label}</b><small>{app.product || app.use || w.app.signedIn}</small></span></a>
+        {:else}<div class="crd"><AppIcon title={app.label} mark={app.mark} state={app.state} size={44} /><span><b>{app.label}</b><small>{app.note}</small></span></div>{/if}
+      {/if}
+      {#if r.next.includes("withdraw")}<div class="bts"><button class="b" onclick={() => ui.w.withdraw(r.id).catch(ui.oops)}>{w.request.back}</button></div>{/if}
+    </div>
+  </div>
+</div>

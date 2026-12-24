@@ -1,0 +1,29 @@
+// Dates and times as people say them, in their language and their own zone.
+import { lang, locale, w } from "./words/index.ts";
+
+const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" });
+const clock = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" });
+
+/** "28. Dezember" */
+export const onDay = (at: string | number | Date) => day.format(new Date(at));
+/** "16 Uhr", "16:30 Uhr"; "4 PM", "4:30 PM" */
+export function atTime(at: string | number | Date): string {
+  const d = new Date(at), t = clock.format(d);
+  if (lang === "de") return `${d.getMinutes() ? t : d.getHours()} Uhr`;
+  return d.getMinutes() ? t : t.replace(/:00/, "");
+}
+const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+/** How many days from today, by the calendar. */
+export const daysAway = (at: string | number | Date, now = new Date()) => Math.round((midnight(new Date(at)) - midnight(now)) / 86_400_000);
+
+/** When something was: "Gerade eben", "Heute, 9:12 Uhr", "Gestern", "3. Dezember". */
+export function ago(at: string, now = new Date()): string {
+  if (now.getTime() - new Date(at).getTime() < 90_000) return w.when.now;
+  const n = daysAway(at, now);
+  return n === 0 ? w.when.today(atTime(at)) : n === -1 ? w.when.yesterday : onDay(at);
+}
+/** When something will be: "Heute um 16 Uhr", "Morgen um 9 Uhr", "7. Januar um 9 Uhr". */
+export function due(at: string, now = new Date()): string {
+  const n = daysAway(at, now);
+  return n === 0 ? w.when.laterToday(atTime(at)) : n === 1 ? w.when.tomorrow(atTime(at)) : w.when.at(onDay(at), atTime(at));
+}

@@ -1,0 +1,55 @@
+// What the person asked and what came of it, as one list: their
+// conversations with the agent, their requests to the people who look after
+// the IT, and what the agent promised to do later.
+import type { Schemas } from "../lib/api/client.ts";
+import { ago, due } from "../lib/dates.ts";
+import { said } from "../lib/said.ts";
+import { w } from "../lib/words/index.ts";
+import { isOpen, type Request } from "./shelf.ts";
+
+export type Task = Schemas["Task"];
+export type Promised = Schemas["Promise"];
+
+export type Talk = { id: string; kind: "task" | "request"; title: string; st: "run" | "wait" | "done" | "failed" | "stopped"; when: string; at: number };
+export type Later = { id: string; task: string; title: string; when: string; released: boolean };
+
+/** The start of a text as a title: whole words, no line breaks. */
+export function short(text: string, most = 60): string {
+  const s = text.replace(/\s+/g, " ").trim();
+  return s.length <= most ? s : `${s.slice(0, most - 1).replace(/\s+\S*$/, "")} …`;
+}
+
+export const running = (t: Task) => t.phase === "Pending" || t.phase === "Running";
+const lastMove = (t: Task) => [t.finishedAt, t.reply?.at, t.startedAt, t.createdAt].reduce((a, b) => (b && (!a || b > a) ? b : a), "") as string;
+
+/** Whether a task is a conversation this person started. */
+export const theirs = (t: Task, username: string) => t.kind === "ask" && t.requester.kind === "Human" && t.requester.name === username && !t.parent;
+
+export function talkOf(t: Task): Talk {
+  const at = lastMove(t);
+  const st = running(t) ? "run" : t.phase === "WaitingForInput" ? "wait" : t.stopped ? "stopped" : t.phase === "Failed" ? "failed" : "done";
+  return { id: t.name, kind: "task", title: short(said(t.input).text), st, when: st === "run" ? w.state.run : st === "wait" ? w.state.wait : st === "failed" ? w.state.failed : ago(at), at: new Date(at).getTime() };
+}
+
+/** What a request asks for, in the person's words where they said it. */
+export function asked(r: Request): string {
+  const app = r.app?.title ?? r.title;
+  return r.kind === "share" ? w.request.share(app) : r.kind === "access" ? w.request.for(app) : r.what ? w.request.app(r.what) : w.request.for(app);
+}
+
+export function talkOfRequest(r: Request): Talk {
+  const st = r.state === "question" ? "wait" : isOpen(r) ? "run" : "done";
+  const when = r.state === "question" ? w.app.question : r.state === "setup" || r.state === "approved" ? w.app.new : isOpen(r) ? w.app.ask : ago(r.changedAt);
+  return { id: r.id, kind: "request", title: w.request.title(r.app?.title ?? r.title), st, when, at: new Date(r.changedAt).getTime() };
+}
+
+export function talks(tasks: Task[], requests: Request[], username: string): Talk[] {
+  return [...tasks.filter((t) => theirs(t, username)).map(talkOf), ...requests.map(talkOfRequest)].sort((a, b) => b.at - a.at);
+}
+
+/** Open promises, the soonest first; one just let go of stays, so it can be taken back. */
+export function later(promises: Promised[], released: string[]): Later[] {
+  return promises
+    .filter((p) => p.state === "open" || (p.state === "released" && released.includes(p.id)))
+    .map((p) => ({ id: p.id, task: p.task, title: short(p.what, 80), when: p.state === "released" ? w.side.ended : due(p.due), released: p.state === "released" }));
+}
