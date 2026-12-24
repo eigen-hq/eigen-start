@@ -23,8 +23,8 @@ export const held = { on: false };
 
 const auth: Middleware = {
   async onRequest({ request }) {
-    if (held.on) return new Promise<never>(() => {});
     const t = await fresh();
+    if (held.on) return new Promise<never>(() => {});
     if (!t) return signIn();
     request.headers.set("Authorization", `Bearer ${t}`);
     return request;

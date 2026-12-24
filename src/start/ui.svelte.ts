@@ -4,6 +4,7 @@
 import { tick } from "svelte";
 import type { Schemas } from "../lib/api/client.ts";
 import { held, must, api } from "../lib/api/client.ts";
+import { forget } from "../lib/api/auth.ts";
 import { fault } from "../lib/fault.ts";
 import { newest, STALE } from "@cell/ui/newest";
 import { lang, w } from "../lib/words/index.ts";
@@ -376,8 +377,10 @@ export class Ui {
     this.leaving = id === this.w.mine?.id;
     try {
       await this.w.lose(id);
-      // Signed out everywhere, here too: nothing asks for the sign-in until they do.
+      // Signed out everywhere, here too: nothing asks for the sign-in until they do. The token goes
+      // now, as the API may take it for another minute and a page loaded again would go on with it.
       held.on = true;
+      forget();
       if (id === this.w.mine?.id) await this.shutLid();
       this.say_(w.news.locked, "neutral");
       this.toast = { text: w.plate.signedOut, act: { label: w.plate.again, run: () => location.assign("/") }, stays: true };

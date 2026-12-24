@@ -1,7 +1,8 @@
 // `npm run dev`: the page without a cell. It answers the calls the page
 // makes from the made-up bakery in cell.ts and signs the person in with a
-// token that is no token. ?scene=first shows another day (cell.ts, scenes);
-// every load with it starts that day anew.
+// token that is no token, once per tab: who signs out gets to a made-up
+// sign-in. ?scene=first shows another day (cell.ts, scenes); every load with
+// it starts that day anew, signed in.
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Plugin } from "vite";
 import { run } from "./agent.ts";
@@ -12,7 +13,8 @@ const events = new Set<ServerResponse>(), streams = new Map<string, Set<ServerRe
 const sceneOf = (req: IncomingMessage) => (/(?:^|; )scene=(\w+)/.exec(req.headers.cookie ?? "")?.[1] ?? "normal") as Scene;
 const sse = (res: ServerResponse, e: object) => res.write(`data: ${JSON.stringify(e)}\n\n`);
 
-const tokens = (name: string) => JSON.stringify({ access: "mock", idToken: `mock.${Buffer.from(JSON.stringify({ name })).toString("base64url")}.mock`, expires: 8.64e15, obtained: 0 });
+const idToken = (name: string) => `mock.${Buffer.from(JSON.stringify({ name })).toString("base64url")}.mock`;
+const tokens = (name: string) => JSON.stringify({ access: "mock", idToken: idToken(name), expires: 8.64e15, obtained: 0 });
 
 class Refusal extends Error {
   readonly status: number;
@@ -135,8 +137,8 @@ export function mock(): Plugin {
     transformIndexHtml(_, ctx) {
       const asked = new URL(ctx.originalUrl ?? "/", "http://mock").searchParams.get("scene") as Scene | null;
       if (asked && scenes.includes(asked)) day.delete(asked);
-      const set = asked && scenes.includes(asked) ? `document.cookie = "scene=${asked}; path=/";` : "";
-      return [{ tag: "script", children: `${set} sessionStorage.setItem("start.tokens", JSON.stringify(document.cookie.includes("scene=guest") ? ${tokens("Carla Neumann")} : ${tokens("Lena Krämer")}));`, injectTo: "head-prepend" }];
+      const set = asked && scenes.includes(asked) ? `document.cookie = "scene=${asked}; path=/"; sessionStorage.removeItem("mock.in");` : "";
+      return [{ tag: "script", children: `${set} if (!sessionStorage.getItem("mock.in")) { sessionStorage.setItem("mock.in", "1"); sessionStorage.setItem("start.tokens", JSON.stringify(document.cookie.includes("scene=guest") ? ${tokens("Carla Neumann")} : ${tokens("Lena Krämer")})); }`, injectTo: "head-prepend" }];
     },
     configureServer(server) {
       server.middlewares.use(async (r, res, next) => {
@@ -144,6 +146,21 @@ export function mock(): Plugin {
         if (p.startsWith("/mock-app/")) {
           res.setHeader("Content-Type", "text/html; charset=utf-8");
           return void res.end(`<!doctype html><meta name="viewport" content="width=device-width"><title>${p.slice(10).replace(/\W/g, "")}</title><body style="font:16px system-ui;display:grid;place-content:center;min-height:90vh;text-align:center"><p>Hier öffnet sich <b>${p.slice(10).replace(/\W/g, "")}</b>.</p><p><a href="/">Zurück</a></p>`);
+        }
+        if (p === "/v0/login") {
+          const o = url.origin, l: S["Login"] = { issuer: o, authorizationEndpoint: `${o}/mock-login`, tokenEndpoint: `${o}/mock-token`, endSessionEndpoint: `${o}/mock-login`, clientId: "start", redirectUri: `${o}/`, scope: "openid" };
+          res.setHeader("Content-Type", "application/json");
+          return void res.end(JSON.stringify(l));
+        }
+        if (p === "/mock-login") {
+          const back = new URL(url.searchParams.get("redirect_uri") ?? "/", url.origin);
+          if (back.origin === url.origin && url.searchParams.has("state")) back.search = new URLSearchParams({ code: "mock", state: url.searchParams.get("state")! }).toString();
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          return void res.end(`<!doctype html><meta name="viewport" content="width=device-width"><title>Anmeldung</title><body style="font:16px system-ui;display:grid;place-content:center;min-height:90vh;text-align:center"><p>Hier meldest du dich an.</p><p><a href="${back.origin === url.origin ? (back.pathname + back.search).replace(/&/g, "&amp;").replace(/"/g, "&quot;") : "/"}">Anmelden</a></p>`);
+        }
+        if (p === "/mock-token") {
+          res.setHeader("Content-Type", "application/json");
+          return void res.end(JSON.stringify({ access_token: "mock", id_token: idToken(sceneOf(r) === "guest" ? "Carla Neumann" : "Lena Krämer"), expires_in: 86_400 }));
         }
         const c = day.get(sceneOf(r)) ?? cell(sceneOf(r), Date.now(), url.origin);
         day.set(c.scene, c);

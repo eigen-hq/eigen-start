@@ -111,8 +111,10 @@ async function replaced(): Promise<boolean> {
 
 type Answer = { access_token?: string; id_token?: string; refresh_token?: string; expires_in?: number };
 
+/** Keeps what the identity gave; with before, a renewal by that token, which is no new login. */
 function keep(a: Answer, before?: string): string {
-  const tokens: Tokens = { access: a.access_token!, idToken: a.id_token ?? load<Tokens>(TOKENS)?.idToken ?? "", expires: Date.now() + (a.expires_in ?? 300) * 1000, obtained: Date.now() };
+  const old = before ? load<Tokens>(TOKENS) : undefined;
+  const tokens: Tokens = { access: a.access_token!, idToken: a.id_token ?? old?.idToken ?? "", expires: Date.now() + (a.expires_in ?? 300) * 1000, obtained: before ? (old?.obtained ?? 0) : Date.now() };
   sessionStorage.setItem(TOKENS, JSON.stringify(tokens));
   renewal = a.refresh_token ?? before;
   return tokens.access;
