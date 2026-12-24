@@ -41,17 +41,21 @@ test("asks, gets an answer, says yes to a proposal", async ({ page }) => {
   await expect(page.getByText("Erledigt. Die 14 alten Aufgaben sind weg")).toBeVisible();
 });
 
-test("locks a lost computer with the keyboard", async ({ page }) => {
+test("locks a lost computer with the keyboard, moments after the sign-in", async ({ page }) => {
   await page.goto("/?scene=normal");
+  await page.evaluate(() => sessionStorage.setItem("start.tokens", JSON.stringify({ ...JSON.parse(sessionStorage.getItem("start.tokens")!), obtained: Date.now() })));
   await page.getByRole("button", { name: /umdrehen/i }).click();
   const latch = page.getByRole("button", { name: "Lenas Laptop sperren" });
   await latch.press("Enter");
   await page.getByRole("button", { name: /Noch einmal/ }).press("Enter");
   await expect(page.getByText("Dein Computer ist zu.")).toBeVisible();
   await expect(page.getByText("Du bist jetzt überall abgemeldet")).toBeVisible();
-  // The way back in works.
-  await Promise.all([page.waitForEvent("load"), page.getByRole("button", { name: "Neu anmelden" }).click()]);
+  // The way back in leads through the sign-in, though the token is new and the API would still take it.
+  await page.getByRole("button", { name: "Neu anmelden" }).click();
+  await expect(page).toHaveURL(/\/mock-login\?/);
+  await page.getByRole("link", { name: "Anmelden" }).click();
   await expect(page).toHaveURL("/");
+  await expect(page.getByText("Gesperrt").first()).toBeVisible();
 });
 
 test("a guest sees their apps and nothing else", async ({ page }) => {
