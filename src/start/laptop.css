@@ -85,7 +85,7 @@
 .s-lap .done .peep { transition-delay: 0s; }
 .s-lap .live .peep:is(:hover, :focus-visible), .s-lap .live.told .peep { transform: translateY(8%); }
 .s-lap:is([data-view="work"], [data-view="back"], [data-view="mob"]) .live .peep, .s-lap .spin .peep { transform: translateY(115%); transition: transform 0.3s var(--ease); }
-.s-lap:is([data-view="back"], [data-view="mob"]) .peep { opacity: 0; }
+.s-lap:is([data-view="back"], [data-view="mob"], .near[data-k="none"], .near[data-k="join"]) .peep { opacity: 0; }
 .s-lap[data-who="noai"][data-view="home"] .live .peep { transform: translateY(45%); }
 .s-lap .news { position: absolute; z-index: 5; left: calc(50% + 66px); bottom: calc(100% + 0.572 * var(--W) * 0 + 14px); display: flex; align-items: center; border-radius: 20px 20px 20px 5px; background: var(--ink); color: var(--bg-page); opacity: 0; transform: translate(-10px, 10px) scale(0.9); transform-origin: 0 100%; transition: opacity 0.25s var(--out), transform 0.45s cubic-bezier(0.3, 1.4, 0.5, 1); pointer-events: none; white-space: nowrap; }
 .s-lap .news.on { opacity: 1; transform: none; pointer-events: auto; }
@@ -118,7 +118,7 @@
 .s-lap .fold .tile .tile.img { background: #fff; }
 .s-lap .tile.down::after { content: ""; position: absolute; z-index: 2; right: -3px; top: -3px; width: 14px; height: 14px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 3px var(--bg-page); }
 .s-lap .aps.few { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(18px, 5cqh, 34px) 28px; --ai: clamp(52px, 12cqh, 66px); max-width: 860px; }
-.s-lap[data-who="guest"] .aps.few { grid-template-columns: repeat(2, minmax(0, 300px)); justify-content: center; }
+.s-lap[data-who="guest"] .aps.few, .s-lap .aps.few.two { grid-template-columns: repeat(2, minmax(0, 300px)); justify-content: center; }
 .s-lap .aps.few .ap { grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; gap: 16px; text-align: left; font-size: 16px; font-weight: 600; }
 .s-lap .tries { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .s-lap .tries .b { height: 40px; padding: 0 20px; font-size: 14px; }

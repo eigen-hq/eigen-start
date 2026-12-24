@@ -10,6 +10,8 @@
   let { ui }: { ui: Ui } = $props();
   const s = $derived(ui.w), all = $derived(s.items);
   const few = $derived(all.length > 0 && all.length <= 6);
+  // Two and four stand in pairs, in the middle.
+  const two = $derived(few && [2, 4].includes(all.length + (s.guest ? 0 : 1)));
   // Twelve places: with more apps than that the last two are the folder and the plus.
   const list = $derived(front(all, s.often, s.guest ? 12 : 10)), rest = $derived(all.filter((a) => !list.includes(a)));
 </script>
@@ -18,7 +20,7 @@
 {#if !all.length}
   {#if s.ai}<div class="tries">{#each w.home.tries as t (t)}<button class="b" onclick={() => ui.ask(t)}>{t}</button>{/each}</div>{/if}
 {:else}
-  <div class="aps" class:few style:--n={list.length}>
+  <div class="aps" class:few class:two style:--n={list.length}>
     {#each list as app, i (app.name)}<Tile {ui} {app} {i} wide={few} />{/each}
     {#if rest.length}
       <button class="ap fold" style:--i={list.length} onclick={() => ui.go("all")}>
