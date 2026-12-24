@@ -1,0 +1,61 @@
+// The ways people take through the page, against the made-up bakery of mock/.
+import { expect, test, type Page } from "@playwright/test";
+
+const errors: string[] = [];
+test.beforeEach(({ page }) => {
+  errors.length = 0;
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+});
+test.afterEach(() => expect(errors).toEqual([]));
+
+const line = (page: Page) => page.getByRole("combobox").or(page.locator(".say input")).first();
+
+test("every day of the bakery shows its first page", async ({ page }) => {
+  const says: Record<string, string> = {
+    normal: "Hallo, Lena.", first: "Willkommen bei Bäckerei Krume.", many: "Alle 24", two: "Bitte neu starten", broken: "Dateien ist gerade gestört.",
+    empty: "Noch ist keine App für dich offen.", nodev: "Hallo, Lena.", noai: "Formbricks ist angefragt.", guest: "Bäckerei Krume hat dir 2 Apps geöffnet",
+  };
+  for (const [scene, text] of Object.entries(says)) {
+    await page.goto(`/?scene=${scene}`);
+    await expect(page.getByText(text).first()).toBeVisible();
+  }
+});
+
+test("finds what is written in an app", async ({ page }) => {
+  await page.goto("/?scene=normal");
+  await line(page).fill("Ofen 2");
+  await page.getByRole("option", { name: /Ofen 2 heizt nicht/ }).click();
+  await expect(page).toHaveURL(/mock-app\/bookstack/);
+});
+
+test("asks, gets an answer, says yes to a proposal", async ({ page }) => {
+  await page.goto("/?scene=normal");
+  await line(page).fill("Lösche alte Aufgaben");
+  await line(page).press("Enter");
+  await expect(page).toHaveURL(/\/ask\/ask-/);
+  await page.getByRole("button", { name: "Ja, mach das" }).click({ timeout: 15_000 });
+  await expect(page.getByText("Erledigt. Die 14 alten Aufgaben sind weg")).toBeVisible();
+  // A page loaded again is where it was.
+  await page.reload();
+  await expect(page.getByText("Erledigt. Die 14 alten Aufgaben sind weg")).toBeVisible();
+});
+
+test("locks a lost computer with the keyboard", async ({ page }) => {
+  await page.goto("/?scene=normal");
+  await page.getByRole("button", { name: /umdrehen/i }).click();
+  const latch = page.getByRole("button", { name: "Lenas Laptop sperren" });
+  await latch.press("Enter");
+  await page.getByRole("button", { name: /Noch einmal/ }).press("Enter");
+  await expect(page.getByText("Dein Computer ist zu.")).toBeVisible();
+  await expect(page.getByText("Du bist jetzt überall abgemeldet")).toBeVisible();
+});
+
+test("a guest sees their apps and nothing else", async ({ page }) => {
+  const calls: string[] = [];
+  page.on("request", (r) => r.url().includes("/v0/") && calls.push(new URL(r.url()).pathname));
+  await page.goto("/?scene=guest");
+  await expect(page.getByText("Aufgaben")).toBeVisible();
+  await expect(line(page)).toHaveCount(0);
+  expect([...new Set(calls)].sort()).toEqual(["/v0/me/apps", "/v0/whoami"]);
+});

@@ -1,0 +1,49 @@
+# What this page calls of the platform's API, by operationId.
+login
+whoami
+events
+# apps
+listMyApps
+getMyWorkplace
+findSoftware
+listMyRequests
+createMyRequest
+answerMyRequest
+withdrawMyRequest
+# what is written in them
+searchContext
+getContextEntry
+# the agent
+listTasks
+createTask
+getTask
+listTaskItems
+streamTask
+replyTask
+stopTask
+answerTodo
+approveProposal
+rateAnswer
+removeRating
+transcribe
+listMyPromises
+releasePromise
+restorePromise
+# computers
+listMyDevices
+createDeviceCode
+loseMyDevice
+findMyDevice
+removeMyDevice
+# the person
+getMyPreferences
+setMyPreferences
+listMyNotes
+forgetMyNote
+restoreMyNote
+getMySignIn
+removeMyPhone
+getMyMailAddress
+setMyMailAddress
+getAssistants
+signOutAssistant

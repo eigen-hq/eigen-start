@@ -1,0 +1,31 @@
+{
+  "name": "eigen-start",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "api": "node scripts/api.ts",
+    "gen": "openapi-typescript api/openapi.json -o src/lib/api/schema.d.ts",
+    "check": "npm run gen && svelte-check --fail-on-warnings && node --test unit/*.test.ts",
+    "build": "npm run check && vite build",
+    "dev": "npm run gen && vite --mode mock --port 5220 --strictPort",
+    "e2e": "playwright test",
+    "pack": "scripts/pack.sh"
+  },
+  "dependencies": {
+    "@cell/ui": "https://github.com/eigen-hq/eigen-ui/releases/download/v0.2.0/cell-ui-0.2.0.tgz",
+    "openapi-fetch": "0.17.0",
+    "svelte": "5.59.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@sveltejs/vite-plugin-svelte": "7.3.2",
+    "@tsconfig/svelte": "5.0.9",
+    "openapi-typescript": "7.13.0",
+    "simple-icons": "16.39.0",
+    "svelte-check": "4.7.8",
+    "typescript": "5.9.3",
+    "vite": "8.3.8"
+  }
+}

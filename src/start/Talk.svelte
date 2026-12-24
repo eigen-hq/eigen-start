@@ -1,0 +1,136 @@
+<script lang="ts">
+  // A conversation with the agent: the person's words on the right, the
+  // agent's as plain text, and under them only what is needed to go on.
+  import AppIcon from "../ds/AppIcon.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import { ago } from "../lib/dates.ts";
+  import { fault } from "../lib/fault.ts";
+  import type { Seen } from "../lib/looking.ts";
+  import { plain } from "../lib/prose.ts";
+  import Prose from "../lib/Prose.svelte";
+  import { newsOf, said } from "../lib/said.ts";
+  import { w } from "../lib/words/index.ts";
+  import Proposal from "./Proposal.svelte";
+  import { short } from "./talks.ts";
+  import { still, type Ui } from "./ui.svelte.ts";
+
+  let { ui }: { ui: Ui } = $props();
+  const c = $derived(ui.conversation), t = $derived(c?.t ?? null);
+
+  // The model's words come while it works; so do its steps.
+  const live = $derived(!!c && t?.phase === "Running");
+  $effect(() => {
+    if (live && c) return c.listen();
+  });
+
+  // What moves in shows the end of it, unless the person reads further up.
+  let box = $state<HTMLElement>(), low = true, first = $state(true);
+  const moved = $derived([c?.name, ui.pending?.text, c?.words, c?.heard.text, c?.trail.done.length, c?.next.length, c?.sent.length, t?.phase, t?.proposal?.step].join("|"));
+  $effect(() => {
+    void moved;
+    if (box && (low || first)) box.scrollTo({ top: box.scrollHeight, behavior: still() || first ? "auto" : "smooth" });
+    if (first && c?.t) first = false;
+  });
+  const scrolled = () => box && (low = box.scrollHeight - box.scrollTop - box.clientHeight < 80);
+
+  const news = (raw: string) => {
+    if (newsOf(raw)) return w.talk.news.change;
+    const a = /^The problem with (.+?): /.exec(raw)?.[1];
+    if (a) return w.talk.news.problem(a);
+    const due = /^It is time: ([\s\S]+?) \(promise \d+, /.exec(raw)?.[1];
+    return due ? w.talk.news.due(due) : w.talk.news.passed;
+  };
+  const waits = $derived(!!t?.proposal && !t.proposal.ended && !t.proposal.sent && !c?.busy);
+  const todos = $derived((t?.todos ?? []).filter((d) => d.state === "open"));
+  const rights = $derived((t?.rights ?? []).filter((r) => r.state === "open"));
+  const more = $derived(!c || c.busy || c.asks.length || waits || c.closed ? [] : (t?.answer?.followUps ?? []).slice(0, 3));
+  const at = $derived(c?.now?.outcome?.kind === "answer" ? c.now.outcome.seq : undefined);
+  const mine = $derived(t?.ratings?.find((r) => r.at === at));
+  let why = $state(""), asksWhy = $state(false);
+
+  const send = (text: string) => ui.say(text);
+  const doing = (p: Promise<unknown>) => p.catch((e: unknown) => ui.oops(e));
+  async function copy(text: string) {
+    await navigator.clipboard.writeText(plain(text));
+    ui.tell(w.talk.copied);
+  }
+</script>
+
+{#snippet q(text: string)}<div class="tk-q">{said(text).text}</div>{/snippet}
+{#snippet dots()}<span class="tk-dots" role="status" aria-label={w.talk.thinking}><i></i><i></i><i></i></span>{/snippet}
+{#snippet step(x: Seen, i: number, now = false)}
+  {@const app = x.app ? ui.w.item(x.app) : undefined}
+  <li style:--i={i}>{#if app}<AppIcon title={app.label} mark={app.mark} size={20} />{:else}<span class="no"><Icon name={now ? "search" : "check"} size={14} /></span>{/if}<span>{now ? x.now : x.did}</span>{#if app && !now}<Icon name="check" size={14} />{/if}</li>
+{/snippet}
+{#snippet error(e: unknown, again?: () => void)}
+  {@const f = fault(e)}
+  <div class="tk-a came"><div><p><b>{f.title}</b></p><p>{f.why}</p></div>{#if again}<div class="bts"><button class="b p" onclick={again}>{w.fail.again}</button></div>{/if}{#if f.raw}<details class="how"><summary>{w.fail.details}<Icon name="caret" size={12} /></summary><pre>{f.raw}</pre></details>{/if}</div>
+{/snippet}
+
+<div class="tk">
+  <div class="tk-th" aria-live="polite" bind:this={box} onscroll={scrolled}>
+    {#if ui.pending}
+      {@render q(ui.pending.text)}
+      {#if ui.pending.error}{@const text = ui.pending.text}{@render error(ui.pending.error, () => ui.ask(text))}{:else}<div class="tk-a">{@render dots()}</div>{/if}
+    {:else if c && t}
+      {#each c.past as turn, i (i)}
+        {#if turn.from}{#if turn.from.news}<p class="tk-n">{news(turn.from.text)}</p>{:else}{@render q(turn.from.first ? t.input : turn.from.text)}{/if}{/if}
+        {#if turn.outcome}<div class="tk-a"><Prose text={turn.outcome.text} leads={ui.w.leads} /></div>{/if}
+      {/each}
+      {#if c.now?.from}{#if c.now.from.news}<p class="tk-n">{news(c.now.from.text)}</p>{:else}{@render q(c.now.from.first ? t.input : c.now.from.text)}{/if}
+      {:else if !c.past.length}{@render q(t.input)}{/if}
+      {#each [...c.next, ...c.sent.filter((s) => !c.next.includes(s))] as text, i (i)}{@render q(text)}{/each}
+
+      {#if c.busy}
+        <div class="tk-a">
+          {#if c.trail.done.length || c.trail.now}<ul class="now">{#each c.trail.done.slice(-4) as x, i (x.did)}{@render step(x, i)}{/each}{#if c.trail.now}{@render step(c.trail.now, 4, true)}{/if}</ul>{/if}
+          {#if c.heard.text}<Prose text={c.heard.text} leads={ui.w.leads} />{/if}
+          <span class="wait">{@render dots()}{#if !c.closed}<button class="lk" onclick={() => doing(c.stop())}>{w.talk.stop}</button>{/if}</span>
+        </div>
+      {:else}
+        <div class="tk-a" class:came={!first}>
+          {#if c.words}<Prose text={c.words} leads={ui.w.leads} />
+          {:else if t.stopped}<p>{w.talk.stopped}</p>
+          {:else if t.phase === "Failed"}<p>{w.talk.failed}</p>{/if}
+
+          {#if c.apps.length}
+            <div class="src">{#each c.apps.flatMap((n) => ui.w.item(n) ?? []) as a (a.name)}<a href={a.url ?? "#"} onclick={(e) => ui.tap(e, a)}><AppIcon title={a.label} mark={a.mark} state={a.state} size={34} /><span><b>{a.label}</b><small>{a.note || a.product || a.use}</small></span></a>{/each}</div>
+          {/if}
+          {#if t.answer?.sources?.length}
+            <div class="web"><small>{w.talk.sources}</small>{#each t.answer.sources.slice(0, 5) as x (x.url)}<a class="lk" href={x.url} target="_blank" rel="noopener noreferrer">{short(x.title || new URL(x.url).hostname, 70)}</a>{/each}</div>
+          {/if}
+          {#if waits && t.proposal}<Proposal {ui} {c} p={t.proposal} />{/if}
+          {#each todos as d (d.id)}
+            <div class="job"><b>{d.title}</b><p>{d.why}</p>{#if d.steps.length}<ol>{#each d.steps as x, i (i)}<li>{x}</li>{/each}</ol>{/if}
+              <div class="bts"><button class="b p" onclick={() => doing(c.todo(d.id, "done"))}>{w.talk.done}</button><button class="b" onclick={() => doing(c.todo(d.id, "declined"))}>{w.talk.declined}</button></div></div>
+          {/each}
+          {#if rights.length}<p class="mute">{w.talk.waitsAdmin(ui.w.helper)}</p>{/if}
+          {#if !waits && t.answer?.options?.length && !c.closed}
+            <div class="opt">{#each t.answer.options as o, i (i)}<button onclick={() => send(o.title)}><span><b>{o.title}</b>{#if o.why}<small>{o.why}</small>{/if}</span>{#if o.recommended}<em>{w.talk.recommended}</em>{/if}</button>{/each}</div>
+          {/if}
+          {#if c.asks.length && !c.closed}<div class="bts">{#each c.asks as o, i (i)}<button class="b" class:p={i === 0} onclick={() => send(o)}>{o}</button>{/each}</div>{/if}
+
+          {#if c.trail.done.length}
+            <details class="how"><summary>{w.talk.how}<Icon name="caret" size={12} /></summary><ul>{#each c.trail.done as x, i (x.did)}{@render step(x, i)}{/each}</ul></details>
+          {/if}
+          {#if at !== undefined}
+            <div class="acts">
+              <button class="stp" title={w.talk.copy} aria-label={w.talk.copy} onclick={() => copy(c.words)}><Icon name="copy" size={16} /></button>
+              <button class="stp" title={w.talk.helped} aria-label={w.talk.helped} aria-pressed={mine?.rating === "up"} onclick={() => doing(c.rate(at, mine?.rating === "up" ? "" : "up").then(() => ((asksWhy = false), ui.smile())))}><Icon name="good" size={16} /></button>
+              <button class="stp" title={w.talk.not} aria-label={w.talk.not} aria-pressed={mine?.rating === "down"} onclick={() => doing(c.rate(at, mine?.rating === "down" ? "" : "down").then(() => (asksWhy = mine?.rating === "down")))}><Icon name="bad" size={16} /></button>
+              {#if t.finishedAt}<small>{ago(t.finishedAt)}</small>{/if}
+            </div>
+            {#if asksWhy}
+              <form class="why" onsubmit={(e) => { e.preventDefault(); const x = why.trim(); if (!x) return; asksWhy = false; why = ""; void doing(c.rate(at, "down", x)); void send(x); }}>
+                <input type="text" bind:value={why} placeholder={w.talk.offHint} aria-label={w.talk.off} /><button class="b" disabled={!why.trim()}>{w.talk.offGo}</button>
+              </form>
+            {/if}
+          {/if}
+        </div>
+      {/if}
+      {#if more.length}<div class="bts more">{#each more as m (m)}<button class="b" onclick={() => send(m)}>{m}</button>{/each}</div>{/if}
+      {#if c.closed}<p class="tk-n">{w.talk.old}</p>{/if}
+    {:else if c?.failed}{@render error(c.failed, () => c.load())}
+    {:else}<div class="tk-a">{@render dots()}</div>{/if}
+  </div>
+</div>

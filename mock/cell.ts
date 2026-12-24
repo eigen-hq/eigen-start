@@ -1,0 +1,179 @@
+// A made-up bakery and one person who works there, in the situations people
+// meet this page in. Everything the API answers comes from here, in the
+// shapes of the platform's API.
+import type { components } from "../src/lib/api/schema";
+
+export type S = components["schemas"];
+type Cap = S["AppJob"]["capability"];
+
+export const scenes = ["normal", "first", "many", "two", "broken", "empty", "nodev", "noai", "guest"] as const;
+export type Scene = (typeof scenes)[number];
+
+export const ME = "lena.kraemer";
+export const HOUR = 3_600_000, DAY = 24 * HOUR;
+const iso = (t: number) => new Date(t).toISOString();
+
+export type Talk = S["Task"] & { items: S["TranscriptEntry"][] };
+export type Cell = {
+  scene: Scene;
+  caller: S["Caller"];
+  place: S["MyWorkplace"];
+  apps: S["MyApp"][];
+  closed: S["MyApp"][];
+  requests: S["MyRequest"][];
+  tasks: Talk[];
+  promises: S["Promise"][];
+  devices: S["Devices"];
+  /** What was taken off the list, to bring back when one joins. */
+  joins: number;
+  prefs: S["MyPreferences"];
+  notes: S["Note"][];
+  signIn: S["MySignIn"];
+  mail: S["MyMailAddress"];
+  assistants: S["Assistant"][];
+  entries: S["ContextEntry"][];
+};
+
+const app = (host: string) => (name: string, title: string, usedFor: string, cap: Cap, more: Partial<S["MyApp"]> = {}): S["MyApp"] => ({
+  name, title, usedFor, url: `${host}/mock-app/${name}`, capabilities: [{ capability: cap, title: usedFor }], ...more,
+});
+
+function apps(host: string) {
+  const a = app(host);
+  return {
+    first: [
+      a("office", "Eigen Office", "Office", "office-editing", { logo: "office" }),
+      a("nextcloud", "Nextcloud", "Files", "file-storage", { logo: "nextcloud" }),
+      a("element", "Element", "Chat", "chat", { usedFor: "Chat" }),
+      a("bookstack", "BookStack", "Wiki", "wiki", { logo: "bookstack" }),
+      a("vaultwarden", "Vaultwarden", "Passwörter", "passwords"),
+    ],
+    more: [
+      a("vikunja", "Vikunja", "Tasks", "projects", { logo: "vikunja" }),
+      a("schichtplan", "Schichtplan", "", "staff", { usedFor: undefined }),
+      a("paperless", "Paperless-ngx", "Belege", "document-archive"),
+      a("jitsi", "Jitsi Meet", "Videoanrufe", "video-calls"),
+      a("immich", "Immich", "Fotos", "photos"),
+    ],
+    many: [
+      a("cal", "Cal.com", "Termine", "booking"), a("odoo", "Odoo", "Kunden", "crm"), a("erpnext", "ERPNext", "Rechnungen", "invoices"), a("woocommerce", "WooCommerce", "Webshop", "shop"),
+      a("listmonk", "listmonk", "Newsletter", "newsletter"), a("plausible", "Plausible", "Visitor analytics", "analytics"), a("mealie", "Mealie", "Rezepte", "wiki"), a("zeiten", "Arbeitszeiten", "", "time-tracking", { usedFor: undefined }),
+      a("moodle", "Moodle", "Lernen", "training"), a("excalidraw", "Excalidraw", "Skizzen", "whiteboard"), a("wordpress", "WordPress", "Webseite", "website"), a("memos", "Memos", "Notes", "notes"),
+      a("flyer", "Mein Flyerbau", "", "design", { usedFor: undefined, personal: true }),
+    ],
+    closed: [a("actual", "Actual", "Kassenbuch", "accounting", { url: undefined, closed: true })],
+  };
+}
+
+const entry = (now: number, host: string) => (id: string, app: string, title: string, body: string, owner: string, days: number, more: Partial<S["ContextEntry"]> = {}): S["ContextEntry"] => ({
+  id, app, title, body, owner, mine: owner === ME, readers: ["everyone"], ref: `${host}/mock-app/${app}?open=${id}`, createdAt: iso(now - days * DAY), updatedAt: iso(now - days * DAY), ...more,
+});
+
+function entries(now: number, host: string): S["ContextEntry"][] {
+  const e = entry(now, host);
+  return [
+    e("vertrag", "nextcloud", "Rahmenvertrag Mühle Hartmann.pdf", "Weizenmehl 550 zu 0,48 € je Kilo, gültig bis Jahresende. Lieferung dienstags und freitags vor 5 Uhr.", "Anna Weber", 340, { kind: "document" }),
+    e("chat-h", "element", "Hartmann will ab Januar 0,51 €", "Hab mit der Mühle Hartmann telefoniert: ab Januar 0,51 € je Kilo, wenn wir beim Weizenmehl bleiben.", "Murat Yildiz", 3),
+    e("aufg-h", "vikunja", "Neuen Preis mit Mühle Hartmann aushandeln", "Vor Vertragsende klären, auch die Lieferzeit am Freitag.", "Anna Weber", 2, { kind: "ticket" }),
+    e("re-h", "paperless", "Rechnung Mühle Hartmann, Dezember", "2.675 kg Weizenmehl 550, vier Lieferungen, 1.284,00 €.", "Anna Weber", 5, { kind: "document" }),
+    e("roggen", "bookstack", "Roggenmischbrot, 40 Stück", "14 kg Roggenmehl 1150, 6 kg Weizenmehl 550, 9 kg Sauerteig, 11 l Wasser, 400 g Salz.", "Murat Yildiz", 60),
+    e("dinkel", "bookstack", "Dinkelvollkornbrot, 30 Stück", "12 kg Dinkelvollkornmehl, 6 kg Vorteig, Quellstück über Nacht. Das Brot braucht 70 Minuten.", "Murat Yildiz", 41),
+    e("ofen", "bookstack", "Ofen 2 heizt nicht: was tun", "Erst die Sicherung im Flur, dann die Tür zweimal schließen. Hilft das nicht, Keller Backtechnik anrufen.", "Jonas Lindner", 120),
+    e("allergene", "office", "Allergene Winter", "Alle Brote und Sorten mit Gluten, Nuss, Ei und Milch, zum Aushängen.", "Greta Hoff", 1, { kind: "document" }),
+    e("preise", "office", "Preisliste ab Januar", "Brote plus 10 Cent, Brötchen bleiben.", "Anna Weber", 4, { kind: "document" }),
+    e("schicht", "schichtplan", "Woche vom 28. Dezember", "Lena: Montag, Dienstag und Donnerstag, 6 bis 14 Uhr.", "Anna Weber", 1),
+    e("urlaub", "bookstack", "Urlaub beantragen", "Trag die Tage im Schichtplan ein. Anna sagt innerhalb von zwei Tagen Bescheid.", "Anna Weber", 200),
+    e("milchhof", "", "Milchhof Arens", "Milch, Butter und Sahne. Ansprechpartner ist Herr Arens, erreichbar bis 11 Uhr.\n\n- Bestellung bis Mittwoch, 12 Uhr\n- Lieferung am Donnerstag ab 5 Uhr\n- Leergut nimmt er mit", ME, 9, { app: undefined, ref: undefined }),
+  ];
+}
+
+/** Next Sunday at 18:00 in Berlin's winter. */
+function sunday(now: number): number {
+  const d = new Date(now);
+  d.setDate(d.getDate() + (7 - d.getDay()));
+  return d.setUTCHours(17, 0, 0, 0);
+}
+const words = (text: string): S["TranscriptPart"][] => [{ mediaType: "text/plain", text }];
+/** A conversation as the platform keeps it: what the person said, what the agent did, what came of it. */
+export function talk(now: number, name: string, input: string, ago: number, answer: S["TaskAnswer"], calls: [string, object][] = [], more: Partial<S["Task"]> = {}): Talk {
+  const at = iso(now - ago), items: S["TranscriptEntry"][] = [];
+  const put = (item: S["TranscriptItem"]) => items.push({ seq: items.length, at, item });
+  put({ type: "message", role: "user", parts: words(`Task ${name}: someone who works here asks about the cell:\n\n${input}`) });
+  calls.forEach(([n, args], i) => {
+    put({ type: "function_call", callId: `${name}-${i}`, name: n, arguments: JSON.stringify(args) });
+    put({ type: "function_call_output", callId: `${name}-${i}`, output: `[step ${i + 1}] ok` });
+  });
+  put({ type: "function_call", callId: `${name}-end`, name: "answer", arguments: JSON.stringify({ summary: answer!.summary }) });
+  put({ type: "function_call_output", callId: `${name}-end`, output: "Recorded." });
+  return { ...blank(name, input, now - ago), phase: "Succeeded", startedAt: at, finishedAt: at, result: answer!.summary, answer, items, ...more };
+}
+export function blank(name: string, input: string, at: number): Talk {
+  return {
+    name, kind: "ask", app: null, input, requester: { kind: "Human", name: ME }, phase: "Pending", assignee: null, todos: [], rights: [], createdAt: iso(at), startedAt: null, finishedAt: null, result: "", answer: null,
+    reply: null, queued: [], proposal: null, stopped: null, stepCount: 0, lastStep: null, steps: [], attempt: 1, items: [], ratings: [],
+  } as unknown as Talk;
+}
+
+const device = (now: number, id: string, name: string, more: Partial<S["Device"]> = {}): S["Device"] => ({
+  id, person: ME, name, vendor: "Lenovo", model: "ThinkPad X13", os: "Ubuntu", version: "24.04", state: "good", apps: [], failed: [], issues: [], joined: iso(now - 120 * DAY), seen: iso(now - 60_000), encrypted: true, updated: iso(now - DAY), ...more,
+});
+export const joined = (now: number) => device(now, "d-new", "Lenas Laptop", { state: "waiting", joined: iso(now) });
+
+const request = (now: number, id: string, title: string, state: S["MyRequest"]["state"], more: Partial<S["MyRequest"]> = {}): S["MyRequest"] => ({
+  id, kind: "app", title, state, says: "", next: state === "sent" || state === "looking" || state === "question" ? ["answer", "withdraw"] : [], for: "me", messages: [], others: 0, createdAt: iso(now - DAY), changedAt: iso(now - 5 * HOUR), ...more,
+});
+export { request as newRequest };
+
+export function cell(scene: Scene, now: number, host: string): Cell {
+  const a = apps(host), guest = scene === "guest", first = scene === "first", ai = scene !== "noai" && !guest;
+  const day = scene === "normal" || scene === "two" || scene === "broken" || scene === "nodev" || scene === "many";
+  const shelf = guest ? [a.first[1]!, a.more[0]!] : first ? a.first : scene === "empty" ? [] : [...a.first, ...a.more, ...(scene === "many" ? a.many : [])];
+  const c: Cell = {
+    scene,
+    caller: guest
+      ? { username: "carla.neumann", role: "none", groups: ["cell-guests"], agentReady: false, outside: { company: "Bäckerei Krume", invitedBy: "Anna Weber", until: iso(now + 20 * DAY) } }
+      : { username: ME, role: "none", groups: ["verkauf"], agentReady: ai },
+    place: { company: "Bäckerei Krume", admins: ["Anna Weber", "Jonas Lindner"], voice: ai },
+    apps: shelf,
+    closed: guest || scene === "empty" ? [] : a.closed,
+    requests: [],
+    tasks: [],
+    promises: [],
+    devices: { enabled: true, devices: [], reports: [], acts: [], settings: { updates: true, screen: 10, keepOut: false, apps: [] }, removeCommand: "" },
+    joins: 0,
+    prefs: { length: "normal", words: "plain", quietFrom: 0, quietUntil: 0, emergency: "mail", timeZone: "Europe/Berlin", warned: scene === "many", mail: "" },
+    notes: [],
+    signIn: { username: guest ? "carla.neumann" : ME, passwordSet: iso(now - (first ? 0 : 90 * DAY)), passwordLength: 12, phones: guest || first ? [] : [{ id: "p1", name: "Lenas Handy", added: iso(now - 88 * DAY) }], phoneRequired: false, changePassword: "", addPhone: "", forgotten: "mail" },
+    mail: { address: guest ? "carla@steuer-neumann.example" : "lena@krume.example", mailbox: guest ? undefined : "lena.kraemer@krume.example", sendsMail: true, makesMailboxes: true },
+    assistants: scene === "many" ? [{ id: "a1", name: "Claude", since: iso(now - 12 * DAY) }] : [],
+    entries: guest ? [] : entries(now, host).filter((e) => !e.app || shelf.some((x) => x.name === e.app)),
+  };
+  if (day) {
+    c.tasks = [
+      talk(now, "ask-schicht", "Wann arbeite ich nächste Woche?", 3 * HOUR, { summary: "Nächste Woche stehst du **Montag, Dienstag und Donnerstag** im Plan, jeweils von 6 bis 14 Uhr in der Filiale am Markt.", followUps: ["Wer arbeitet mit mir?", "Ich möchte am Donnerstag tauschen"], blocks: [{ id: "b1", component: "App", subject: "schichtplan" }] }, [["searchContext", { q: "Schichtplan Lena" }], ["queryAppData", { app: "schichtplan" }]]),
+      talk(now, "ask-brandt", "Schreib der Familie Brandt, dass 80 Törtchen klappen", 2 * DAY, { summary: "Hier ist ein Entwurf, den du so übernehmen kannst:\n\n> Liebe Familie Brandt, 80 Törtchen für den 9. Januar sind kein Problem. Wir liefern alles bis 11 Uhr ins Gutshaus.\n\nIch habe ihn in **Office** neben das Angebot gelegt.", blocks: [{ id: "b1", component: "App", subject: "office" }] }, [["searchContext", { q: "Brandt Hochzeit" }], ["callAppTool", { app: "office" }]]),
+      talk(now, "ask-urlaub", "Wie beantrage ich Urlaub?", 12 * DAY, { summary: "Trag die Tage im Schichtplan ein. Anna sagt dir innerhalb von zwei Tagen Bescheid." }, [["searchContext", { q: "Urlaub" }]]),
+    ];
+    c.promises = [{ id: "7", task: "ask-schicht", agent: "eigen", person: ME, what: "Jeden Sonntag um 18 Uhr deine Schichten der nächsten Woche", due: iso(sunday(now)), at: iso(now - 3 * HOUR), state: "open" }];
+    c.requests = [request(now, "penpot", "Penpot", "setup", { app: { name: "penpot", title: "Penpot" }, what: "Flyer und Schilder gestalten", messages: [{ at: iso(now - 20 * HOUR), from: "admin", name: "Anna Weber", text: "Gute Idee, das können alle im Laden brauchen." }] })];
+    c.notes = [
+      { id: "n1", scope: { kind: "person", name: ME }, kind: "fact", text: "Lena arbeitet in der Filiale am Markt.", writerKind: "agent", writer: "eigen", createdAt: iso(now - 30 * DAY) },
+      { id: "n2", scope: { kind: "person", name: ME }, kind: "rule", text: "Preise immer mit Cent schreiben.", writerKind: "person", writer: ME, createdAt: iso(now - 9 * DAY) },
+    ] as S["Note"][];
+  }
+  if (scene === "noai") c.requests = [request(now, "umfragen", "Formbricks", "question", { app: { name: "formbricks", title: "Formbricks" }, what: "Kunden nach neuen Sorten fragen", messages: [{ at: iso(now - 2 * HOUR), from: "admin", name: "Anna Weber", text: "Soll die Umfrage auch auf der Webseite stehen?" }] })];
+  if (scene !== "nodev" && !first && !guest) c.devices.devices = [device(now, "d1", "Lenas Laptop")];
+  if (scene === "two") {
+    c.devices.devices = [
+      device(now, "d1", "Lenas Laptop", { state: "attention", restart: true, updated: iso(now - 40 * DAY), issues: [{ key: "restart", say: "", do: "" }], closes: iso(now + 5 * DAY) }),
+      device(now, "d2", "Kassenrechner", { vendor: "Dell", model: "OptiPlex", encrypted: undefined }),
+    ];
+  }
+  if (scene === "broken") c.apps = c.apps.map((x) => (x.name === "nextcloud" ? { ...x, down: true } : x));
+  if (scene === "nodev") c.devices = { ...c.devices, enabled: false };
+  if (scene === "many") {
+    c.place.console = `${host}/mock-app/console`;
+    c.caller = { ...c.caller, role: "manager" };
+  }
+  return c;
+}

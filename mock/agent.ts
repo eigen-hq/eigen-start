@@ -1,0 +1,96 @@
+// The agent of the made-up cell: a few asks it knows its way with, each with
+// what it does on the way, so one sees it think, act, ask back and answer.
+import type { Cell, S, Talk } from "./cell.ts";
+import { HOUR, ME } from "./cell.ts";
+
+type Call = [name: string, args: object];
+type Play = { calls: Call[]; says?: string; ask?: { question: string; options: string[] }; answer?: S["TaskAnswer"]; proposal?: { says: string; why?: string; done: string }; fails?: boolean; after?: (c: Cell) => void };
+
+function play(text: string, c: Cell): Play {
+  const t = text.toLowerCase(), first = c.scene === "first" || c.scene === "empty";
+  if (/umfrage|survey/.test(t)) return { calls: [["findSoftware", { for: "Umfragen" }]], ask: { question: "Dafür passt **Formbricks** gut: Fragen zusammenklicken, Link verschicken, Antworten ansehen. Wer soll es benutzen?", options: ["Nur ich", "Alle im Verkauf", "Alle bei Krume"] } };
+  if (/nur ich|alle im verkauf|alle bei krume/.test(t))
+    return {
+      calls: [["createMyRequest", {}]],
+      answer: { summary: "Ich habe Anna gefragt. Sobald sie Ja sagt, richte ich **Formbricks** ein und schreibe dir hier. Das dauert dann nur ein paar Minuten.", followUps: ["Welche Fragen sollte ich stellen?"] },
+      after: (x) => void x.requests.push({ id: `r-${Date.now()}`, kind: "app", title: "Formbricks", state: "sent", says: "", next: ["add", "withdraw"], for: "me", app: { name: "formbricks", title: "Formbricks" }, what: "Umfragen", messages: [], others: 0, createdAt: new Date().toISOString(), changedAt: new Date().toISOString() }),
+    };
+  if (/erinner|remind/.test(t))
+    return {
+      calls: [["createPromise", {}]],
+      answer: { summary: "Mache ich. Morgen um 9 Uhr schreibe ich dir hier und per Mail." },
+      after: (x) => void x.promises.push({ id: `p-${Date.now()}`, task: x.tasks[0]!.name, agent: "eigen", person: ME, what: "An den Monatsbericht erinnern", due: new Date(Date.now() + 20 * HOUR).toISOString(), at: new Date().toISOString(), state: "open" }),
+    };
+  if (/geht.*nicht|funktioniert|does not work|problem|was ist los/.test(t)) return { calls: [["listMyApps", {}], ["checkApp", { app: c.apps.find((a) => a.down)?.name ?? "nextcloud" }]], ask: { question: "Das sehe ich mir gleich an. Was passiert, wenn du es öffnest?", options: ["Die Seite bleibt leer", "Ich komme nicht hinein", "Es ist sehr langsam"] } };
+  if (/leer|hinein|langsam/.test(t))
+    return {
+      calls: [["getAppLogs", { app: "nextcloud" }], ["reportProblem", { app: "nextcloud" }]],
+      answer: { summary: "Ich habe es weitergegeben, jemand kümmert sich gerade darum. Du musst nichts tun: Sobald es wieder läuft, schreibe ich dir.\n\nDeine Dateien sind sicher.", followUps: ["Wie komme ich so lange an meine Dateien?"] },
+    };
+  if (/lösch|räum|delete/.test(t)) return { calls: [["queryAppData", { app: "vikunja" }]], says: "In deiner Liste liegen 14 Aufgaben, die seit über einem Jahr erledigt sind.", proposal: { says: "14 erledigte Aufgaben löschen", why: "Sie sind danach endgültig weg.", done: "Erledigt. Die 14 alten Aufgaben sind weg, alle offenen sind noch da." } };
+  if (/mehl|hartmann/.test(t))
+    return {
+      calls: [["searchContext", { q: "Weizenmehl Preis" }], ["queryAppData", { app: "nextcloud" }], ["queryAppData", { app: "element" }]],
+      answer: { summary: "Im Vertrag stehen **0,48 € je Kilo**, gültig bis Ende Dezember. Ab Januar will die Mühle Hartmann **0,51 €**, das hat Murat am Montag geschrieben.\n\n| | bis Dezember | ab Januar |\n|---|---|---|\n| Preis je Kilo | 0,48 € | 0,51 € |\n| Kosten im Monat | 1.284 € | 1.364 € |", blocks: [{ id: "b1", component: "App", subject: "nextcloud" }, { id: "b2", component: "App", subject: "element" }], followUps: ["Schreib Hartmann eine Antwort", "Wer hat den Vertrag unterschrieben?"] },
+    };
+  if (/schreib|write/.test(t)) return { calls: [["webSearch", { q: "Weizenpreis" }]], answer: { summary: "Hier ist mein Vorschlag:\n\n> Guten Tag, wir arbeiten gern weiter mit Ihnen. Bei 0,51 € je Kilo bitten wir um eine Zusage für das ganze Jahr.", sources: [{ url: "https://example.org/weizen", title: "Weizenpreise im Dezember" }], options: [{ title: "Freundlich, aber bestimmt", why: "Ihr kauft seit Jahren dort, das darf man sagen.", recommended: true }, { title: "Kurz und sachlich", why: "Nur Preis und Laufzeit." }] } };
+  if (/scheitern|fehler/.test(t)) return { calls: [["listMyApps", {}]], fails: true };
+  if (first) return { calls: [["listMyApps", {}]], answer: { summary: c.apps.length ? "Für den Anfang reichen drei Dinge:\n\n- **Chat**: hier schreiben alle miteinander.\n- **Wiki**: hier steht, wie bei uns etwas geht.\n- **Dateien**: hier liegt alles, was ihr teilt.\n\nMit deinem Konto bist du überall schon angemeldet." : "Sag mir einfach, was du tun möchtest. Ich suche etwas Passendes und frage Anna, ob du es haben kannst.", followUps: ["Wen frage ich, wenn etwas nicht geht?"] } };
+  return { calls: [["searchContext", { q: text }], ["queryAppData", { app: "vikunja" }]], answer: { summary: "Heute stehen drei Dinge auf deiner Liste:\n\n1. Allergene aushängen, bis 10 Uhr\n2. Familie Brandt zurückrufen\n3. Tortenkartons nachbestellen\n\nAm eiligsten ist der Aushang, er fehlt seit gestern.", blocks: [{ id: "b1", component: "App", subject: "vikunja" }], followUps: ["Erinnere mich um 14 Uhr an Familie Brandt", "Was steht morgen an?"] } };
+}
+
+/** The model's words as they come, for whoever listens. */
+export type Hear = (e: S["RunEvent"]) => void;
+
+export function run(c: Cell, t: Talk, text: string, moved: () => void, hear: Hear) {
+  const put = (item: S["TranscriptItem"]) => t.items.push({ seq: t.items.length, at: new Date().toISOString(), item });
+  const parts = (x: string): S["TranscriptPart"][] => [{ mediaType: "text/plain", text: x }];
+  const p = play(text, c), base = t.items.length, open = () => t.phase === "Running" || t.phase === "Pending";
+  t.phase = "Pending";
+  t.answer = null;
+  t.finishedAt = null;
+  const steps: [number, () => void][] = [
+    [500, () => {
+      t.phase = "Running";
+      t.startedAt = new Date().toISOString();
+      put(base ? { type: "message", role: "user", name: ME, parts: parts(text) } : { type: "message", role: "user", parts: parts(`Task ${t.name}: someone who works here asks about the cell:\n\n${text}`) });
+    }],
+    ...p.calls.flatMap(([name, args], i): [number, () => void][] => [
+      [700, () => put({ type: "function_call", callId: `c${base}-${i}`, name, arguments: JSON.stringify(args) })],
+      [900, () => put({ type: "function_call_output", callId: `c${base}-${i}`, output: `[step ${t.stepCount++ + 1}] ok` })],
+    ]),
+  ];
+  const said = p.ask?.question ?? p.answer?.summary ?? p.says ?? "";
+  const end = () => {
+    if (p.fails) return void ((t.phase = "Failed"), (t.finishedAt = new Date().toISOString()), (t.result = "the model did not answer"));
+    const id = `c${base}-end`;
+    if (p.says) put({ type: "message", role: "assistant", parts: parts(p.says) });
+    else {
+      put({ type: "function_call", callId: id, name: p.ask ? "ask" : "answer", arguments: JSON.stringify(p.ask ?? { summary: said }) });
+      put({ type: "function_call_output", callId: id, output: "Recorded." });
+    }
+    t.phase = p.ask || p.proposal ? "WaitingForInput" : "Succeeded";
+    t.result = said;
+    t.answer = p.answer ?? null;
+    t.proposal = p.proposal ? { operation: "deleteTasks", values: { steps: [{ says: p.proposal.says, why: p.proposal.why }], done: p.proposal.done }, credentials: [], step: t.stepCount, at: new Date().toISOString() } : null;
+    t.finishedAt = new Date().toISOString();
+    p.after?.(c);
+  };
+  const next = () => {
+    if (!open()) return;
+    const s = steps.shift();
+    if (s) return void setTimeout(() => open() && (s[1](), moved(), next()), s[0]);
+    // It writes, a few words at a time.
+    const bits = said.match(/(\S+\s*){1,3}/g) ?? [], id = `m${base}`;
+    hear({ type: "TEXT_MESSAGE_START", messageId: id, role: "assistant" } as S["RunEvent"]);
+    const write = () => {
+      if (!open()) return;
+      const delta = bits.shift();
+      if (delta) return hear({ type: "TEXT_MESSAGE_CONTENT", messageId: id, delta } as S["RunEvent"]), void setTimeout(write, 45);
+      end();
+      moved();
+    };
+    write();
+  };
+  next();
+}

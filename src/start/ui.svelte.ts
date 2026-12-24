@@ -1,0 +1,465 @@
+// Where the person is on the page and what they are at: which side of the
+// laptop shows, what stands in the line, what opens. Every place has an
+// address, so the browser's back button works and a link leads there.
+import { tick } from "svelte";
+import type { Schemas } from "../lib/api/client.ts";
+import { held, must, api } from "../lib/api/client.ts";
+import { fault } from "../lib/fault.ts";
+import { newest, STALE } from "../lib/newest.ts";
+import { lang, w } from "../lib/words/index.ts";
+import type { Logo } from "../ds/logos.ts";
+import type { Mood } from "@cell/ui/mascot";
+import { begin, Conversation } from "./conversation.svelte.ts";
+import { find, item, type Item } from "./shelf.ts";
+import { title } from "./computers.ts";
+import type { World, News } from "./world.svelte.ts";
+
+type Entry = Schemas["ContextEntry"];
+export type View = "home" | "work" | "all" | "me" | "back" | "mob";
+export type Mode = "start" | "hits" | "talk" | "read";
+export type Hit =
+  | { kind: "app"; key: string; app: Item }
+  | { kind: "closed"; key: string; app: Item }
+  | { kind: "doc"; key: string; doc: Entry }
+  | { kind: "ask" | "new"; key: string; text: string }
+  | { kind: "idea"; key: string; text: string };
+export type Toast = { text: string; why?: string; act?: { label: string; run: () => void }; stays?: boolean };
+type Box = { x: number; y: number; w: number; h: number };
+/** What opens: the screen becomes its window. */
+export type Enter = { label: string; sub: string; mark?: Logo; name: string; from?: Box; url: string };
+
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+export const still = () => calm.matches;
+export const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+const PATH: Record<View, string> = { home: "/", all: "/apps", work: "/ask", me: "/me", back: "/computer", mob: "/phone" };
+
+export class Ui {
+  view = $state<View>("home");
+  mode = $state<Mode>("start");
+  /** What stands in the line. */
+  q = $state("");
+  /** Shows only what lies in this app. */
+  only = $state("");
+  sel = $state(-1);
+  /** The conversation or request that shows. */
+  talk = $state("");
+  /** Asked just now, while the conversation does not exist yet. */
+  pending = $state<{ text: string; error?: unknown } | null>(null);
+  conversation = $state.raw<Conversation | null>(null);
+  entry = $state.raw<Entry | null>(null);
+  /** The computer whose back shows; "new" for one more. */
+  dev = $state("");
+  sheet = $state(false);
+  phone = $state(false);
+  menu = $state.raw<{ app: Item; at: Box } | null>(null);
+  entering = $state.raw<Enter | null>(null);
+  toast = $state.raw<Toast | null>(null);
+  /** The lid is open; the opening is over. */
+  live = $state(false);
+  done = $state(false);
+  spinning = $state(false);
+  /** The edge and the back show the computer as locked only once the lid is down. */
+  leaving = $state(false);
+  /** How the agent looks for a moment. */
+  passing = $state<Mood | "">("");
+  listening = $state(false);
+
+  root!: HTMLElement;
+  turn!: HTMLElement;
+  input: HTMLInputElement | undefined;
+
+  readonly w: World;
+  constructor(world: World) {
+    this.w = world;
+  }
+
+  /* ---- Getting about ---- */
+
+  path = $derived.by(() => this.view === "work" && this.talk ? `/ask/${this.talk}` : this.view === "back" && this.dev && this.dev !== this.w.mine?.id ? `/computer/${this.dev}` : PATH[this.view]);
+  private note() {
+    if (location.pathname !== this.path) history.pushState(null, "", this.path);
+  }
+  /** Goes where the address says; the way in, and the browser's back button. */
+  arrive = (path = location.pathname) => {
+    const [, a = "", b = ""] = path.split("/").map(decodeURIComponent);
+    if (this.w.guest && !["", "me"].includes(a)) return this.set("home");
+    if (a === "ask") return b ? this.open(b, false) : this.set("work", "start");
+    if (a === "computer" && (this.w.mine || this.w.kind === "none")) return (this.dev = b || (this.w.mine?.id ?? "new")), this.set("back");
+    this.set(a === "apps" ? "all" : a === "me" ? "me" : a === "phone" && !this.phone ? "mob" : "home");
+  };
+
+  private set(v: View, mode: Mode = "start") {
+    this.menu = null;
+    this.sheet = false;
+    if (v !== "work") {
+      this.q = "";
+      this.only = "";
+      this.input?.blur();
+    }
+    if (v !== "work" || mode !== "talk") this.leaveTalk();
+    this.view = v;
+    this.mode = mode;
+    this.sel = mode === "hits" ? 0 : -1;
+  }
+  go = (v: View, mode: Mode = "start") => {
+    this.live = this.done = true;
+    const was = this.view, flip = (v === "back") !== (was === "back") && v !== "mob" && was !== "mob";
+    const now = () => (this.set(v, mode), this.note());
+    if (flip) return this.spin(now, v === "back" ? 1 : -1);
+    now();
+    return Promise.resolve();
+  };
+  home = () => this.go("home");
+  focus = async () => {
+    if (this.phone) return;
+    await tick();
+    this.input?.focus({ preventScroll: true });
+  };
+
+  /** Turns the laptop around; mid happens while it stands on edge. */
+  async spin(mid: () => void, dir = 1) {
+    if (still() || !this.turn) return mid();
+    this.spinning = true;
+    const p = "perspective(2200px)", t = this.turn;
+    await t.animate([{ transform: `${p} rotateY(0) scale(1)` }, { transform: `${p} rotateY(${dir * 89}deg) scale(0.94)` }], { duration: 300, easing: "cubic-bezier(.55,0,.85,.4)", fill: "forwards" }).finished;
+    mid();
+    await tick();
+    t.getAnimations().forEach((a) => a instanceof CSSTransition || a.cancel());
+    await t.animate([{ transform: `${p} rotateY(${dir * -89}deg) scale(0.94)` }, { transform: `${p} rotateY(0) scale(1)` }], { duration: 640, easing: "cubic-bezier(.16,1,.3,1)" }).finished;
+    this.spinning = false;
+  }
+
+  /* ---- The line: find, ask, have it done ---- */
+
+  docs = $state.raw<Entry[]>([]);
+  closed = $state.raw<Item[]>([]);
+  looking = $state(false);
+  private search = newest();
+  private soon: ReturnType<typeof setTimeout> | undefined;
+
+  typed = () => {
+    if (this.view === "work" && this.mode === "talk") return;
+    const q = this.q.trim(), mode = q ? "hits" : "start";
+    if (!q) this.only = "";
+    if (this.view !== "work") {
+      const text = this.q;
+      void this.go("work", mode);
+      this.q = text;
+    } else this.mode = mode;
+    this.sel = q ? 0 : -1;
+    clearTimeout(this.soon);
+    if (q.length < 2) return void ((this.docs = []), (this.closed = []), (this.looking = false));
+    this.looking = true;
+    this.soon = setTimeout(() => void this.lookUp(q), 180);
+  };
+  private async lookUp(q: string) {
+    try {
+      const got = await this.search(
+        Promise.all([api.GET("/v0/context", { params: { query: { q: q.slice(0, 200), limit: 20 } } }).then(must), api.GET("/v0/me/apps", { params: { query: { for: q.slice(0, 200) } } }).then(must)]),
+      );
+      if (got === STALE) return;
+      // The platform's own guide is for the people who run it.
+      this.docs = got[0].filter((d) => d.kind !== "guide" && d.kind !== "reference");
+      this.closed = got[1].filter((a) => a.closed).map(item).filter((i) => !this.w.items.some((x) => x.name === i.name));
+    } catch {
+      // The apps still show; the next letter tries again.
+    }
+    this.looking = false;
+  }
+
+  /** What the line offers, in the order the arrow keys walk through. */
+  hits: Hit[] = $derived.by(() => {
+    const q = this.q.trim(), ai = this.w.ai;
+    if (this.mode === "start") return ai ? this.ideas.map(([, text]) => ({ kind: "idea" as const, key: text, text })) : [];
+    if (this.mode !== "hits" || !q) return [];
+    const words = q.split(/\s+/).length;
+    const sentence = words > 3 || /\?/.test(q) || (lang === "de" ? /^(was|wo|wie|wann|wer|warum|kannst|leg|mach|erinner|ich|schreib|such|zeig|rechne|hilf|bitte)\b/i : /^(what|where|how|when|who|why|can|make|remind|i|write|show|help|please|find)\b/i).test(q);
+    const apps: Hit[] = this.only ? [] : find(this.w.items, q).slice(0, 4).map((app) => ({ kind: "app", key: `a:${app.name}`, app }));
+    const docs: Hit[] = this.docs.filter((d) => !this.only || (d.app ?? "") === this.only).slice(0, 7).map((doc) => ({ kind: "doc", key: `d:${doc.id}`, doc }));
+    const closed: Hit[] = this.only ? [] : this.closed.slice(0, 2).map((app) => ({ kind: "closed", key: `c:${app.name}`, app }));
+    const ask: Hit[] = this.only ? [] : ai ? [{ kind: "ask", key: "ask", text: q }] : !apps.length && !this.looking ? [{ kind: "new", key: "new", text: q }] : [];
+    return sentence ? [...ask, ...docs, ...apps, ...closed] : apps.length || closed.length ? [...apps, ...closed, ...ask, ...docs] : [...docs.slice(0, 3), ...ask, ...docs.slice(3)];
+  });
+  /** Where hits lie, and how many. */
+  places = $derived.by(() => {
+    const by = new Map<string, number>();
+    for (const d of this.docs) by.set(d.app ?? "", (by.get(d.app ?? "") ?? 0) + 1);
+    return [...by];
+  });
+  /** What one could ask, as far as there is an app for it. */
+  ideas = $derived.by(() => {
+    const has = new Set(this.w.apps.flatMap((a) => a.capabilities.map((c) => c.capability as string)));
+    return (this.w.first || !this.w.apps.length ? w.start.firsts : w.start.asks).filter(([, , , need]) => !need || has.has(need)).slice(0, 5);
+  });
+
+  submit = () => {
+    const text = this.q.trim();
+    if (!text) return;
+    if (this.view === "work" && this.mode === "talk") {
+      this.q = "";
+      return void this.say(text);
+    }
+    const hit = this.mode === "hits" ? this.hits[this.sel] : undefined;
+    if (hit) return this.take(hit);
+    if (this.w.ai) void this.ask(text);
+  };
+  take = (h: Hit, el?: Element | null) => {
+    if (h.kind === "app") return h.app.state ? this.showMenu(h.app, el ?? this.root.querySelector(`[data-key="${CSS.escape(h.key)}"]`)) : this.enter(h.app, el);
+    if (h.kind === "doc") return this.read(h.doc, el);
+    if (h.kind === "closed") return void this.access(h.app);
+    if (h.kind === "new") return void this.need(h.text);
+    void this.ask(h.text);
+  };
+  /** Starts the line with words to finish. */
+  fill = async (text: string) => {
+    await this.go("work", "start");
+    this.q = text;
+    this.typed();
+    await tick();
+    this.input?.focus({ preventScroll: true });
+    this.input?.setSelectionRange(text.length, text.length);
+  };
+
+  /** Opens what was found: where it lies, or right here when it has no page of its own. */
+  read = async (d: Entry, el?: Element | null) => {
+    if (d.ref) {
+      const app = d.app ? this.w.item(d.app) : undefined;
+      return this.enter({ name: d.app ?? d.id, label: d.title, product: "", mark: app?.mark, url: d.ref }, el, app?.label);
+    }
+    this.entry = d;
+    await this.go("work", "read");
+    try {
+      const whole = must(await api.GET("/v0/context/{id}", { params: { path: { id: d.id } } }));
+      if (this.entry?.id === d.id) this.entry = whole;
+    } catch (e) {
+      this.oops(e);
+    }
+  };
+
+  /* ---- Conversations ---- */
+
+  ask = async (text: string) => {
+    this.q = "";
+    await this.go("work", "talk");
+    this.leaveTalk();
+    this.w.see("hello");
+    this.pending = { text };
+    try {
+      const name = await begin(text);
+      // They went on to something else meanwhile: it is in the list.
+      if (this.pending?.text === text && this.mode === "talk") {
+        await this.show(name);
+        this.note();
+      }
+      void this.w.readTalks();
+    } catch (error) {
+      if (this.pending?.text === text) this.pending = { text, error };
+    }
+  };
+  private async show(name: string) {
+    const c = new Conversation(name, this.w.label);
+    const stop = c.start();
+    this.conversation = c;
+    this.talk = name;
+    this.w.onTask = (n) => (!n || n === name) && c.moved();
+    this.end = () => (stop(), (this.w.onTask = () => {}));
+    await c.load();
+    if (this.conversation === c) this.pending = null;
+  }
+  private end: (() => void) | undefined;
+  private leaveTalk() {
+    this.end?.();
+    this.end = undefined;
+    this.conversation = null;
+    this.talk = "";
+    this.pending = null;
+  }
+  open = (id: string, note = true) => {
+    const t = this.w.talks.find((x) => x.id === id);
+    if (t) this.w.see(`${t.id}:${t.at}`);
+    const put = () => {
+      this.set("work", "talk");
+      this.leaveTalk();
+      if (this.w.requests.some((r) => r.id === id)) this.talk = id;
+      else void this.show(id);
+      if (note) this.note();
+      void this.focus();
+    };
+    this.live = this.done = true;
+    if (this.view === "back") void this.spin(put, -1);
+    else put();
+  };
+  fresh = () => (void this.go("work", "start"), this.focus());
+  say = async (text: string) => {
+    const r = this.w.requests.find((x) => x.id === this.talk);
+    try {
+      if (r) await this.w.answer(r.id, text);
+      else if (this.conversation && !this.conversation.closed) await this.conversation.reply(text);
+      else await this.ask(text);
+    } catch (e) {
+      this.q ||= text;
+      this.oops(e);
+    }
+  };
+
+  /* ---- Apps ---- */
+
+  /** Asks for an app that is there but closed. */
+  access = async (app: Item) => {
+    try {
+      const r = await this.w.request({ kind: "access", app: app.name, for: "me" });
+      this.closed = this.closed.filter((c) => c.name !== app.name);
+      this.smile();
+      this.open(r.id);
+    } catch (e) {
+      this.oops(e);
+    }
+  };
+  /** Asks for something nobody has yet, where no agent can take it on. */
+  need = async (what: string) => {
+    try {
+      this.open((await this.w.request({ kind: "app", what, for: "me" })).id);
+    } catch (e) {
+      this.oops(e);
+    }
+  };
+  tap = (e: MouseEvent, app: Item) => {
+    // A new tab or window, as the person asked their browser for.
+    if (!app.state && (e.metaKey || e.ctrlKey || e.shiftKey || e.button)) return void this.w.countOpen(app.name);
+    e.preventDefault();
+    if (app.state) this.showMenu(app, e.currentTarget as Element);
+    else this.enter(app, e.currentTarget as Element);
+  };
+  enter = (a: Pick<Item, "name" | "label" | "product" | "mark" | "url">, el?: Element | null, inApp?: string) => {
+    if (!a.url || this.entering) return;
+    this.menu = null;
+    if (!inApp && this.w.item(a.name)) this.w.countOpen(a.name);
+    this.entering = { name: a.name, label: a.label, sub: inApp ? w.app.opensIn(inApp) : w.app.signedIn, mark: a.mark, url: a.url, from: this.box(el?.querySelector(".tile") ?? el ?? this.root.querySelector(`.pn.on [data-app="${CSS.escape(a.name)}"] .tile`)) };
+  };
+  showMenu = (app: Item, el?: Element | null) => {
+    const at = this.box(el?.querySelector(".tile") ?? el);
+    if (at) this.menu = { app, at };
+  };
+  /** Where an element lies on the page. */
+  box(el?: Element | null): Box | undefined {
+    if (!el) return undefined;
+    const a = el.getBoundingClientRect(), b = this.root.getBoundingClientRect();
+    return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height };
+  }
+
+  /* ---- The computer ---- */
+
+  flip = () => {
+    if (this.view === "back") return void this.home();
+    if (this.w.kind === "off" || this.w.kind === "join") return;
+    this.dev = this.w.mine?.id ?? "new";
+    void this.go("back");
+  };
+  device = async (id: string) => {
+    if (this.view === "back") return this.spin(() => ((this.dev = id), this.note()));
+    this.dev = id;
+    await this.go("back");
+  };
+  /** Loads the program that connects this computer, and waits for it. */
+  join = async (url: string) => {
+    await this.go("home");
+    // A file of the platform, for this computer: it loads, the page stays.
+    location.assign(url);
+    try {
+      if (await this.w.join()) this.say_(w.news.joined, "happy");
+    } catch (e) {
+      this.oops(e);
+    }
+  };
+  lock = async (id: string) => {
+    this.leaving = id === this.w.mine?.id;
+    try {
+      await this.w.lose(id);
+      // Signed out everywhere, here too: nothing asks for the sign-in until they do.
+      held.on = true;
+      if (id === this.w.mine?.id) await this.shutLid();
+      this.say_(w.news.locked, "neutral");
+      this.toast = { text: w.plate.signedOut, act: { label: w.plate.again, run: () => location.assign("/") }, stays: true };
+    } catch (e) {
+      this.leaving = false;
+      this.oops(e);
+      throw e;
+    }
+  };
+  unlock = async (id: string) => {
+    try {
+      if (held.on) return void location.assign(`/computer/${id}`);
+      this.leaving = id === this.w.mine?.id;
+      await this.w.found(id);
+      if (id === this.w.mine?.id) await this.shutLid();
+      this.say_(w.news.found, "happy");
+    } catch (e) {
+      this.leaving = false;
+      this.oops(e);
+      throw e;
+    }
+  };
+  private async shutLid() {
+    await wait(still() ? 60 : 380);
+    await this.go("home");
+    await wait(still() ? 0 : 80);
+    this.leaving = false;
+    await wait(still() ? 60 : 1500);
+  }
+  takeOff = async (id: string) => {
+    const d = this.w.devices.find((x) => x.id === id);
+    try {
+      await this.w.removeComputer(id);
+      await this.go("home");
+      this.toast = { text: w.plate.removed(d ? title(d) : "") };
+    } catch (e) {
+      this.oops(e);
+    }
+  };
+
+  /* ---- News, moods, notes ---- */
+
+  /** Said here just now, such as after locking; before what the platform has. */
+  private just = $state.raw<News | null>(null);
+  news = $derived.by(() => this.just ?? this.w.news);
+  private say_(text: string, mood: Mood) {
+    if (this.w.guest) return;
+    this.just = { key: "", text, go: { to: "ask" }, mood: mood as News["mood"] };
+  }
+  hush = () => {
+    if (this.just) this.just = null;
+    else if (this.w.news) this.w.see(this.w.news.key);
+  };
+  follow = (n: News) => {
+    this.hush();
+    if (n.go.to === "talk") this.open(n.go.id!);
+    else if (n.go.to === "computer") void this.device(n.go.id!);
+    else if (n.go.to === "app") {
+      const a = this.w.item(n.go.id!);
+      if (a) this.enter(a);
+    } else void this.fresh();
+  };
+  mood: Mood = $derived.by(() => {
+    if (this.listening) return "listen";
+    if (this.passing) return this.passing;
+    const c = this.conversation;
+    if (this.view === "work" && this.mode === "talk") {
+      if (this.pending?.error) return "sorry";
+      if (this.pending || c?.busy) return "think";
+      if (c?.t?.phase === "WaitingForInput") return "ask";
+      if (c?.t?.answer?.receipt?.outcome === "worked") return "happy";
+    }
+    return "neutral";
+  });
+  smile = (m: Mood = "happy", ms = 2600) => {
+    this.passing = m;
+    setTimeout(() => this.passing === m && (this.passing = ""), ms);
+  };
+  tell = (text: string, act?: Toast["act"]) => (this.toast = { text, act });
+  oops = (e: unknown, again?: () => void) => {
+    const f = fault(e);
+    this.smile("sorry");
+    this.toast = { text: f.title, why: f.why, ...(again && { act: { label: w.fail.again, run: again } }) };
+  };
+}
