@@ -9,8 +9,11 @@ import { w } from "../lib/words/index.ts";
 export type App = Schemas["MyApp"];
 export type Request = Schemas["MyRequest"];
 
-/** "" runs; ask waits for a yes; new is being set up; down has a problem. */
-export type State = "" | "ask" | "new" | "down";
+/** "" runs; ask waits for a yes; new is being set up; busy is back in a while; down has a problem; paused is switched off. */
+export type State = "" | "ask" | "new" | "busy" | "down" | "paused";
+/** Why nobody can use an app right now, as the platform says it. */
+export type Away = NonNullable<App["state"]>;
+const AWAY: Record<Away, State> = { starting: "busy", updating: "busy", restoring: "busy", restarting: "busy", down: "down", paused: "paused" };
 export type Item = {
   name: string;
   /** What it is for, in a word: Dateien. */
@@ -23,6 +26,7 @@ export type Item = {
   mark?: Logo;
   url?: string;
   state: State;
+  away?: Away;
   /** What the state means for the person; "" for an app that runs. */
   note: string;
   /** Only the person's own. */
@@ -56,8 +60,9 @@ export function item(a: App): Item {
     group: a.personal ? "you" : ((job && groupOf.get(job)) ?? "other"),
     mark: logo(a.logo, a.name, a.title),
     url: a.url,
-    state: a.down ? "down" : "",
-    note: a.down ? w.app.down : a.personal ? w.app.own : "",
+    state: a.state ? AWAY[a.state] : "",
+    away: a.state,
+    note: a.state ? w.app.away[a.state] : a.personal ? w.app.own : "",
     own: !!a.personal,
   };
 }
