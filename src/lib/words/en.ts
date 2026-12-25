@@ -165,7 +165,7 @@ export const en: Words = {
     kinds: { document: "Document", ticket: "Task", person: "Contact", company: "Company" },
   },
   side: { fresh: "Something new", running: "Running for you", talks: "Conversations", none: "Later you see here what I am working on for you.", end: (t) => `End ${t}`, ended: "Ended", human: "Ask a person", humanAsk: "I would like to talk to a person about this." },
-  state: { run: "I am at it", wait: "I need you for a moment", failed: "Did not work", stopped: "Stopped", mine: "Just now" },
+  state: { run: "I am at it", later: (when) => `Continues ${when}`, wait: "I need you for a moment", failed: "Did not work", stopped: "Stopped", mine: "Just now" },
   talk: {
     thinking: "I am thinking",
     you: "You",
@@ -196,6 +196,15 @@ export const en: Words = {
     done: "I did it",
     declined: "I will not do that",
     waitsAdmin: (who) => `That takes a yes from ${who}. I have asked already.`,
+    halted: {
+      away: (when) => `The AI does not answer right now. I try again ${when} and go on where I was. You need to do nothing.`,
+      platform: (when) => `A part of the platform does not answer right now. I try again ${when} and go on where I was. You need to do nothing.`,
+      limit: (when) => `The AI has worked as much this hour as it may. I go on ${when}, where I was. You need to do nothing.`,
+      budget: (when, who) => (who ? `The AI budget for this month is used up. I have told ${who}. Once it is raised, you get your answer at once, otherwise ${when}.` : `The AI budget for this month is used up. As soon as you raise it, you get your answer, otherwise ${when}.`),
+      broken: (who) => (who ? `I cannot reach the AI right now, and I cannot solve that myself. I have told ${who}. After that I go on where I was.` : "I cannot reach the AI right now. The console says what helps. After that I go on where I was."),
+      over: "In a moment I go on where I was.",
+      look: "Look at it in the console",
+    },
     recommended: "My advice",
     more: "Earlier ones",
   },
@@ -423,7 +432,7 @@ export const en: Words = {
     },
   },
 
-  when: { now: "Just now", today: (t) => `Today, ${t}`, yesterday: "Yesterday", tomorrow: (t) => `Tomorrow at ${t}`, laterToday: (t) => `Today at ${t}`, at: (d, t) => `${d} at ${t}` },
+  when: { now: "Just now", today: (t) => `Today, ${t}`, yesterday: "Yesterday", tomorrow: (t) => `Tomorrow at ${t}`, laterToday: (t) => `Today at ${t}`, at: (d, t) => `${d} at ${t}`, soon: "in a moment", clock: (t) => `at ${t}`, on: (d) => `on ${d}` },
 
   voice: {
     blocked: "Your browser does not give me the microphone. Allow it in the settings for this page, then tap it again.",

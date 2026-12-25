@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { goesOn } from "../src/lib/dates.ts";
 import { look, trail } from "../src/lib/looking.ts";
 import { plain, prose } from "../src/lib/prose.ts";
 import { turns } from "../src/lib/thread.ts";
 import { w } from "../src/lib/words/index.ts";
 import { title } from "../src/start/computers.ts";
+import { haltedBy } from "../src/start/talks.ts";
 
 const label = (a: string) => ({ nextcloud: "Files" })[a] ?? "";
 
@@ -46,4 +48,17 @@ test("a transcript becomes turns, and the model's brief never shows as the perso
 test("a computer goes by a name people say", () => {
   for (const [name, model, want] of [["Lena's laptop", "ThinkPad X1 Carbon", "Lena's laptop"], ["lena-thinkpad", "ThinkPad X1 Carbon", "ThinkPad X1 Carbon"], ["DESKTOP-4F8A2", "20XW005PGE", w.computer.yours]] as const)
     assert.equal(title({ name, model }), want);
+});
+
+test("what holds the agent up comes with when it goes on, and with who was told unless the reader can end it", () => {
+  const now = new Date(2026, 11, 20, 16, 0);
+  assert.equal(goesOn(new Date(2026, 11, 20, 15, 59).toISOString(), now), "in a moment");
+  assert.match(goesOn(new Date(2026, 11, 20, 16, 20).toISOString(), now), /^at 4:20/);
+  assert.match(goesOn(new Date(2027, 0, 1).toISOString(), now), /^on .*January/);
+  const held = (reason: "budget" | "refused" | "away", who: string, hours = 1) => haltedBy({ reason, for: "", since: now.toISOString(), until: new Date(Date.now() + hours * 3_600_000).toISOString() }, who);
+  assert.match(held("budget", "Anna"), /I have told Anna\. Once it is raised/);
+  assert.match(held("budget", ""), /As soon as you raise it/);
+  assert.equal(held("budget", "", -1), w.talk.halted.over);
+  assert.match(held("refused", "Anna"), /I have told Anna/);
+  assert.match(held("away", "Anna"), /I try again at .* You need to do nothing/);
 });

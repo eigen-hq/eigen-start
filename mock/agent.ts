@@ -4,10 +4,14 @@ import type { Cell, S, Talk } from "./cell.ts";
 import { HOUR, ME } from "./cell.ts";
 
 type Call = [name: string, args: object];
-type Play = { calls: Call[]; says?: string; ask?: { question: string; options: string[] }; answer?: S["TaskAnswer"]; proposal?: { says: string; why?: string; done: string }; fails?: boolean; after?: (c: Cell) => void };
+type Play = { calls: Call[]; says?: string; ask?: { question: string; options: string[] }; answer?: S["TaskAnswer"]; proposal?: { says: string; why?: string; done: string }; fails?: boolean; waits?: S["Task"]["waits"]; after?: (c: Cell) => void };
 
 function play(text: string, c: Cell): Play {
   const t = text.toLowerCase(), first = c.scene === "first" || c.scene === "empty";
+  // Something holds the agent up: the money for AI is used up, or the AI does not answer.
+  const held = (reason: "budget" | "away", until: Date, summary: string): Play => ({ calls: [["searchContext", { q: text }]], answer: { summary }, waits: { reason, for: "", since: new Date().toISOString(), until: until.toISOString() } });
+  if (/urlaub|leave/.test(t)) return held("budget", new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1), "Du hast noch **zwölf Tage**. Fünf davon darfst du ins nächste Jahr mitnehmen, bis Ende März.");
+  if (/hefe|yeast/.test(t)) return held("away", new Date(Date.now() + 10 * 60_000), "Für 20 Kilo Mehl nehmt ihr **400 Gramm** frische Hefe.");
   if (/umfrage|survey/.test(t)) return { calls: [["findSoftware", { for: "Umfragen" }]], ask: { question: "Dafür passt **Formbricks** gut: Fragen zusammenklicken, Link verschicken, Antworten ansehen. Wer soll es benutzen?", options: ["Nur ich", "Alle im Verkauf", "Alle bei Krume"] } };
   if (/nur ich|alle im verkauf|alle bei krume/.test(t))
     return {
@@ -38,6 +42,11 @@ function play(text: string, c: Cell): Play {
   if (first) return { calls: [["listMyApps", {}]], answer: { summary: c.apps.length ? "Für den Anfang reichen drei Dinge:\n\n- **Chat**: hier schreiben alle miteinander.\n- **Wiki**: hier steht, wie bei uns etwas geht.\n- **Dateien**: hier liegt alles, was ihr teilt.\n\nMit deinem Konto bist du überall schon angemeldet." : "Sag mir einfach, was du tun möchtest. Ich suche etwas Passendes und frage Anna, ob du es haben kannst.", followUps: ["Wen frage ich, wenn etwas nicht geht?"] } };
   return { calls: [["searchContext", { q: text }], ["queryAppData", { app: "vikunja" }]], answer: { summary: "Heute stehen drei Dinge auf deiner Liste:\n\n1. Allergene aushängen, bis 10 Uhr\n2. Familie Brandt zurückrufen\n3. Tortenkartons nachbestellen\n\nAm eiligsten ist der Aushang, er fehlt seit gestern.", blocks: [{ id: "b1", component: "App", subject: "vikunja" }], followUps: ["Erinnere mich um 14 Uhr an Familie Brandt", "Was steht morgen an?"] } };
 }
+
+/** How a conversation goes on that something holds up. */
+const waiting = new WeakMap<Talk, () => void>();
+/** What held the agent up is over: there is money for AI again, or the AI answers. */
+export const goOn = (c: Cell) => c.tasks.forEach((t) => waiting.get(t)?.());
 
 /** The model's words as they come, for whoever listens. */
 export type Hear = (e: S["RunEvent"]) => void;
@@ -80,6 +89,18 @@ export function run(c: Cell, t: Talk, text: string, moved: () => void, hear: Hea
     if (!open()) return;
     const s = steps.shift();
     if (s) return void setTimeout(() => open() && (s[1](), moved(), next()), s[0]);
+    if (p.waits) {
+      Object.assign(t, { phase: "Pending", waits: p.waits });
+      waiting.set(t, () => {
+        waiting.delete(t);
+        p.waits = undefined;
+        if (!open()) return;
+        Object.assign(t, { phase: "Running", waits: undefined });
+        moved();
+        next();
+      });
+      return moved();
+    }
     // It writes, a few words at a time.
     const bits = said.match(/(\S+\s*){1,3}/g) ?? [], id = `m${base}`;
     hear({ type: "TEXT_MESSAGE_START", messageId: id, role: "assistant" } as S["RunEvent"]);
