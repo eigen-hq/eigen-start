@@ -50,7 +50,7 @@
             <div class="wa" use:arrived><span>{w.wait.back}</span><button class="b" onclick={() => ui.bring(x.id)}>{w.undo}<span class="vh">: {x.title}</span></button></div>
           {:else}
             <div class="wa">
-              {#each x.answers as a, i (a.label)}<button class="b" class:p={!i && !g} use:arrived onclick={() => s.give(x, a)}>{a.label}<span class="vh">: {x.title}</span></button>{/each}
+              {#each x.answers as a, i}<button class="b" class:p={!i && !g} use:arrived onclick={() => s.give(x, a)}>{a.label}<span class="vh">: {x.title}</span></button>{/each}
               {#if g || (!x.answers.length && x.way)}
                 {#if x.way?.to === "talk"}<button class="b" class:p={!g} use:arrived onclick={(e) => ui.look(x, e)}>{w.wait.look}<span class="vh">: {x.title}</span></button>
                 {:else if x.way}<a class="b" class:p={!!g} href={x.way.url} use:arrived onclick={(e) => ui.look(x, e)}>{x.label && g ? w.wait.lookIn(x.label) : w.wait.look}<span class="vh">: {x.title}</span></a>{/if}

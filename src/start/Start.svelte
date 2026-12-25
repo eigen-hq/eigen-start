@@ -167,7 +167,8 @@
 {#snippet panes()}
   {#each ["home", "work", "all", "inbox", "me", ...(ui.phone ? ["back"] : [])] as View[] as v (v)}
     <section class="pn {v}" class:on={ui.view === v} inert={ui.view !== v}>
-      {#if drawn.includes(v)}
+      <!-- A mistake in one of them takes only that one along. -->
+      {#if drawn.includes(v)}<svelte:boundary onerror={(e) => console.error(e)}>
         {#if v === "home"}<Home {ui} />{:else if v === "work"}<Work {ui} />{:else if v === "all"}<All {ui} />{:else if v === "inbox"}<Waits {ui} />{:else if v === "me"}<Me {ui} />
         {:else}
           <div class="scroll">
@@ -175,7 +176,10 @@
             <Plate {ui} part="rest" />
           </div>
         {/if}
-      {/if}
+        {#snippet failed(e, reset)}
+          <div class="scroll"><div class="tk-a" role="alert"><div><p><b>{w.fail.drawn}</b></p><p>{w.fail.drawnWhy}</p></div><div class="bts"><button class="b p" onclick={reset}>{w.fail.again}</button></div><details class="how"><summary>{w.fail.details}<Icon name="caret" size={12} /></summary><pre>{String(e)}</pre></details></div></div>
+        {/snippet}
+      </svelte:boundary>{/if}
     </section>
   {/each}
 {/snippet}

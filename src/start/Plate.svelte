@@ -57,7 +57,7 @@
 {#if part !== "lid"}
   <div class="ph0"><h1>{plate.h}</h1><p><i class="dot {{ lost: 'bad', todo: 'warn', quiet: 'none', none: 'none', good: '' }[k as 'good']}"></i>{plate.p}</p>{#if d && !ui.phone}<small>{w.computer.since(onDay(d.joined))}</small>{/if}</div>
   <ul class="stk">
-    {#each plate.l as x, i (x.a)}<li class={x.tone} style:--i={i}>{#if x.no}<b class="no">{x.no}</b>{:else if x.icon}<Icon name={x.icon} size={22} />{/if}<span><b>{x.a}</b><small>{x.b}</small></span></li>{/each}
+    {#each plate.l as x, i}<li class={x.tone} style:--i={i}>{#if x.no}<b class="no">{x.no}</b>{:else if x.icon}<Icon name={x.icon} size={22} />{/if}<span><b>{x.a}</b><small>{x.b}</small></span></li>{/each}
   </ul>
   <div class="ft">
     {#if here}

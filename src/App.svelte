@@ -46,7 +46,7 @@
   });
 </script>
 
-{#if world.ready && !failed}<Start {world} />
+{#if world.ready && !failed}<svelte:boundary onerror={(e) => (console.error(e), world.stop(), (failed = { ...fault(e), title: w.fail.drawn, why: w.fail.drawnWhy, login: false }))}><Start {world} /></svelte:boundary>
 {:else}
   <div class="scr s-lap" data-tone={look.tone} data-k="off" data-view="home">
     <div class="room" aria-hidden="true"><i></i><i></i></div>
