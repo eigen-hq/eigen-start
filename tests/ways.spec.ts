@@ -1,5 +1,9 @@
 // The ways people take through the page, against the made-up bakery of mock/.
+import { byKeys } from "@cell/ui/a11y";
 import { expect, test, type Page } from "@playwright/test";
+
+// KEYS=1 goes the same ways without a mouse, and fails where one who only listens would be stuck.
+test.beforeAll(async ({ browser }) => void (process.env.KEYS && (await byKeys(browser))));
 
 const errors: string[] = [];
 test.beforeEach(({ page }) => {

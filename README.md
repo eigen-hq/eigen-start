@@ -25,6 +25,7 @@ npm ci
 npm run dev        # http://localhost:5220, without a cell
 npm run check      # types and unit tests
 npm run e2e        # the ways people take and whether everybody can take them, in a browser
+KEYS=1 npm run e2e -- ways   # the same ways without a mouse, for who only listens
 npm run build
 ```
 
