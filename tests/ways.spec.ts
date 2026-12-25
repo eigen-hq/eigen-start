@@ -68,6 +68,13 @@ test("asks for an app and reads who decides and what comes then", async ({ page 
   await page.evaluate(() => fetch("/mock-open"));
   await expect(page.getByText("Kassenbuch ist da").first()).toBeVisible();
   await expect(page.getByText("entscheidet darüber")).toHaveCount(0);
+  // Once they have been in it, that it is there is no news.
+  await page.getByRole("button", { name: /Zur ersten Seite$/ }).click();
+  await page.locator('[data-app="actual"]').first().click();
+  await expect(page).toHaveURL(/mock-app\/actual/);
+  await page.goto("/");
+  await expect(page.locator('[data-app="actual"]').first()).toBeVisible();
+  await expect(page.getByText("Kassenbuch ist da")).toHaveCount(0);
 });
 
 test("an app opened to them arrives by itself, though not while nobody looks", async ({ page }) => {
