@@ -79,7 +79,7 @@
     ui.live = true;
     await wait(still() ? 0 : 1460);
     ui.done = true;
-    await wait(still() ? 100 : 600);
+    await wait(600);
     news = true;
     // Once it shows by itself that it can be turned around.
     await wait(3100);
