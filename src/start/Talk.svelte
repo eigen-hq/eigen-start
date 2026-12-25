@@ -104,7 +104,7 @@
 
       {#if c.busy}
         <div class="tk-a">
-          {#if c.trail.done.length || c.trail.now}<ul class="now">{#each c.trail.done.slice(-4) as x, i (x.did)}{@render step(x, i)}{/each}{#if c.trail.now}{@render step(c.trail.now, 4, true)}{/if}</ul>{/if}
+          {#if c.trail.done.length || c.trail.now}<ul class="now">{#each c.trail.done.slice(-4) as x, i}{@render step(x, i)}{/each}{#if c.trail.now}{@render step(c.trail.now, 4, true)}{/if}</ul>{/if}
           {#if c.heard.text}<Prose text={c.heard.text} leads={ui.w.leads} />{/if}
           {#if held}<p>{held}</p>{/if}
           <span class="wait">{#if !held}{@render dots()}{:else if solves}<a class="b p" href={new URL("ai", own as string).href}>{w.talk.halted.look}</a>{/if}{#if !c.closed}<button class="lk" onclick={() => doing(c.stop())}>{w.talk.stop}</button>{/if}</span>
@@ -120,7 +120,7 @@
             <div class="src">{#each c.apps.flatMap((n) => ui.w.item(n) ?? []) as a (a.name)}<a href={a.url ?? "#"} onclick={(e) => ui.tap(e, a)}><AppIcon title={a.label} mark={a.mark} class={a.state} size={34} /><span><b>{a.label}</b><small>{a.note || a.product || a.use}</small></span></a>{/each}</div>
           {/if}
           {#if t.answer?.sources?.length}
-            <div class="web"><small>{w.talk.sources}</small>{#each t.answer.sources.slice(0, 5) as x (x.url)}<a class="lk" href={x.url} target="_blank" rel="noopener noreferrer">{short(x.title || new URL(x.url).hostname, 70)}</a>{/each}</div>
+            <div class="web"><small>{w.talk.sources}</small>{#each t.answer.sources.slice(0, 5) as x}<a class="lk" href={x.url} target="_blank" rel="noopener noreferrer">{short(x.title || new URL(x.url).hostname, 70)}</a>{/each}</div>
           {/if}
           {#if waits && t.proposal}<Proposal {ui} {c} p={t.proposal} />{/if}
           {#each todos as d (d.id)}
@@ -134,7 +134,7 @@
           {#if c.asks.length && !c.closed}<div class="bts">{#each c.asks as o, i (i)}<button class="b" class:p={i === 0} onclick={() => send(o)}>{o}</button>{/each}</div>{/if}
 
           {#if c.trail.done.length}
-            <details class="how"><summary>{w.talk.how}<Icon name="caret" size={12} /></summary><ul>{#each c.trail.done as x, i (x.did)}{@render step(x, i)}{/each}</ul></details>
+            <details class="how"><summary>{w.talk.how}<Icon name="caret" size={12} /></summary><ul>{#each c.trail.done as x, i}{@render step(x, i)}{/each}</ul></details>
           {/if}
           {#if at !== undefined}
             <div class="acts">
@@ -151,7 +151,7 @@
           {/if}
         </div>
       {/if}
-      {#if more.length}<div class="bts more">{#each more as m (m)}<button class="b" onclick={() => send(m)}>{m}</button>{/each}</div>{/if}
+      {#if more.length}<div class="bts more">{#each more as m}<button class="b" onclick={() => send(m)}>{m}</button>{/each}</div>{/if}
       {#if c.closed}<p class="tk-n">{w.talk.old}</p>{/if}
     {:else if c?.failed}{@render error(c.failed, () => c.load())}
     {:else}<div class="tk-a">{@render dots()}</div>{/if}

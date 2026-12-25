@@ -44,7 +44,7 @@
 
 <div class="pop" role="menu" tabindex="-1" aria-label={a.label} bind:this={el} style:left="{left}px" style:top="{top}px" use:menu={() => (ui.menu = null)} aria-describedby="pop-why">
   <div class="pt" aria-hidden="true"><AppIcon title={a.label} mark={a.mark} class={a.state} size={40} /><span><b>{a.label}</b><small id="pop-why">{a.note || a.product || a.use}</small></span></div>
-  {#each todo as d (d.label)}
+  {#each todo as d}
     {#if d.href}<a role="menuitem" href={d.href} target="_blank" rel="noopener" onclick={() => run(d)}><Icon name={d.icon} size={18} />{d.label}</a>
     {:else}<button role="menuitem" onclick={() => run(d)}><Icon name={d.icon} size={18} />{d.label}</button>{/if}
   {/each}

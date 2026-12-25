@@ -27,7 +27,7 @@
     <div class="st0">
       {#if s.ai}
         <h1>{s.first ? w.start.first : w.start.title}</h1><p>{w.start.sub}</p>
-        <div class="hits" id="hits" role="listbox" aria-label={w.start.sub}>{#each ui.ideas as [icon, text, sub], i (text)}<button class="hit" id="hit-{i}" style:--i={i} aria-selected={i === ui.sel} role="option" tabindex="-1" onclick={() => ui.ask(text)}><span class="ic0"><Icon name={icon as "ai"} size={20} /></span><span><b>{text}</b><small>{sub}</small></span></button>{/each}</div>
+        <div class="hits" id="hits" role="listbox" aria-label={w.start.sub}>{#each ui.ideas as [icon, text, sub], i}<button class="hit" id="hit-{i}" style:--i={i} aria-selected={i === ui.sel} role="option" tabindex="-1" onclick={() => ui.ask(text)}><span class="ic0"><Icon name={icon as "ai"} size={20} /></span><span><b>{text}</b><small>{sub}</small></span></button>{/each}</div>
       {:else}<h1>{w.start.quiet}</h1><p>{w.start.quietSub}</p>{/if}
     </div>
   {:else if ui.mode === "hits"}<Hits {ui} />

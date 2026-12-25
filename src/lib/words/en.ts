@@ -497,6 +497,8 @@ export const en: Words = {
   },
   fail: {
     title: "That did not work.",
+    drawn: "I could not draw this.",
+    drawnWhy: "The mistake is in this page. Your apps and your data are fine.",
     offline: "I get no answer right now.",
     offlineWhy: "Either your internet is gone or our server is. I keep trying by myself.",
     away: "I get no answer right now.",

@@ -524,6 +524,8 @@ export const de = {
   } as Record<"account-closed" | "account-locked" | "guest-closed", { title: string; why: (company: string, who: string[], host: boolean) => string }>,
   fail: {
     title: "Das hat nicht geklappt.",
+    drawn: "Das kann ich gerade nicht zeigen.",
+    drawnWhy: "Der Fehler liegt an dieser Seite. Deine Apps und deine Daten sind in Ordnung.",
     offline: "Ich bekomme gerade keine Antwort.",
     offlineWhy: "Entweder ist dein Internet weg oder unser Server. Ich versuche es von selbst weiter.",
     away: "Ich bekomme gerade keine Antwort.",
