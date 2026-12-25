@@ -266,6 +266,8 @@ export class World {
   countOpen(app: string) {
     this.opened = { ...this.opened, [app]: (this.opened[app] ?? 0) + 1 };
     opened.set(this.opened);
+    // That it is there is no news to somebody who has been in it.
+    for (const r of this.requests) if (r.state === "ready" && r.app?.name === app) this.see(`${r.id}:ready`);
   }
   async request(body: S["MyRequestNew"]): Promise<Request> {
     const r = must(await api.POST("/v0/me/requests", { body }));
