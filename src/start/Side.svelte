@@ -8,12 +8,13 @@
   import type { Ui } from "./ui.svelte.ts";
   let { ui }: { ui: Ui } = $props();
   const s = $derived(ui.w);
-  const open = $derived(s.talks.filter((t) => t.st === "run" || t.st === "wait")), old = $derived(s.talks.filter((t) => t.st !== "run" && t.st !== "wait"));
+  const going = (t: Talk) => t.st === "run" || t.st === "later" || t.st === "wait";
+  const open = $derived(s.talks.filter(going)), old = $derived(s.talks.filter((t) => !going(t)));
   let all = $state(false);
 </script>
 
 {#snippet row(t: Talk)}
-  <div class="th" class:on={t.id === ui.talk}><button onclick={() => ui.open(t.id)} aria-current={t.id === ui.talk ? "true" : undefined}><b>{t.title}</b><small class={t.st}>{#if t.st === "run"}<i class="dot run"></i>{:else if t.st === "wait"}<i class="dot warn"></i>{/if}{t.when}</small></button></div>
+  <div class="th" class:on={t.id === ui.talk}><button onclick={() => ui.open(t.id)} aria-current={t.id === ui.talk ? "true" : undefined}><b>{t.title}</b><small class={t.st}>{#if t.st === "run"}<i class="dot run"></i>{:else if t.st === "wait"}<i class="dot warn"></i>{:else if t.st === "later"}<Icon name="clock" size={12} />{/if}{t.when}</small></button></div>
 {/snippet}
 
 {#if ui.mode === "hits"}

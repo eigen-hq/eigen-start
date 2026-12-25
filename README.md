@@ -31,7 +31,8 @@ npm run build
 
 `npm run dev` answers from a made-up bakery (`mock/`). `?scene=` shows another day there: `normal`,
 `first`, `many`, `two`, `broken`, `update`, `empty`, `nodev`, `noai`, `guest`. Opening `/mock-open` in a second tab
-gives Lena the cash book, as an admin would, to see how it arrives.
+gives Lena the cash book, as an admin would, to see how it arrives. A question with "Urlaub" waits for
+money for AI, one with "Hefe" for the AI itself, until `/mock-on` is opened.
 
 When the platform's API changes: `npm run api -- ../eigen-platform` takes over the calls listed in
 `api/operations.txt`; the type check says what no longer fits.

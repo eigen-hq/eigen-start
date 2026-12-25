@@ -6,11 +6,11 @@ const clock = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digi
 
 /** "28. Dezember" */
 export const onDay = (at: string | number | Date) => day.format(new Date(at));
-/** "16 Uhr", "16:30 Uhr"; "4 PM", "4:30 PM" */
+/** "16 Uhr", "16:30 Uhr"; "4 PM", "4:30 PM"; "16:00" where the day has 24 hours */
 export function atTime(at: string | number | Date): string {
   const d = new Date(at), t = clock.format(d);
   if (lang === "de") return `${d.getMinutes() ? t : d.getHours()} Uhr`;
-  return d.getMinutes() ? t : t.replace(/:00/, "");
+  return t.replace(/:00(?=\s?[ap]m)/i, "");
 }
 const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 /** How many days from today, by the calendar. */
@@ -26,4 +26,9 @@ export function ago(at: string, now = new Date()): string {
 export function due(at: string, now = new Date()): string {
   const n = daysAway(at, now);
   return n === 0 ? w.when.laterToday(atTime(at)) : n === 1 ? w.when.tomorrow(atTime(at)) : w.when.at(onDay(at), atTime(at));
+}
+/** When something goes on, inside a sentence: "gleich", "um 16:20 Uhr", "am 1. Januar". */
+export function goesOn(at: string, now = new Date()): string {
+  const ahead = new Date(at).getTime() - now.getTime();
+  return ahead <= 0 ? w.when.soon : ahead < 12 * 3_600_000 ? w.when.clock(atTime(at)) : w.when.on(onDay(at));
 }
