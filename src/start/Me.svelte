@@ -35,7 +35,8 @@
       ui.tell(w.me.mailDone(s.mail!.address));
     } catch (e) {
       code = "";
-      if (codeOf(e) in w.fail.codes) wrong = fault(e).why;
+      const f = fault(e);
+      if (codeOf(e) in w.fail.codes) wrong = f.title === w.fail.title ? f.why : `${f.title} ${f.why}`;
       else ui.oops(e);
     }
   }
