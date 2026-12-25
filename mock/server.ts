@@ -103,7 +103,7 @@ const routes: Record<string, (x: Call) => unknown> = {
   "DELETE me/devices/*/lost": (x) => Object.assign(dev(x), { state: "good", lost: undefined, locked: undefined }),
   "DELETE me/devices/*": ({ c, id }) => void (c.devices.devices = c.devices.devices.filter((d) => d.id !== id)),
   "GET me/preferences": ({ c }) => c.prefs,
-  "PUT me/preferences": ({ c, body }) => Object.assign(c.prefs, body),
+  "PUT me/preferences": ({ c, body }) => ((c.caller.language = (body as S["Preferences"]).language ?? c.caller.language), Object.assign(c.prefs, body)),
   "GET me/notes": ({ c }) => c.notes,
   "DELETE me/notes/*": ({ c, id }) => void Object.assign(c.notes.find((n) => n.id === id)!, { retiredAt: now() }),
   "POST me/notes/*/restore": ({ c, id }) => Object.assign(c.notes.find((n) => n.id === id)!, { retiredAt: undefined }),

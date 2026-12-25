@@ -10,7 +10,7 @@
   import { onDay } from "../lib/dates.ts";
   import { fault } from "../lib/fault.ts";
   import { look, setLook, type Look } from "../lib/look.svelte.ts";
-  import { w } from "../lib/words/index.ts";
+  import { lang, LANGUAGES, speak, w } from "../lib/words/index.ts";
   import type { Ui } from "./ui.svelte.ts";
   let { ui }: { ui: Ui } = $props();
   const s = $derived(ui.w);
@@ -103,6 +103,10 @@
         {#each s.notes as n (n.id)}<div class="rw nt"><span>{n.text}</span><button class="stp on" aria-label={w.me.forget} title={w.me.forget} onclick={() => forget(n.id)}><Icon name="x" size={14} /></button></div>{:else}<p class="none">{w.me.notesNone}</p>{/each}
       </section>
     {/if}
+    <section><h3>{w.me.language}</h3>
+      <div class="seg" role="group">{#each LANGUAGES as l (l)}<button lang={l} aria-pressed={lang === l} onclick={() => lang !== l && doing(s.setPrefs({ language: l }).then(() => speak(l)))}>{w.me.languages[l]}</button>{/each}</div>
+      <p class="none">{w.me.languageWhy}</p>
+    </section>
     <section><h3>{w.me.look}</h3>
       <div class="seg" role="group">{#each ["system", "light", "dark"] as Look[] as l (l)}<button aria-pressed={look.is === l} onclick={() => setLook(l)}>{w.me.looks[l]}</button>{/each}</div>
     </section>

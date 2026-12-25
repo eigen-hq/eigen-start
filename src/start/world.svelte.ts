@@ -7,7 +7,7 @@ import { called } from "../lib/api/auth.ts";
 import { keep } from "../lib/keep.ts";
 import { follow } from "../lib/live.ts";
 import { coalesce } from "@cell/ui/newest";
-import { w } from "../lib/words/index.ts";
+import { speak, w } from "../lib/words/index.ts";
 import { onDay } from "../lib/dates.ts";
 import { fresh, kind, says, shown, title, type Device, type Kind } from "./computers.ts";
 import { shelf, type App, type Item, type Request } from "./shelf.ts";
@@ -96,6 +96,8 @@ export class World {
   async start(): Promise<void> {
     if (!since.get()) since.set(Date.now());
     this.who = must(await api.GET("/v0/whoami"));
+    // Their account may say another language than their browser: the page starts over in it.
+    if (this.who.language) await speak(this.who.language);
     await Promise.all([this.readApps(), ...(this.guest ? [] : [this.readPlace(), this.readRequests(), this.readTalks(), this.readComputers()])]);
     this.ready = true;
     this.keepCurrent();

@@ -5,7 +5,7 @@
 // it signs in anew, which the identity answers without asking while its own
 // session lasts.
 import type { components } from "./schema";
-import { w } from "../words/index.ts";
+import { lang, w } from "../words/index.ts";
 
 type Login = components["schemas"]["Login"];
 type Tokens = { access: string; idToken: string; expires: number; obtained: number };
@@ -138,7 +138,7 @@ export function signIn(change?: Change): Promise<never> {
     const url = new URL(l.authorizationEndpoint);
     url.search = new URLSearchParams({
       response_type: "code", client_id: l.clientId, redirect_uri: l.redirectUri, scope: l.scope,
-      state: pending.state, code_challenge: challenge, code_challenge_method: "S256",
+      state: pending.state, code_challenge: challenge, code_challenge_method: "S256", ui_locales: lang,
       ...(change ? { kc_action: ACTION[change] } : {}),
     }).toString();
     return { url, keep: () => sessionStorage.setItem(PENDING, JSON.stringify(pending)) };
