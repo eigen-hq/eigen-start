@@ -12,6 +12,8 @@ export function atTime(at: string | number | Date): string {
   if (lang === "de") return `${d.getMinutes() ? t : d.getHours()} Uhr`;
   return t.replace(/:00(?=\s?[ap]m)/i, "");
 }
+/** An hour of the day, as the clock says it: "7 Uhr", "7 AM". */
+export const oClock = (hour: number) => atTime(new Date(2026, 0, 1, hour));
 const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 /** How many days from today, by the calendar. */
 export const daysAway = (at: string | number | Date, now = new Date()) => Math.round((midnight(new Date(at)) - midnight(now)) / 86_400_000);

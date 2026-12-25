@@ -51,3 +51,8 @@ getMyMailAddress
 setMyMailAddress
 getAssistants
 signOutAssistant
+# how what waits reaches them while no page is open
+getMyNotices
+connectMyNotices
+disconnectMyNotices
+tryMyNotices

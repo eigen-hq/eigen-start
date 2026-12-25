@@ -29,6 +29,7 @@ export type Cell = {
   /** What was taken off the list, to bring back when one joins. */
   joins: number;
   prefs: S["MyPreferences"];
+  notices: S["MyNotices"];
   notes: S["Note"][];
   signIn: S["MySignIn"];
   mail: S["MyMailAddress"];
@@ -182,7 +183,9 @@ export function cell(scene: Scene, now: number, host: string): Cell {
     promises: [],
     devices: { enabled: true, devices: [], reports: [], acts: [], settings: { updates: true, screen: 10, keepOut: false, apps: [] }, removeCommand: "" },
     joins: 0,
-    prefs: { length: "normal", words: "plain", quietFrom: 0, quietUntil: 0, emergency: "mail", timeZone: "Europe/Berlin", warned: scene === "many", mail: "" },
+    prefs: { length: "normal", words: "plain", quietFrom: 0, quietUntil: 0, emergency: "mail", morning: "on", timeZone: "Europe/Berlin", warned: scene === "many", mail: "" },
+    // What waits reaches her phone on the busy day; the key is made up and nobody holds the other half.
+    notices: { key: "BHwmF__TTx1SjLkUGgTvigJvaCrqri4aWygv0Dn0ukOz7kJL2JUlJMx6n3ZsGb-emoNOvgZlGqHFYe-MGAr1iAc", morning: "mail", hour: 7, browsers: scene === "many" ? [{ id: "3", name: "Pixel 9", since: iso(now - 41 * DAY), lastAt: iso(now - DAY) }] : [] },
     notes: [],
     signIn: { username: guest ? "carla.neumann" : ME, passwordSet: iso(now - (first ? 0 : 90 * DAY)), passwordLength: 12, phones: guest || first ? [] : [{ id: "p1", name: "Lenas Handy", added: iso(now - 88 * DAY) }], phoneRequired: false, changePassword: "", addPhone: "", forgotten: "mail" },
     mail: { address: guest ? "carla@steuer-neumann.example" : "lena@krume.example", mailbox: guest ? undefined : "lena.kraemer@krume.example", sendsMail: true, makesMailboxes: true },

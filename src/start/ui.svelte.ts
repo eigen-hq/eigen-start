@@ -17,7 +17,7 @@ import type { Wait } from "./waits.ts";
 import type { World, News } from "./world.svelte.ts";
 
 type Entry = Schemas["ContextEntry"];
-export type View = "home" | "work" | "all" | "inbox" | "me" | "back" | "mob";
+export type View = "home" | "work" | "all" | "inbox" | "me" | "back" | "mob" | "tell";
 export type Mode = "start" | "hits" | "talk" | "read";
 export type Hit =
   | { kind: "app"; key: string; app: Item }
@@ -37,7 +37,8 @@ export const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /** Found by its meaning, not by the words: it may be about something else. */
 const vague = (h: Hit) => h.kind === "doc" && !!h.doc.similar;
 
-const PATH: Record<View, string> = { home: "/", all: "/apps", inbox: "/waiting", work: "/ask", me: "/me", back: "/computer", mob: "/phone" };
+// One address for the phone: on a computer it shows the code that leads there, on the phone what it can do.
+const PATH: Record<View, string> = { home: "/", all: "/apps", inbox: "/waiting", work: "/ask", me: "/me", back: "/computer", mob: "/phone", tell: "/phone" };
 
 export class Ui {
   view = $state<View>("home");
@@ -97,7 +98,7 @@ export class Ui {
     if (this.w.guest && !["", "waiting", "me"].includes(a)) return this.set("home");
     if (a === "ask") return b ? this.open(b, false) : this.set("work", "start");
     if (a === "computer" && (this.w.mine || this.w.kind === "none")) return (this.dev = b || (this.w.mine?.id ?? "new")), this.set("back");
-    this.set(a === "apps" ? "all" : a === "waiting" ? "inbox" : a === "me" ? "me" : a === "phone" && !this.phone ? "mob" : "home");
+    this.set(a === "apps" ? "all" : a === "waiting" ? "inbox" : a === "me" ? "me" : a === "phone" ? (this.phone ? "tell" : "mob") : "home");
   };
 
   private set(v: View, mode: Mode = "start") {
@@ -510,11 +511,13 @@ export class Ui {
       if (a) this.enter(a);
     } else if (n.go.to === "apps") void this.go("all");
     else if (n.go.to === "waits") void this.go("inbox");
+    else if (n.go.to === "tell") void this.go("tell");
     else void this.fresh();
   };
   mood: Mood = $derived.by(() => {
     if (this.listening) return "listen";
     if (this.passing) return this.passing;
+    if (this.view === "tell" && !this.w.tells) return "ask";
     const c = this.conversation;
     if (this.view === "work" && this.mode === "talk") {
       if (this.pending?.error) return "sorry";

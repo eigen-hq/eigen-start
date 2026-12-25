@@ -1,6 +1,6 @@
 // The ways people take through the page, against the made-up bakery of mock/.
 import { byKeys } from "@cell/ui/a11y";
-import { expect, test, type Page } from "@playwright/test";
+import { devices, expect, test, type Page } from "@playwright/test";
 
 // KEYS=1 goes the same ways without a mouse, and fails where one who only listens would be stuck.
 test.beforeAll(async ({ browser }) => void (process.env.KEYS && (await byKeys(browser))));
@@ -312,4 +312,145 @@ test("a closed account ends the page and says who opens it again, instead of a s
   // The refused calls are what this is about; nothing else went wrong.
   expect(errors.filter((e) => !/401/.test(e))).toEqual([]);
   errors.length = 0;
+});
+
+// A phone as far as the page can tell. What the browser's maker carries is not there in a test, so its
+// address is made up; the worker that shows the messages is the real one.
+const { defaultBrowserType: _, ...pixel } = devices["Pixel 7"];
+const address = (at = "https://push.example/1") => {
+  type Sub = { endpoint: string; options: object; toJSON(): object; unsubscribe(): Promise<boolean> };
+  const kept = () => JSON.parse(localStorage.getItem("test.push") ?? "null") as { endpoint: string; key: number[] } | null;
+  const sub = (): Sub | null => {
+    const k = kept();
+    return k && { endpoint: k.endpoint, options: { applicationServerKey: new Uint8Array(k.key).buffer }, toJSON: () => ({ endpoint: k.endpoint, keys: { p256dh: "p", auth: "a" } }), unsubscribe: async () => (localStorage.removeItem("test.push"), true) };
+  };
+  Object.assign(PushManager.prototype, {
+    getSubscription: async () => sub(),
+    subscribe: async (o: { applicationServerKey: Uint8Array }) => (localStorage.setItem("test.push", JSON.stringify({ endpoint: at, key: [...o.applicationServerKey] })), sub()),
+  });
+};
+test.describe("on a phone", () => {
+  test.use({ ...pixel, viewport: { width: 390, height: 844 }, permissions: ["notifications"] });
+  test.beforeEach(({ context }) => context.addInitScript(address));
+  const sent = (page: Page) => {
+    const l: string[] = [];
+    page.on("request", (r) => r.method() !== "GET" && /me\/(notices|preferences)/.test(r.url()) && l.push(`${r.method()} ${new URL(r.url()).pathname.slice(4)}`.replace(/\d{5,}/, "*")));
+    return l;
+  };
+
+  test("one press connects it, a message comes at once, and a tap on one leads to what waits", async ({ page, context }) => {
+    const calls = sent(page);
+    // It offers itself where nothing else is new, and the address is the one the code at the computer leads to.
+    await page.goto("/?scene=normal");
+    await page.getByRole("button", { name: "Soll ich mich melden, wenn etwas wartet?" }).click();
+    await expect(page).toHaveURL("/phone");
+    await expect(page.getByText("An Arbeitstagen sage ich dir um 7 Uhr, was auf dich wartet.")).toBeVisible();
+    await page.getByRole("button", { name: "Ja, auf diesem Handy" }).click();
+    await expect(page.getByRole("heading", { name: "Abgemacht." })).toBeVisible();
+    expect(calls).toEqual(["POST me/notices", "POST me/notices/*/try"]);
+    // What the platform sends is shown, with the count on the icon.
+    const cdp = await context.newCDPSession(page), id = new Promise<string>((r) => cdp.on("ServiceWorker.workerRegistrationUpdated", (e) => e.registrations[0] && r(e.registrations[0].registrationId)));
+    await cdp.send("ServiceWorker.enable");
+    const notification = { title: "3 Dinge warten auf dich", body: "Familie Brandt will heute wissen, ob 80 Törtchen klappen", lang: "de", tag: "waiting", navigate: "http://localhost:5220/waiting", app_badge: "3" };
+    await cdp.send("ServiceWorker.deliverPushMessage", { origin: "http://localhost:5220", registrationId: await id, data: JSON.stringify({ web_push: 8030, notification }) });
+    const shows = () => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => `${n.title}: ${n.body}`));
+    await expect.poll(shows).toEqual([`${notification.title}: ${notification.body}`]);
+    // A tap goes on in the page that is open, and what was read there no longer stands in the phone's list.
+    await context.serviceWorkers()[0]!.evaluate(async () => {
+      const w = globalThis as unknown as { registration: ServiceWorkerRegistration; dispatchEvent(e: Event): void; NotificationEvent: new (t: string, o: object) => Event };
+      w.dispatchEvent(new w.NotificationEvent("notificationclick", { notification: (await w.registration.getNotifications())[0] }));
+    });
+    await expect(page).toHaveURL("/waiting");
+    await expect(page.getByRole("heading", { name: "Das wartet auf dich" })).toBeVisible();
+    await expect.poll(shows).toEqual([]);
+    await expect(page.getByText("Soll ich dir Bescheid geben")).toHaveCount(0);
+    // On their own page it can be tried and taken away; with the last one gone, the word comes by mail.
+    await page.goto("/me");
+    await expect(page.getByText("um 7 Uhr, auf Android.")).toBeVisible();
+    await page.getByRole("button", { name: "Entfernen: Android" }).click();
+    await expect(page.getByText("um 7 Uhr, als Mail an lena@krume.example.")).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem("test.push"))).toBeNull();
+  });
+
+  test("a device goes quiet when it was taken away elsewhere, when somebody else signs in and before one signs out", async ({ page }) => {
+    const push = () => page.evaluate(() => localStorage.getItem("test.push")), connect = async () => {
+      await page.goto("/phone");
+      await page.getByRole("button", { name: "Ja, auf diesem Handy" }).click();
+      await expect(page.getByRole("heading", { name: "Abgemacht." })).toBeVisible();
+    };
+    await page.goto("/?scene=normal");
+    await connect();
+    // Taken away on another device.
+    await page.evaluate(async () => { const l = (await (await fetch("/v0/me/notices")).json()) as { browsers: { id: string }[] }; await fetch(`/v0/me/notices/${l.browsers[0]!.id}`, { method: "DELETE" }); });
+    await page.goto("/");
+    await expect.poll(push).toBeNull();
+    // Somebody else is at it now.
+    await connect();
+    await page.evaluate(() => localStorage.setItem("start.notices", JSON.stringify({ ...JSON.parse(localStorage.getItem("start.notices")!), who: "somebody.else" })));
+    await page.goto("/");
+    await expect.poll(push).toBeNull();
+    // Signed out: nobody reads here any more what waits for them.
+    const calls = sent(page);
+    await connect();
+    await page.goto("/me");
+    await page.getByRole("button", { name: "Abmelden" }).click();
+    await expect(page.getByText("Hier meldest du dich an.")).toBeVisible();
+    expect(await push()).toBeNull();
+    expect(calls.at(-1)).toBe("DELETE me/notices/*");
+  });
+
+  test("the browser gave it another address: it is connected again without a word", async ({ page }) => {
+    await page.goto("/phone?scene=normal");
+    await page.getByRole("button", { name: "Ja, auf diesem Handy" }).click();
+    await expect(page.getByRole("heading", { name: "Abgemacht." })).toBeVisible();
+    await page.evaluate(() => localStorage.removeItem("test.push"));
+    const calls = sent(page);
+    await page.goto("/");
+    await expect.poll(() => calls).toEqual(["POST me/notices"]);
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("test.push"))).not.toBeNull();
+  });
+
+  test("a no is a no, and says how it becomes a yes", async ({ page, context }) => {
+    await context.clearPermissions();
+    await page.goto("/phone?scene=normal");
+    await page.getByRole("button", { name: "Ja, auf diesem Handy" }).click();
+    await expect(page.getByRole("heading", { name: "Dein Gerät hält mich noch zurück." })).toBeVisible();
+    await expect(page.getByText("Bis dahin schreibe ich dir morgens eine Mail.")).toBeVisible();
+    await context.grantPermissions(["notifications"]);
+    await page.getByRole("button", { name: "Ist erlaubt" }).click();
+    await expect(page.getByRole("heading", { name: "Abgemacht." })).toBeVisible();
+  });
+
+  test.describe("an iPhone", () => {
+    test.use({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 26_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1" });
+    test("puts the page on the home screen first, and asks when it is opened there", async ({ page, context }) => {
+      // Safari lets a page tell anything only from there.
+      await page.addInitScript(() => delete (window as { PushManager?: unknown }).PushManager);
+      await page.goto("/phone?scene=normal");
+      await expect(page.getByRole("listitem")).toContainText(["Tipp auf „Teilen“", "Wähl „Zum Home-Bildschirm“", "Öffne die Seite von dort"]);
+      const app = await context.newPage();
+      await app.addInitScript(() => Object.assign(navigator, { standalone: true })); // as Safari says it there
+      await app.goto("/");
+      await expect(app.getByRole("button", { name: "Ja, auf diesem Handy" })).toBeVisible();
+      await app.getByRole("button", { name: "Jetzt nicht" }).click();
+      await app.goto("/");
+      await expect(app.locator(".lt.done")).toBeVisible();
+      await expect(app).toHaveURL("/");
+    });
+  });
+});
+
+test("at a computer the code leads the phone there, and this browser can tell too", async ({ page, context }) => {
+  await context.grantPermissions(["notifications"]);
+  await context.addInitScript(address);
+  await page.goto("/me?scene=many");
+  await expect(page.getByText("auf Pixel 9. Was nicht warten kann, sofort.")).toBeVisible();
+  await page.getByRole("button", { name: /^Einschalten/ }).click();
+  await expect(page.getByText(/auf Pixel 9 und .*Chrome\./)).toBeVisible();
+  // None in the morning: what cannot wait still comes.
+  await page.getByRole("radio", { name: "Ich sehe selbst nach" }).click();
+  await expect(page.getByText("Morgens schreibe ich dir nichts. Was nicht warten kann, kommt trotzdem sofort.")).toBeVisible();
+  await page.getByRole("button", { name: "Code zeigen" }).click();
+  await expect(page).toHaveURL("/phone");
+  await expect(page.getByRole("img", { name: "QR-Code zu dieser Seite" })).toBeVisible();
 });

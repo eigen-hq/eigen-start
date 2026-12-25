@@ -9,12 +9,13 @@
   import Mascot from "@cell/ui/Mascot.svelte";
   import { signIn, signOut } from "../lib/api/auth.ts";
   import { codeOf } from "../lib/api/client.ts";
-  import { onDay } from "../lib/dates.ts";
+  import { oClock, onDay } from "../lib/dates.ts";
   import { fault } from "../lib/fault.ts";
   import { keep } from "../lib/keep.ts";
   import { look, setLook, type Look } from "../lib/look.svelte.ts";
+  import { can } from "../lib/notices.ts";
   import { lang, LANGUAGES, speak, w, type Language } from "../lib/words/index.ts";
-  import type { Ui } from "./ui.svelte.ts";
+  import { wait, type Ui } from "./ui.svelte.ts";
   let { ui }: { ui: Ui } = $props();
   const s = $derived(ui.w);
   let failed = $state<unknown>(null);
@@ -56,7 +57,30 @@
     if (code.length === 6) void mail(waiting!.address, code);
   };
 
-  // Quiet hours count for who gets the cell's warnings; for others they would change nothing.
+  // What waits for them while no page is open: once in the morning, on what they connected or by mail.
+  const told = $derived(s.notices?.browsers ?? []);
+  const way = $derived.by(() => {
+    const n = s.notices, h = oClock(n?.hour ?? 7), v = w.tell.ways;
+    if (!n) return "";
+    if (n.morning === "browsers") return v.browsers(h, w.and(n.browsers.map((b) => b.name)));
+    if (n.morning === "mail") return v.mail(h, s.mail?.address ?? "");
+    return n.morning === "nothing" ? v.nothing : n.browsers.length ? `${v.off} ${v.urgent}` : v.off;
+  });
+  let turning = $state(false);
+  async function turnOn() {
+    if (ui.phone) return void ui.go("tell");
+    turning = true;
+    try {
+      if (await s.connect()) await s.tryOut(s.tells);
+    } catch (e) {
+      ui.oops(e);
+    }
+    turning = false;
+  }
+  /** Nobody reads on this device any more what waits for them; it does not hold up the way out. */
+  const leave = async () => (await Promise.race([s.leave().catch(() => undefined), wait(2000)]), signOut());
+
+  // Quiet hours count for what reaches a phone or browser and for the cell's warnings; for others they would change nothing.
   const quiet = $derived(s.prefs && s.prefs.quietFrom !== s.prefs.quietUntil);
   const loud = (h: number) => !quiet || (s.prefs!.quietFrom < s.prefs!.quietUntil ? h < s.prefs!.quietFrom || h >= s.prefs!.quietUntil : h >= s.prefs!.quietUntil && h < s.prefs!.quietFrom);
   let connect = $state(false), copied = $state(false);
@@ -71,7 +95,7 @@
 </script>
 
 <div class="scroll">
-  <div class="top"><span><h1>{s.full || s.name}</h1><p>{s.guest ? w.me.guest(s.company, s.until) : [s.who.username, s.company].filter(Boolean).join(" | ")}</p></span><button class="b" onclick={() => signOut()}>{w.me.out}</button></div>
+  <div class="top"><span><h1>{s.full || s.name}</h1><p>{s.guest ? w.me.guest(s.company, s.until) : [s.who.username, s.company].filter(Boolean).join(" | ")}</p></span><button class="b" onclick={leave}>{w.me.out}</button></div>
   {#if failed}
     <div class="miss"><p><b>{fault(failed).title}</b> {fault(failed).why}</p><button class="b p" onclick={read}>{w.fail.again}</button></div>
   {/if}
@@ -100,7 +124,22 @@
         {:else}
           <div class="rw"><span><b>{s.mail.address || w.me.mailNone}</b><small>{s.mail.address ? w.me.mailWhy : w.me.mailNoneWhy}</small></span><button class="b" onclick={() => (editing = true)}>{w.me.change}<span class="vh">: {w.me.mail}</span></button></div>
         {/if}
-        {#if s.prefs?.warned}
+      </section>
+    {/if}
+    {#if s.prefs && !s.guest}
+      <section><h2>{w.tell.when}</h2>
+        {#if s.notices}
+          <div class="seg" role="radiogroup" aria-label={w.tell.when}><button role="radio" aria-checked={s.notices.morning !== "off"} onclick={() => doing(s.setPrefs({ morning: "on" }))}>{w.tell.morning}</button><button role="radio" aria-checked={s.notices.morning === "off"} onclick={() => doing(s.setPrefs({ morning: "off" }))}>{w.tell.never}</button></div>
+          <p class="none">{way}</p>
+          {#each told as b (b.id)}
+            <div class="rw"><span><b>{b.name}</b><small>{b.id === s.tells ? w.tell.this(onDay(b.since)) : w.tell.since(onDay(b.since))}</small></span><span class="two"><button class="b" onclick={() => doing(s.tryOut(b.id).then(() => ui.tell(w.tell.sent)))}>{w.tell.try}<span class="vh">: {b.name}</span></button><button class="stp on" aria-label="{w.tell.remove}: {b.name}" title={w.tell.remove} onclick={() => doing(s.disconnect(b.id).then(() => ui.tell(w.tell.removed(b.name))))}><Icon name="x" size={14} /></button></span></div>
+          {/each}
+          {#if !s.tells && can() !== "no"}
+            <div class="rw"><span><b>{ui.phone ? w.tell.here : w.tell.hereDesk}</b><small>{!ui.phone && can() === "install" ? w.tell.hereInstall : !ui.phone && can() === "denied" ? w.tell.deniedOther : w.tell.hereWhy}</small></span>{#if ui.phone || can() === "ask"}<button class="b" disabled={turning} onclick={turnOn}>{w.tell.turnOn}<span class="vh">: {ui.phone ? w.tell.here : w.tell.hereDesk}</span></button>{/if}</div>
+          {/if}
+        {/if}
+        {#if !ui.phone}<div class="rw"><span><b>{w.tell.phone}</b><small>{w.tell.phoneWhy}</small></span><button class="b" onclick={() => ui.go("mob")}>{w.tell.phoneShow}</button></div>{/if}
+        {#if s.prefs.warned || told.length}
           <div class="rw col"><span><b>{w.me.quiet}</b></span>
             <div class="seg" role="radiogroup" aria-label={w.me.quiet}><button role="radio" aria-checked={!quiet} onclick={() => doing(s.setPrefs({ quietFrom: 0, quietUntil: 0 }))}>{w.me.quietAny}</button><button role="radio" aria-checked={!!quiet} onclick={() => doing(s.setPrefs({ quietFrom: 18, quietUntil: 7 }))}>{w.me.quietEvening}</button></div>
             <div class="day" aria-hidden="true">{#each Array(24) as _, h (h)}<i class:on={loud(h)} style:--h={h}></i>{/each}</div>
@@ -124,9 +163,6 @@
     <section><h2>{w.me.look}</h2>
       <div class="seg" role="radiogroup" aria-label={w.me.look}>{#each ["system", "light", "dark"] as Look[] as l (l)}<button role="radio" aria-checked={look.is === l} onclick={() => setLook(l)}>{w.me.looks[l]}</button>{/each}</div>
     </section>
-    {#if !ui.phone && !s.guest}
-      <section><h2>{w.phone.h}</h2><div class="rw"><span><b>{w.me.phone}</b><small>{w.me.phoneWhy}</small></span><button class="b" onclick={() => ui.go("mob")}>{w.me.phoneShow}</button></div></section>
-    {/if}
     {#if !s.guest}
       <section class="wide"><h2>{w.me.ai}</h2>
         {#each s.assistants as a (a.id)}<div class="rw"><span class="ais"><AppIcon title={a.name} mark={logo(a.name.split(/\s/)[0])} size={36} /></span><span><b>{a.name}</b><small>{w.me.aiSince(onDay(a.since))}</small></span><button class="b" onclick={() => doing(s.signOutAssistant(a.id).then(() => ui.tell(w.me.aiEnded(a.name))))}>{w.me.aiEnd}<span class="vh">: {a.name}</span></button></div>{/each}

@@ -9,6 +9,7 @@
   import { BRAND } from "../brand.ts";
   import { justChanged } from "../lib/api/auth.ts";
   import { look } from "../lib/look.svelte.ts";
+  import { installed, seen } from "../lib/notices.ts";
   import { w } from "../lib/words/index.ts";
   import All from "./All.svelte";
   import { kind, title } from "./computers.ts";
@@ -21,6 +22,7 @@
   import Plate from "./Plate.svelte";
   import Say from "./Say.svelte";
   import Table from "./Table.svelte";
+  import Tell from "./Tell.svelte";
   import { short } from "./talks.ts";
   import { still, type Toast, Ui, wait, type View } from "./ui.svelte.ts";
   import Work from "./Work.svelte";
@@ -32,7 +34,7 @@
 
   const narrow = matchMedia("(max-width: 47.5em), (max-height: 30em) and (max-width: 60em)");
   ui.phone = narrow.matches;
-  const near = $derived(ui.view === "work" || ui.view === "all" || ui.view === "inbox" || ui.view === "me");
+  const near = $derived(ui.view === "work" || ui.view === "all" || ui.view === "inbox" || ui.view === "me" || ui.view === "tell");
   // The edge stays as it was until the lid is down.
   // svelte-ignore state_referenced_locally
   let k = $state(world.kind);
@@ -57,8 +59,8 @@
   $effect(() => {
     const change = () => {
       ui.phone = narrow.matches;
-      // A phone does not show how to get onto a phone.
-      if (ui.phone && ui.view === "mob") void ui.home();
+      // One address, and another side of it on a phone.
+      if (ui.view === "mob" || ui.view === "tell") ui.arrive("/phone");
     };
     // Back from an app: the page is as it was left.
     const shown = (e: PageTransitionEvent) => e.persisted && (ui.entering = null);
@@ -66,7 +68,12 @@
     narrow.addEventListener("change", change);
     addEventListener("pageshow", shown);
     addEventListener("popstate", back);
+    // Somebody tapped what this device told them while the page is open.
+    const tapped = (e: MessageEvent<{ to?: string }>) => e.data?.to && (history.pushState(null, "", e.data.to), ui.arrive());
+    navigator.serviceWorker?.addEventListener("message", tapped);
     ui.arrive();
+    // Put on the home screen and opened there for the first time: that is why they did it.
+    if (ui.phone && ui.view === "home" && installed() && s.offers && !s.wasSeen("tell")) void ui.go("tell");
     ui.goOn();
     const c = justChanged();
     if (c) ui.tell(c === "password" ? w.me.changedPassword : w.me.changedPhone);
@@ -75,6 +82,7 @@
       narrow.removeEventListener("change", change);
       removeEventListener("pageshow", shown);
       removeEventListener("popstate", back);
+      navigator.serviceWorker?.removeEventListener("message", tapped);
     };
   });
   async function open() {
@@ -100,12 +108,15 @@
   });
   // The browser's tab says where one is, and so does a screen reader when the page turned.
   const place = $derived(
-    ui.view === "home" ? "" : ui.view === "all" ? w.all.title : ui.view === "inbox" ? w.wait.title : ui.view === "me" ? s.full || s.name : ui.view === "mob" ? w.phone.h
+    ui.view === "home" ? "" : ui.view === "all" ? w.all.title : ui.view === "inbox" ? w.wait.title : ui.view === "me" ? s.full || s.name : ui.view === "mob" ? w.phone.h : ui.view === "tell" ? w.tell.title
     : ui.view === "back" ? (s.devices.some((x) => x.id === ui.dev) ? title(s.devices.find((x) => x.id === ui.dev)!) : w.computer.connect)
     : ui.mode === "read" ? (ui.entry?.title ?? "") : ui.mode === "talk" ? ui.about : ui.mode === "hits" ? w.hits.list : s.ai ? w.start.title : w.start.quiet,
   );
   // Where the page is installed, its icon counts too.
   $effect(() => void navigator.setAppBadge?.(s.open.length).catch(() => undefined));
+  $effect(() => {
+    if (ui.view === "inbox") void seen().catch(() => undefined);
+  });
   let before = "";
   $effect(() => {
     const now = `${ui.view} ${ui.view === "back" ? ui.dev : ""} ${ui.mode === "read" ? ui.entry?.id : ""}`;
@@ -165,11 +176,11 @@
 <svelte:window onkeydown={keys} />
 
 {#snippet panes()}
-  {#each ["home", "work", "all", "inbox", "me", ...(ui.phone ? ["back"] : [])] as View[] as v (v)}
+  {#each ["home", "work", "all", "inbox", "me", ...(ui.phone ? ["back", "tell"] : [])] as View[] as v (v)}
     <section class="pn {v}" class:on={ui.view === v} inert={ui.view !== v}>
       <!-- A mistake in one of them takes only that one along. -->
       {#if drawn.includes(v)}<svelte:boundary onerror={(e) => console.error(e)}>
-        {#if v === "home"}<Home {ui} />{:else if v === "work"}<Work {ui} />{:else if v === "all"}<All {ui} />{:else if v === "inbox"}<Waits {ui} />{:else if v === "me"}<Me {ui} />
+        {#if v === "home"}<Home {ui} />{:else if v === "work"}<Work {ui} />{:else if v === "all"}<All {ui} />{:else if v === "inbox"}<Waits {ui} />{:else if v === "me"}<Me {ui} />{:else if v === "tell"}<Tell {ui} />
         {:else}
           <div class="scroll">
             {#if s.devices.length}<div class="devs">{#each s.devices as d (d.id)}<button class="b" aria-pressed={d.id === ui.dev} onclick={() => ui.device(d.id)}>{title(d)}</button>{/each}<button class="b" aria-pressed={ui.dev === "new"} onclick={() => ui.device("new")}><Icon name="plus" size={14} />{w.computer.more}</button></div>{/if}

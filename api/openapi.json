@@ -3,9 +3,9 @@
  "info": {
   "title": "Cell Platform API",
   "version": "0.1.0",
-  "description": "The only door into a cell for the UI, the CLI and agents. Everything\nthat changes an app (install, update, access, restore, restart, remove)\nbecomes a change request; the list of them is the change log. A change\nan admin asks for themselves is approved with the request (E-692), one\nan agent asks for when it needs no person (E-690); any other waits\nuntil an admin approves it in a call of its own. It then runs as\nbackup, change, health check and, if the app does not become healthy,\nrollback. A restart keeps spec and data, so it has no backup and no\nrollback.\n\nAuthentication: a bearer token from the cell's identity. A script signs\nin with a machine account (`POST /v0/users` with `machine: true`) and\nits app password (`POST /v0/users/{name}/tokens`): at\n`https://auth.<cell domain>/realms/cell/protocol/openid-connect/token`\nwith `grant_type=password`, `client_id=cell-api`, `username`,\n`password` and `scope=openid`. The console logs in with its own client\n(`GET /v0/login`); its tokens are valid here too. While the identity\ndoes not answer, a call the API cannot check gets 503 `sign-in-away`\nwith Retry-After instead of 401: the token may be good, nothing of the\ncall was done, and the same call works once the identity is back.\n\nRoles come from identity groups: members of `cell-admins` may do\neverything, members of `cell-agents` work through the tools of their\nAgent (below), members of `cell-viewers` read the state of the cell only:\ncatalog, apps, their backups and access, changes, live events, machines\nand the backup target. For viewers an app's `spec` holds only `access`,\nand a change has no `patch` and, when an agent asked for it, no\n`reason`; status messages (conditions, changes, backups, events, the\nbackup check) and the backup target's `accessKey` are left out: those\ncan carry configuration values or quote logs. People and groups are\nfor admins; tasks, pods, app events and logs answer viewers with 403.\nMembers of `cell-auditors` read what viewers read, plus people, groups,\nthe security overview, the login policy and the action record, and\nchange nothing. Members of `cell-managers` read what viewers read and\napprove or reject updates, restarts and restores of apps open only to\ntheir departments and those departments' teams; `mayDecide` on a change\nsays whether the caller may decide it, and such a change they see\nwhole. A person in several of these groups gets the role that may do\nmost. Every other account\nof the identity (people who only use apps) has the role `none`: it may\nask `GET /v0/whoami` and gets 403 everywhere else.\n\nWhat the platform says to a person (failures, reasons, states) comes in\nthe language of the header `Accept-Language`, German or English, and\n`Content-Language` names it when it is not English (E-1134). A failure\nof which not everything can be said in that language stays English.\nNames, what people and apps wrote, `code` and `raw` stay as they are.\nAgents and people's assistants always get English.\n\nAgents work in tasks (`/v0/tasks`). Except for finding, claiming and\nfinishing tasks, every call of an agent names the task it belongs to in\nthe header `X-Cell-Task`; the API records the call as a step of the\ntask before it serves it, and changes the agent proposes name the task.\nA change call may also name its place in the task's transcript in the\nheader `X-Cell-Call` (E-184): the API records it with the step and\nanswers the same name again with 409, so an agent that restarted and\ntakes its run up again does not change twice. Such an agent sends the\nclaim's `attempt` back in the header `X-Cell-Attempt` with every call\nof the run; once a restarted agent took the run up again, the calls\nof the one before get 409.\nAn agent proposes changes only for the app of its task (403 otherwise).\nWhat the platform can undo applies itself (E-690). An operation marked\n`x-asked-for` also takes the header `X-Cell-Asked-For`: the person's\nown words that ask for the call, URL-encoded, at most 1000 characters.\nThe whole sentences around them count. When an active admin wrote them\nin the task (400 `not-asked` when nobody did), they are a clear yes\n(400 `not-clear` when they say no, set a condition or ask a question,\nor when the person took them back or limited them later, E-691; what\nthey leave out of a new account, such as an invitation, is no \"no\",\nand a call that has it all the same gets 400 `left-out`, E-899) and\nthey name what the call opens or is about (the app, a\ngroup, a person, an address), their request is the yes and the call\ndoes not wait for another.\nOperations marked `x-agent` are the agents' tools: each becomes a tool\nwith its description and its parameters and request body as arguments.\nEach agent's account belongs to an Agent resource (`cell-agent-<name>`\nfor Agent `<name>`, E-97); it takes only the kinds of tasks and the\napps its Agent names, and in a task it calls only its Agent's tools\n(403 otherwise). An account in `cell-agents` without an Agent gets 403\neverywhere.\nA call outside a running task of the agent is refused (400, 404, 409);\nthat is why every operation can answer with an error. Tasks are for\nagents and admins: results can quote logs.\n\nA person's own assistant (Claude or another MCP client) signs in\nthrough the cell's login for the MCP gateway's client (E-141). It acts\nas the person, with their role, and does everything they can do (E-710):\nthe operations with `x-assistant` are tools of their own at\n`https://mcp.<domain>/mcp`, every other one is found with\n`findOperation` and called with `callOperation`, or with\n`readOperation` when it only reads. It sees the tools its person can use\n(E-1200). `x-assistant` holds what it reads of a tool: `title`, `says`,\n`adds` (it only adds something), `outside` (it reaches outside the\ncell) and `without` (what it leaves to `callOperation`, so that the\ntool stays short). `x-reads` marks an operation that only reads though\nit takes a body. `x-asked` is how people ask for an operation where they\nsay it in other words than its description, one way after the other:\n`findOperation` looks there too. `x-brief` says what an AI gets of an\nanswer that holds more than it needs, or of each entry of a long list\n(`keep`, \"a.b\" for b of each a), and which operation has all of one, if\none has (`whole`) (E-1201). From every other answer an AI gets the fields\nthat hold something (E-1207). The record names such calls \"via assistant\". A token of an agent's\naccount answers 403.\n\nEverything is open to a person's assistant and to agents unless the\ncontract says why not. `x-closed` names the reason an operation is for\nno AI. `x-credential` marks a field only the person enters,\n`x-for-person` an answer only they read (a secret, a file): both go\nthrough a link (`getMyHandoff`). `x-needs-yes` says why the person must\nsay yes to exactly this call: it deletes for good or costs money.\n`x-opens` marks what gives rights or reach: an agent's call of it runs\nby a person's request only when their words name whom it is for.\n\nAn app calls for the person signed in to it what its manifest names in\n`access.platformApi`: the assistants' tools and the operations marked\n`x-app` (E-445, E-986).\n"
+  "description": "The only door into a cell for the UI, the CLI and agents. Everything\nthat changes an app (install, update, access, restore, restart, remove)\nbecomes a change request; the list of them is the change log. A change\nan admin asks for themselves is approved with the request (E-692), one\nan agent asks for when it needs no person (E-690); any other waits\nuntil an admin approves it in a call of its own. It then runs as\nbackup, change, health check and, if the app does not become healthy,\nrollback. A restart keeps spec and data, so it has no backup and no\nrollback.\n\nAuthentication: a bearer token from the cell's identity. A script signs\nin with a machine account (`POST /v0/users` with `machine: true`) and\nits app password (`POST /v0/users/{name}/tokens`): at\n`https://auth.<cell domain>/realms/cell/protocol/openid-connect/token`\nwith `grant_type=password`, `client_id=cell-api`, `username`,\n`password` and `scope=openid`. The console logs in with its own client\n(`GET /v0/login`); its tokens are valid here too. While the identity\ndoes not answer, a call the API cannot check gets 503 `sign-in-away`\nwith Retry-After instead of 401: the token may be good, nothing of the\ncall was done, and the same call works once the identity is back.\n\nAn answer in JSON that is sent compressed carries an `ETag`. Who asks\nagain with it in `If-None-Match` gets 304 and no body while the answer\nis the same.\n\nRoles come from identity groups: members of `cell-admins` may do\neverything, members of `cell-agents` work through the tools of their\nAgent (below), members of `cell-viewers` read the state of the cell only:\ncatalog, apps, their backups and access, changes, live events, machines\nand the backup target. For viewers an app's `spec` holds only `access`,\nand a change has no `patch` and, when an agent asked for it, no\n`reason`; status messages (conditions, changes, backups, events, the\nbackup check) and the backup target's `accessKey` are left out: those\ncan carry configuration values or quote logs. People and groups are\nfor admins; tasks, pods, app events and logs answer viewers with 403.\nMembers of `cell-auditors` read what viewers read, plus people, groups,\nthe security overview, the login policy and the action record, and\nchange nothing. Members of `cell-managers` read what viewers read and\napprove or reject updates, restarts and restores of apps open only to\ntheir departments and those departments' teams; `mayDecide` on a change\nsays whether the caller may decide it, and such a change they see\nwhole. A person in several of these groups gets the role that may do\nmost. Every other account\nof the identity (people who only use apps) has the role `none`: it may\nask `GET /v0/whoami` and gets 403 everywhere else.\n\nWhat the platform says to a person (failures, reasons, states) comes in\nthe language of the header `Accept-Language`, German or English, and\n`Content-Language` names it when it is not English (E-1134). A failure\nof which not everything can be said in that language stays English.\nNames, what people and apps wrote, `code` and `raw` stay as they are.\nAgents and people's assistants always get English.\n\nAgents work in tasks (`/v0/tasks`). Except for finding, claiming and\nfinishing tasks, every call of an agent names the task it belongs to in\nthe header `X-Cell-Task`; the API records the call as a step of the\ntask before it serves it, and changes the agent proposes name the task.\nA change call may also name its place in the task's transcript in the\nheader `X-Cell-Call` (E-184): the API records it with the step and\nanswers the same name again with 409, so an agent that restarted and\ntakes its run up again does not change twice. Such an agent sends the\nclaim's `attempt` back in the header `X-Cell-Attempt` with every call\nof the run; once a restarted agent took the run up again, the calls\nof the one before get 409.\nAn agent proposes changes only for the app of its task (403 otherwise).\nWhat the platform can undo applies itself (E-690). An operation marked\n`x-asked-for` also takes the header `X-Cell-Asked-For`: the person's\nown words that ask for the call, URL-encoded, at most 1000 characters.\nThe whole sentences around them count. When an active admin wrote them\nin the task (400 `not-asked` when nobody did), they are a clear yes\n(400 `not-clear` when they say no, set a condition or ask a question,\nor when the person took them back or limited them later, E-691; what\nthey leave out of a new account, such as an invitation, is no \"no\",\nand a call that has it all the same gets 400 `left-out`, E-899) and\nthey name what the call opens or is about (the app, a\ngroup, a person, an address), their request is the yes and the call\ndoes not wait for another.\nOperations marked `x-agent` are the agents' tools: each becomes a tool\nwith its description and its parameters and request body as arguments.\nEach agent's account belongs to an Agent resource (`cell-agent-<name>`\nfor Agent `<name>`, E-97); it takes only the kinds of tasks and the\napps its Agent names, and in a task it calls only its Agent's tools\n(403 otherwise). An account in `cell-agents` without an Agent gets 403\neverywhere.\nA call outside a running task of the agent is refused (400, 404, 409);\nthat is why every operation can answer with an error. Tasks are for\nagents and admins: results can quote logs.\n\nA person's own assistant (Claude or another MCP client) signs in\nthrough the cell's login for the MCP gateway's client (E-141). It acts\nas the person, with their role, and does everything they can do (E-710):\nthe operations with `x-assistant` are tools of their own at\n`https://mcp.<domain>/mcp`, every other one is found with\n`findOperation` and called with `callOperation`, or with\n`readOperation` when it only reads. It sees the tools its person can use\n(E-1200). `x-assistant` holds what it reads of a tool: `title`, `says`,\n`adds` (it only adds something), `outside` (it reaches outside the\ncell) and `without` (what it leaves to `callOperation`, so that the\ntool stays short). `x-reads` marks an operation that only reads though\nit takes a body. `x-asked` is how people ask for an operation where they\nsay it in other words than its description, one way after the other:\n`findOperation` looks there too. `x-brief` says what an AI gets of an\nanswer that holds more than it needs, or of each entry of a long list\n(`keep`, \"a.b\" for b of each a), and which operation has all of one, if\none has (`whole`) (E-1201). From every other answer an AI gets the fields\nthat hold something (E-1207). The record names such calls \"via assistant\". A token of an agent's\naccount answers 403.\n\nEverything is open to a person's assistant and to agents unless the\ncontract says why not. `x-closed` names the reason an operation is for\nno AI. `x-credential` marks a field only the person enters,\n`x-for-person` an answer only they read (a secret, a file): both go\nthrough a link (`getMyHandoff`). `x-needs-yes` says why the person must\nsay yes to exactly this call: it deletes for good or costs money.\n`x-opens` marks what gives rights or reach: an agent's call of it runs\nby a person's request only when their words name whom it is for.\n\nAn app calls for the person signed in to it what its manifest names in\n`access.platformApi`: the assistants' tools and the operations marked\n`x-app` (E-445, E-986).\n"
  },
- "x-from": "4502560fcfd8407a939d8decad1a69aa54b55034",
+ "x-from": "73cc62fe2b65a3e22852d17a84aa60eace61f16d",
  "paths": {
   "/v0/login": {
    "get": {
@@ -430,12 +430,12 @@
    ],
    "get": {
     "operationId": "getTask",
-    "x-asked": "what came out of a task; is the agent done",
+    "x-asked": "what came out of a task; is the agent done; who looked at my conversation; who read what I wrote to the agent",
     "x-assistant": {
      "title": "How far an agent is",
      "says": "What an agent was asked, how far it is, its answer, and what it waits for: a question (replyTask), a proposal (approveProposal) or a to-do (answerTodo)."
     },
-    "description": "An agent's task with the changes proposed in it.",
+    "description": "An agent's task with the changes proposed in it. Its person and admins also get who else looked at it (lookedBy, E-1080).",
     "responses": {
      "200": {
       "description": "The task with the changes proposed in it.",
@@ -1221,8 +1221,8 @@
    },
    "put": {
     "operationId": "setMyPreferences",
-    "x-asked": "answer me in german; shorter answers; fewer mails from you; stop writing me; do not disturb at night; quiet hours; vacation; too many notifications; stop the emails you send me; no more mails from the platform",
-    "description": "Sets how the caller wants to be spoken to and when (E-554), such as in German instead of English. The next task's agent answers so; in the quiet hours the platform mails an admin no warning that can wait and no staff request (an emergency, data at risk or nobody able to work, still comes); the console holds them. For people who get no warnings, quiet hours change nothing today.",
+    "x-asked": "answer me in german; shorter answers; fewer mails from you; stop writing me; do not disturb at night; quiet hours; vacation; too many notifications; stop the emails you send me; no more mails from the platform; stop the mail in the morning; no more morning message",
+    "description": "Sets how the caller wants to be spoken to and when (E-554), such as in German instead of English. The next task's agent answers so; in the quiet hours the platform mails an admin no warning that can wait and no staff request (an emergency, data at risk or nobody able to work, still comes); the console holds them. Nor does what waits for anyone reach their phone then, and the word in the morning comes after them (E-1140). morning off ends that word; what cannot wait still reaches a phone they connected (getMyNotices).",
     "requestBody": {
      "required": true,
      "content": {
@@ -1258,6 +1258,224 @@
      },
      "429": {
       "$ref": "#/components/responses/TooManyRequests"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/v0/me/notices": {
+   "get": {
+    "operationId": "getMyNotices",
+    "x-asked": "tell me on my phone; notifications on my phone; push notifications; can you ping me when something waits; the mail in the morning; which of my phones get messages",
+    "description": "How the caller hears what waits for them (listInbox) while no page is\nopen (E-1140): once in the morning on a working day, on the phones and\nbrowsers they connected or else by mail, and at once on those when\nsomething cannot wait. morning says which way the next word comes:\nbrowsers, mail, nothing while no way leads to them, off when they want\nnone (setMyPreferences). A phone is connected on the phone itself:\nthey open connectAt there and press the button; on an iPhone they put\nthe page on the Home Screen first, which the page explains. Give them\nthat link; nobody else can do it for them.\n",
+    "responses": {
+     "200": {
+      "description": "How they hear of it.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MyNotices"
+        }
+       }
+      }
+     },
+     "401": {
+      "$ref": "#/components/responses/Error"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error"
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyRequests"
+     },
+     "503": {
+      "$ref": "#/components/responses/Error"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   },
+   "post": {
+    "operationId": "connectMyNotices",
+    "x-closed": "only the browser on the phone itself can make the address that messages for it go to",
+    "description": "Connects the browser that calls, so that what waits reaches it while\nno page is open (E-1140). The body is what the browser's own\nsubscription says (PushSubscription.toJSON() of the Push API, made with\nthe key of getMyNotices) and a name to know it by. What goes there is\nencrypted for this browser (RFC 8291): the service of its maker, which\ncarries it, cannot read it. Connecting it again keeps one entry; who\nconnects it last gets its messages. At most 10 for one person.\n",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "endpoint",
+         "keys"
+        ],
+        "properties": {
+         "name": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "What they know it by, such as iPhone; Browser without one."
+         },
+         "endpoint": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "Where its maker's service takes messages for it."
+         },
+         "expirationTime": {
+          "type": "number",
+          "nullable": true,
+          "description": "As the browser says it; not used."
+         },
+         "keys": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "p256dh",
+           "auth"
+          ],
+          "properties": {
+           "p256dh": {
+            "type": "string",
+            "maxLength": 200
+           },
+           "auth": {
+            "type": "string",
+            "maxLength": 100
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "It is connected.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NoticeBrowser"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error"
+     },
+     "409": {
+      "$ref": "#/components/responses/Error"
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyRequests"
+     },
+     "503": {
+      "$ref": "#/components/responses/Error"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/v0/me/notices/{id}": {
+   "parameters": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "description": "The browser's id, as getMyNotices tells it.",
+     "schema": {
+      "type": "string",
+      "maxLength": 20
+     }
+    }
+   ],
+   "delete": {
+    "operationId": "disconnectMyNotices",
+    "x-asked": "I lost my phone; no more messages on my old phone; take my old phone out of the notifications",
+    "description": "Takes one of the caller's phones or browsers out: nothing about what\nwaits goes there any more (E-1140). For a lost or an old one. It is\nconnected again on the device itself. Without any left, the word in\nthe morning comes by mail.\n",
+    "responses": {
+     "204": {
+      "description": "It hears nothing any more."
+     },
+     "401": {
+      "$ref": "#/components/responses/Error"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error"
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyRequests"
+     },
+     "503": {
+      "$ref": "#/components/responses/Error"
+     },
+     "default": {
+      "$ref": "#/components/responses/Error"
+     }
+    }
+   }
+  },
+  "/v0/me/notices/{id}/try": {
+   "parameters": [
+    {
+     "name": "id",
+     "in": "path",
+     "required": true,
+     "description": "The browser's id, as getMyNotices tells it.",
+     "schema": {
+      "type": "string",
+      "maxLength": 20
+     }
+    }
+   ],
+   "post": {
+    "operationId": "tryMyNotices",
+    "x-asked": "send me a test notification; do the messages on my phone work",
+    "description": "Sends one of the caller's phones or browsers a message that shows how\nit looks (E-1140). When nothing comes although this answers 204, the\nphone holds it back: its own settings for the browser, or a focus or\ndo-not-disturb mode. 409 when the browser took its yes back: it is\nout of the list then and is connected again on the device.\n",
+    "responses": {
+     "204": {
+      "description": "It is on its way."
+     },
+     "401": {
+      "$ref": "#/components/responses/Error"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error"
+     },
+     "409": {
+      "$ref": "#/components/responses/Error"
+     },
+     "429": {
+      "$ref": "#/components/responses/TooManyRequests"
+     },
+     "502": {
+      "$ref": "#/components/responses/Error"
+     },
+     "503": {
+      "$ref": "#/components/responses/Error"
      },
      "default": {
       "$ref": "#/components/responses/Error"
@@ -3408,6 +3626,10 @@
       },
       "description": "The steps a yes carries out, in order, when it takes several: tell the person each before they say yes."
      },
+     "text": {
+      "type": "string",
+      "description": "All the app shows before a yes, word for word, such as the mail that goes out: show it to the person as it stands before they say it."
+     },
      "app": {
       "type": "string",
       "description": "The app it is about; none for the cell."
@@ -3503,6 +3725,10 @@
      "means": {
       "type": "string",
       "description": "What follows from it that nothing takes back."
+     },
+     "text": {
+      "type": "string",
+      "description": "All the app shows about it before a yes, word for word, such as the mail that goes out."
      }
     }
    },
@@ -3671,6 +3897,49 @@
      }
     }
    },
+   "MyNotices": {
+    "type": "object",
+    "additionalProperties": false,
+    "description": "How what waits reaches a person while no page is open (E-1140).",
+    "required": [
+     "key",
+     "morning",
+     "hour",
+     "browsers"
+    ],
+    "properties": {
+     "key": {
+      "type": "string",
+      "description": "What a browser connects to (applicationServerKey of the Push API)."
+     },
+     "morning": {
+      "type": "string",
+      "enum": [
+       "browsers",
+       "mail",
+       "nothing",
+       "off"
+      ],
+      "description": "How the next word in the morning comes: on the browsers below, by mail, not at all while no way leads to them, or not at all because they want none."
+     },
+     "hour": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 23,
+      "description": "The hour it comes, in the cell's time zone: seven, or the first after their quiet hours."
+     },
+     "connectAt": {
+      "type": "string",
+      "description": "The page on which a phone is connected, opened on the phone; on a computer it shows a code to scan with it. Left out on a cell without one."
+     },
+     "browsers": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/NoticeBrowser"
+      }
+     }
+    }
+   },
    "MyPreferences": {
     "type": "object",
     "additionalProperties": false,
@@ -3681,6 +3950,7 @@
      "quietFrom",
      "quietUntil",
      "emergency",
+     "morning",
      "timeZone",
      "warned",
      "mail"
@@ -3721,13 +3991,20 @@
        "channels"
       ]
      },
+     "morning": {
+      "type": "string",
+      "enum": [
+       "on",
+       "off"
+      ]
+     },
      "timeZone": {
       "type": "string",
       "description": "The cell's time zone, which the quiet hours count in."
      },
      "warned": {
       "type": "boolean",
-      "description": "The person gets the cell's warnings, as an admin; for anyone else quiet hours change nothing today."
+      "description": "The person gets the cell's warnings, as an admin. For everybody quiet hours also hold what waits for them (E-1140)."
      },
      "mail": {
       "type": "string",
@@ -4122,6 +4399,34 @@
      }
     }
    },
+   "NoticeBrowser": {
+    "type": "object",
+    "additionalProperties": false,
+    "description": "A phone or browser that hears what waits for its person (E-1140).",
+    "required": [
+     "id",
+     "name",
+     "since"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "since": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When it was connected."
+     },
+     "lastAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When it last took a message; left out before the first."
+     }
+    }
+   },
    "Preferences": {
     "type": "object",
     "additionalProperties": false,
@@ -4177,6 +4482,14 @@
        "channels"
       ],
       "description": "How an emergency reaches the person (E-568): data at risk (a backup or its target fails, the platform's data is not archived, storage fails, a disk fills) or nobody able to work (the cell is degraded). mail also goes to the cell's warning channels; channels leaves the person's mail out while the cell has a channel (an incident service there can call or text; the cell speaks no phone standard itself). Emergencies pass quiet hours."
+     },
+     "morning": {
+      "type": "string",
+      "enum": [
+       "on",
+       "off"
+      ],
+      "description": "Whether one word a day says in the morning what waits for them, when there is something new (E-1140): on their phone, else by mail. On by default; left out in a change, it stays."
      }
     }
    },
@@ -4703,6 +5016,11 @@
       },
       "description": "In a conversation with someone who is no admin, its agent's tools that reach something for them (E-892); only for that agent, on a single task."
      },
+     "goesOnUntil": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Until when the agent works on in apps for the caller, also when they close this and sign out (E-1211): their last message counts for a week. Only on a single running task that is a conversation of the caller's own. A new password or Sign out everywhere ends it before; stopTask ends it at once."
+     },
      "private": {
       "type": "boolean",
       "description": "The task read what only the person it works for reads (E-236): only that person replies to it, and only they read it until they pass it on (handOver)."
@@ -4735,6 +5053,29 @@
      "readOnlyWhy": {
       "type": "string",
       "description": "With readOnly: why, in a sentence for the person."
+     },
+     "lookedBy": {
+      "type": "array",
+      "description": "Who else looked at this conversation, newest first (E-1080): only its person and admins get it, so a person sees who read what they wrote to the agents. A person reading their own, and the agents, are nobody looking.",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "who",
+        "at"
+       ],
+       "properties": {
+        "who": {
+         "type": "string",
+         "description": "The account name of who looked."
+        },
+        "at": {
+         "type": "string",
+         "format": "date-time",
+         "description": "The last time they looked."
+        }
+       }
+      }
      },
      "createdAt": {
       "type": "string",
@@ -5477,11 +5818,11 @@
      "sent": {
       "type": "string",
       "format": "date-time",
-      "description": "When the approved call went out of the cell (E-203). It does not go again; the agent did not hear of it, and a person's reply tells it."
+      "description": "When the approved call went out of the cell (E-203) or the approved plan began (E-1242). It is not done again; the agent did not hear of it, and a person's reply tells it."
      },
      "outcome": {
       "type": "string",
-      "description": "What the sent call answered, or how it failed, for the person who tells the agent."
+      "description": "What came of it, or how it failed, for the person who tells the agent. Absent with sent: it still runs, or a crash cut it off."
      },
      "ended": {
       "type": "string",

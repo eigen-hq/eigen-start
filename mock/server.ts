@@ -45,6 +45,10 @@ const inbox = (c: Cell): S["Inbox"] => {
   return { count: items.length, items, later: c.waits.filter(off).map((i) => ({ ...i, later: c.later[i.id] })), unreached: c.unreached };
 };
 
+/** Which way the word in the morning takes, as the platform works it out. */
+const notices = (c: Cell): S["MyNotices"] => ({ ...c.notices, morning: c.prefs.morning === "off" ? "off" : c.notices.browsers.length ? "browsers" : "mail", hour: c.prefs.quietFrom === c.prefs.quietUntil ? 7 : Math.max(7, c.prefs.quietUntil) });
+const told = ({ c, id }: Call) => c.notices.browsers.find((b) => b.id === id) ?? (() => { throw gone(); })();
+
 const routes: Record<string, (x: Call) => unknown> = {
   "GET whoami": ({ c }) => c.caller,
   "GET me/workplace": ({ c }) => c.place,
@@ -130,6 +134,10 @@ const routes: Record<string, (x: Call) => unknown> = {
   "DELETE me/devices/*": ({ c, id }) => void (c.devices.devices = c.devices.devices.filter((d) => d.id !== id)),
   "GET me/preferences": ({ c }) => c.prefs,
   "PUT me/preferences": ({ c, body }) => ((c.caller.language = (body as S["Preferences"]).language ?? c.caller.language), Object.assign(c.prefs, body)),
+  "GET me/notices": ({ c }) => notices(c),
+  "POST me/notices": ({ c, body }) => (c.notices.browsers.push({ id: String(Date.now()), name: String(body.name), since: now() }), c.notices.browsers.at(-1)),
+  "DELETE me/notices/*": (x) => void (x.c.notices.browsers = x.c.notices.browsers.filter((b) => b !== told(x))),
+  "POST me/notices/*/try": (x) => void Object.assign(told(x), { lastAt: now() }),
   "GET me/notes": ({ c }) => c.notes,
   "DELETE me/notes/*": ({ c, id }) => void Object.assign(c.notes.find((n) => n.id === id)!, { retiredAt: now() }),
   "POST me/notes/*/restore": ({ c, id }) => Object.assign(c.notes.find((n) => n.id === id)!, { retiredAt: undefined }),
