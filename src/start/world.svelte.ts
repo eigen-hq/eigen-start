@@ -181,9 +181,10 @@ export class World {
     };
     const all: What[] = this.guest ? ["apps"] : ["apps", "requests", "computers"];
 
-    let last = Date.now();
+    // A platform that never told this page anything may not know how to yet: then what is under way is looked at more often.
+    let last = Date.now(), told = false;
     const round = setInterval(() => {
-      const waits = this.away || this.computers?.devices.some((d) => d.state === "waiting" || (d.lost && !d.locked)), setup = this.items.some((i) => i.state === "new");
+      const waits = this.away || (!told && this.items.some((i) => i.state)) || this.computers?.devices.some((d) => d.state === "waiting" || (d.lost && !d.locked)), setup = this.items.some((i) => i.state === "new");
       if (Date.now() - last < (waits ? 12_000 : setup ? 30_000 : 90_000)) return;
       last = Date.now();
       moved(0, ...all);
@@ -197,7 +198,7 @@ export class World {
         (signal) => api.GET("/v0/events", { parseAs: "stream", signal }),
         (e) => {
           if (e.kind === "Task") return this.onTask(e.name), moved(350, "talks");
-          if (e.kind === "Workplace") moved(300 + jitter(900), e.name === "requests" ? "requests" : "apps");
+          if (e.kind === "Workplace") (told = true), moved(300 + jitter(900), e.name === "requests" ? "requests" : "apps");
         },
         () => (this.onTask(""), moved(350 + jitter(1500), "talks", ...all)),
       ));
