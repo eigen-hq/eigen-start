@@ -1,6 +1,7 @@
 <script lang="ts">
   // The person: how they sign in, where and how the agent writes them, what
   // it remembers, and their own assistant.
+  import { tick } from "svelte";
   import AppIcon from "@cell/ui/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { arrived, say } from "@cell/ui/keyboard";
@@ -10,8 +11,9 @@
   import { codeOf } from "../lib/api/client.ts";
   import { onDay } from "../lib/dates.ts";
   import { fault } from "../lib/fault.ts";
+  import { keep } from "../lib/keep.ts";
   import { look, setLook, type Look } from "../lib/look.svelte.ts";
-  import { lang, LANGUAGES, speak, w } from "../lib/words/index.ts";
+  import { lang, LANGUAGES, speak, w, type Language } from "../lib/words/index.ts";
   import type { Ui } from "./ui.svelte.ts";
   let { ui }: { ui: Ui } = $props();
   const s = $derived(ui.w);
@@ -19,6 +21,15 @@
   const read = () => s.readMe().then(() => (failed = null), (e: unknown) => (failed = e));
   $effect(() => void read());
   const doing = (p: Promise<unknown>) => p.catch((e: unknown) => ui.oops(e));
+
+  // Another language loads the page again: who chose it is back at the choice.
+  const chose = keep("language", false);
+  const speaks = (l: Language) => lang !== l && doing(s.setPrefs({ language: l }).then(() => (chose.set(true), speak(l))));
+  function back(group: HTMLElement) {
+    if (!chose.get()) return;
+    chose.set(false);
+    void tick().then(() => group.querySelector<HTMLElement>('[aria-checked="true"]')?.focus());
+  }
 
   // Where mail goes: a new address is theirs once they type the code sent to it.
   let editing = $state(false), address = $state(""), code = $state(""), wrong = $state("");
@@ -107,7 +118,7 @@
       </section>
     {/if}
     <section><h2>{w.me.language}</h2>
-      <div class="seg" role="radiogroup" aria-label={w.me.language}>{#each LANGUAGES as l (l)}<button role="radio" lang={l} aria-checked={lang === l} onclick={() => lang !== l && doing(s.setPrefs({ language: l }).then(() => speak(l)))}>{w.me.languages[l]}</button>{/each}</div>
+      <div class="seg" role="radiogroup" aria-label={w.me.language} use:back>{#each LANGUAGES as l (l)}<button role="radio" lang={l} aria-checked={lang === l} onclick={() => speaks(l)}>{w.me.languages[l]}</button>{/each}</div>
       <p class="none">{w.me.languageWhy}</p>
     </section>
     <section><h2>{w.me.look}</h2>

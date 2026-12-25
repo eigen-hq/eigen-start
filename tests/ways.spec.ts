@@ -149,4 +149,29 @@ test("goes without a pull, without sight and with the keyboard alone", async ({ 
   await expect(page.getByRole("menuitem").first()).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(app).toBeFocused();
+  // What it offers goes on in the line.
+  await page.locator('[data-app="vikunja"]').first().press("Shift+F10");
+  await page.getByRole("menuitem", { name: "Hier stimmt etwas nicht" }).press("Enter");
+  await expect(page.locator(".say input")).toBeFocused();
+  await expect(page.locator(".say input")).toHaveValue(/Aufgaben/);
+});
+
+test("says what became of it, and the keyboard stays there", async ({ page }) => {
+  await page.goto("/?scene=normal");
+  await page.goto("/ask");
+  const said = page.locator("body > [role=status]");
+  // A routine ends and comes back, in the same line.
+  await page.getByRole("button", { name: /^Jeden Sonntag.* beenden$/ }).press("Enter");
+  await expect(said).toHaveText(/^Jeden Sonntag.* Beendet$/);
+  await page.getByRole("button", { name: "Rückgängig" }).press("Enter");
+  await expect(said).toHaveText(/^Jeden Sonntag.* Uhr$/);
+  // A request that opens says what it is about and where it stands.
+  await page.getByRole("button", { name: /^Penpot anfragen/ }).press("Enter");
+  await expect(said).toHaveText(/^Penpot\. Es gibt ein Ja\./);
+  await expect(page.locator(".say input")).toBeFocused();
+  // Another language loads the page again.
+  await page.goto("/me");
+  await page.getByRole("radio", { name: "Deutsch" }).press("ArrowRight");
+  await expect(page.getByRole("heading", { name: "Language" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "English" })).toBeFocused();
 });

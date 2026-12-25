@@ -15,11 +15,13 @@
   // Who says yes, and what happens then: nobody has to ask around the office.
   const waits = $derived(r.state === "sent" || r.state === "looking"), own = $derived(ui.w.who.role === "admin" && ui.w.place.console);
   const decides = $derived(own ? w.request.yours : w.request.decides(r.deciders ?? ui.w.place.admins));
-  // What came while one looks at it is said.
-  let seen = "";
+  // Where it stands is said when it opens, and what comes while one looks at it.
+  let seen = { id: "", state: "", n: 0 };
   $effect(() => {
-    const last = r.messages.at(-1), now = `${r.state}|${r.messages.length}`;
-    if (seen && seen !== now) say(last?.from !== "you" && !seen.endsWith(`|${r.messages.length}`) && last ? `${last.name}: ${last.text}` : says);
+    const last = r.messages.at(-1), now = { id: r.id, state: r.state, n: r.messages.length };
+    if (seen.id !== now.id) say([`${title}.`, says, waits ? decides : ""].filter(Boolean).join(" "));
+    else if (seen.n !== now.n && last && last.from !== "you") say(`${last.name}: ${last.text}`);
+    else if (seen.state !== now.state || seen.n !== now.n) say(says);
     seen = now;
   });
   const letters = (n: string) => n.split(/[\s._-]+/).map((x) => x[0]).slice(0, 2).join("").toUpperCase();
