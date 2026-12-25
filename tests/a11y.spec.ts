@@ -36,7 +36,7 @@ const stops: Stop[] = [
   { scene: "normal", path: "/", what: "who decides about a request", scope: ".s-lap", open: wants("Anna Weber oder Jonas Lindner entscheidet darüber.") },
   { scene: "many", path: "/", what: "a request an admin decides about", scope: ".s-lap", open: wants("Du bist Admin") },
   { scene: "normal", path: "/", what: "a proposal", scope: ".s-lap", open: ask("Lösche alte Aufgaben", (p) => p.getByRole("button", { name: "Ja, mach das" }).waitFor({ timeout: 15_000 })) },
-  { scene: "normal", path: "/", what: "an answer that waits", scope: ".s-lap", open: ask("Wie viele Urlaubstage habe ich noch?", (p) => p.getByText("Wird es erhöht").waitFor({ timeout: 15_000 })) },
+  { scene: "normal", path: "/", what: "an answer that waits", scope: ".s-lap", open: ask("Wie viele Urlaubstage habe ich noch?", (p) => p.getByRole("main").getByText("Wird es erhöht").waitFor({ timeout: 15_000 })) },
   { scene: "many", path: "/", what: "an answer that waits for an admin", scope: ".s-lap", open: ask("Wie viele Urlaubstage habe ich noch?", (p) => p.getByRole("link", { name: "In der Console ansehen" }).waitFor({ timeout: 15_000 })) },
   { scene: "normal", path: "/", what: "an answer", scope: ".s-lap", open: ask("Wann arbeite ich nächste Woche?", (p) => p.locator(".acts").waitFor({ timeout: 15_000 })) },
 ];
