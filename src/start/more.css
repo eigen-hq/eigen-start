@@ -64,9 +64,59 @@ main { outline: 0; }
 .s-lap .stop { position: absolute; z-index: 8; inset: 0; display: grid; align-content: center; justify-items: center; gap: 0.875rem; padding: 1.5rem; text-align: center; background: color-mix(in oklch, var(--bg-page) 82%, transparent); animation: fade 0.4s both; }
 .s-lap .stop h1 { font-size: clamp(1.625rem, 4cqw, 2.5rem); } .s-lap .stop p { max-width: 46ch; font-size: 1rem; color: var(--t2); text-wrap: balance; }
 .s-lap .stop .b { margin-top: 0.5rem; }
+/* On a phone the edge of the closed laptop would run behind the text and the button. */
+@media (max-width: 40rem) { .s-lap:has(.stop) .turn { opacity: 0; } }
 
 .s-lap[data-device="phone"] .th > .stp.on { background: var(--shade); }
 .s-lap[data-device="phone"] .ct[data-mode="read"] { padding-top: 0.875rem; }
 .s-lap[data-device="phone"] :is(.in, .why, .job) input { height: 2.75rem; font-size: 1rem; }
 .s-lap[data-device="phone"] .toast { width: calc(100% - 2rem); }
 .s-lap:not([data-device="phone"]) .tk-th { -webkit-mask: linear-gradient(transparent, #000 2.5rem); mask: linear-gradient(transparent, #000 2.5rem); }
+
+/* What waits for the person: a word below the greeting, a number on the app, and the list. */
+.s-lap .wpill { display: inline-flex; align-items: center; max-width: 100%; gap: 0.625rem; min-height: 2.5rem; margin: 0.75rem auto 0; padding: 0.4375rem 1rem 0.4375rem 0.5rem; border-radius: 999px; background: var(--bg-page); color: var(--ink); box-shadow: 0 0 0 1px var(--hl), 0 14px 26px -18px color-mix(in oklch, var(--g2) 70%, transparent); font-size: 0.9375rem; font-weight: 600; transition: transform var(--d2) var(--ease), box-shadow var(--d2) var(--ease); animation: rise 0.45s var(--ease) both; }
+.s-lap .wpill > span:not(.tile) { min-width: 0; line-height: 1.25; text-align: center; text-wrap: balance; }
+.s-lap .wpill .tile + .tile { margin-left: -0.8125rem; box-shadow: 0 0 0 2px var(--bg-page) !important; }
+.s-lap .wpill > span:not(.tile):first-child { padding-left: 0.625rem; }
+.s-lap .wpill svg:last-child { flex: none; color: var(--mute); transition: transform var(--d3) var(--ease); }
+@media (hover: hover) { .s-lap .wpill:hover { transform: translateY(-1px); } .s-lap .wpill:hover svg:last-child { transform: translateX(3px); } }
+.s-lap .gr:has(.wpill) { text-align: center; }
+.s-lap .tile > .n { position: absolute; z-index: 2; right: calc(var(--ts) * -0.09); top: calc(var(--ts) * -0.09); display: grid; place-items: center; min-width: 1.375rem; height: 1.375rem; padding: 0 0.375rem; border-radius: 999px; background: var(--ink); color: var(--bg-page); box-shadow: 0 0 0 2px var(--bg-page); font-size: 0.75rem; font-weight: 700; font-style: normal; line-height: 1; font-variant-numeric: tabular-nums; animation: rise 0.45s 0.2s var(--ease) both; }
+
+.s-lap .wts { display: grid; max-width: 56rem; margin: clamp(0.75rem, 3cqh, 1.5rem) auto 0; }
+.s-lap .inbox .top { display: block; }
+.s-lap .inbox .top, .s-lap :is(.wq, .wh) { width: 100%; max-width: 56rem; margin-inline: auto; }
+.s-lap .wt { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) auto; align-items: center; gap: 0 1rem; padding: 0.875rem 0; border-top: 1px solid var(--hl); }
+.s-lap .wt:first-child { border-top: 0; }
+.s-lap .wt .ic0 { width: 2.75rem; height: 2.75rem; }
+.s-lap .wx { display: block; min-width: 0; margin: -0.375rem -0.625rem; padding: 0.375rem 0.625rem; border-radius: 0.75rem; text-align: left; transition: background var(--d1); }
+@media (hover: hover) { .s-lap :is(a, button).wx:hover { background: var(--shade); } }
+.s-lap .wx b { display: block; font-size: 0.9375rem; font-weight: 600; line-height: 1.35; text-wrap: pretty; overflow-wrap: anywhere; }
+.s-lap .wx .x { display: -webkit-box; margin-top: 1px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; font-size: 0.8125rem; line-height: 1.45; color: var(--t2); overflow-wrap: anywhere; }
+.s-lap .wx .m { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; margin-top: 3px; font-size: 0.8125rem; color: var(--mute); }
+.s-lap .wx .m span + span::before { content: "|"; margin-right: 0.5rem; opacity: 0.5; }
+.s-lap .wx .late { color: var(--ink); font-weight: 600; }
+.s-lap .wx em { padding: 1px 0.5rem; border-radius: 999px; background: color-mix(in oklch, var(--warn) 18%, transparent); color: var(--ink); font-style: normal; font-weight: 600; font-size: 0.75rem; }
+.s-lap .wa { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; max-width: 26rem; font-size: 0.875rem; outline: 0; }
+.s-lap .wa .b { height: 2.25rem; padding: 0 1.125rem; }
+.s-lap .wa .more { display: flex; margin-right: -0.375rem; }
+.s-lap .wa .more .stp { width: 2.25rem; height: 2.25rem; color: var(--mute); } .s-lap .wa .more .stp:hover { color: var(--ink); }
+.s-lap .wt > :is(.tile, .ic0) { transition: opacity var(--d3); }
+.s-lap .wt:is(.soon, .going, .done, .later) > :is(.tile, .ic0) { opacity: 0.45; }
+.s-lap .wt:is(.soon, .going, .done, .later) > .wx b { font-weight: 500; color: var(--t2); }
+.s-lap .wa .ok { display: flex; align-items: center; gap: 0.375rem; font-weight: 600; } .s-lap .wa .ok svg { color: var(--ok); animation: rise 0.4s var(--ease) both; }
+/* How long it can still be taken back. */
+.s-lap .take { position: relative; overflow: hidden; } .s-lap .take::before { content: ""; position: absolute; inset: 0; background: var(--tint2); transform-origin: 0 50%; animation: ebb 5s linear both; pointer-events: none; }
+@keyframes ebb { to { transform: scaleX(0); } }
+.s-lap .wn { grid-column: 2 / -1; margin-top: 0.625rem; padding: 0.625rem 0.875rem; border-radius: 0.875rem; background: var(--shade); font-size: 0.8125rem; line-height: 1.45; }
+.s-lap .wq { display: flex; align-items: center; gap: 0.625rem; padding: 0.875rem 0 0; font-size: 0.8125rem; color: var(--mute); }
+.s-lap .wh { margin-top: 1.75rem; font-size: 0.75rem; font-weight: 500; color: var(--mute); }
+.s-lap .wts.put { margin-top: 0.25rem; }
+.s-lap .all-done { display: grid; justify-items: center; gap: 0.5rem; padding: 6cqh 1rem; text-align: center; } .s-lap .all-done h2 { font-size: clamp(1.375rem, 2.6cqw, 1.75rem); font-weight: 700; letter-spacing: var(--tr-d); } .s-lap .all-done p { max-width: 42ch; font-size: 0.9375rem; color: var(--t2); text-wrap: balance; } .s-lap .all-done .b { margin-top: 0.75rem; height: 2.5rem; padding: 0 1.25rem; }
+.s-lap[data-device="phone"] .wt { align-items: start; gap: 0.625rem 0.875rem; }
+.s-lap[data-device="phone"] .wa { grid-column: 1 / -1; justify-content: flex-start; max-width: none; } .s-lap[data-device="phone"] .wa .b { height: 2.75rem; } .s-lap[data-device="phone"] .wa .more { margin-left: auto; } .s-lap[data-device="phone"] .wa .more .stp { width: 2.75rem; height: 2.75rem; }
+.s-lap[data-device="phone"] .wn { grid-column: 1 / -1; margin-top: 0; }
+/* The small laptop's screen has room for the words alone. */
+.s-lap[data-device="phone"] .wpill .tile { display: none; }
+.s-lap[data-device="phone"] .wpill > span:not(.tile) { padding-left: 0.5rem; }
+.s-lap[data-device="phone"] .wpill { min-height: 2.25rem; margin-top: 0.5rem; padding: 0.3125rem 0.75rem 0.3125rem 0.375rem; font-size: 0.8125rem; }

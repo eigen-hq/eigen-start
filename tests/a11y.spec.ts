@@ -16,13 +16,30 @@ const wants = (decides: string) => async (page: Page) => {
   await page.getByRole("option", { name: /noch nicht für dich offen/ }).click();
   await page.getByText(decides).waitFor();
 };
+const closes = (says: string) => async (page: Page) => {
+  await page.evaluate(() => fetch("/mock-close"));
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); // looked at again: it reads at once
+  await page.getByRole("heading", { name: says }).waitFor();
+};
+const answers = async (page: Page) => {
+  const row = (what: string) => page.locator(".wt").filter({ hasText: what });
+  await row("Hygieneregel").getByRole("button", { name: /^Gelesen/ }).click();
+  await row("Hygieneregel").getByRole("alert").waitFor({ timeout: 10_000 });
+  await row("80 Törtchen").getByRole("button", { name: /^Zusagen/ }).click();
+  await row("tauschen").getByRole("button", { name: /^Morgen/ }).click();
+  await row("tauschen").getByText("Kommt morgen").waitFor();
+};
 const stops: Stop[] = [
-  ...["/", "/apps", "/ask", "/me", "/computer", "/computer/new"].map((path) => ({ scene: "normal", path })),
+  ...["/", "/apps", "/waiting", "/ask", "/me", "/computer", "/computer/new"].map((path) => ({ scene: "normal", path })),
   { scene: "normal", path: "/phone", desk: true },
   { scene: "first", path: "/" },
   { scene: "many", path: "/" },
   { scene: "many", path: "/apps" },
   { scene: "many", path: "/me" },
+  { scene: "many", path: "/waiting" },
+  { scene: "first", path: "/waiting" },
+  { scene: "guest", path: "/waiting" },
+  { scene: "normal", path: "/waiting", what: "answered, refused and put off", scope: ".s-lap", open: answers },
   { scene: "two", path: "/computer" },
   { scene: "broken", path: "/" },
   { scene: "update", path: "/" },
@@ -33,6 +50,8 @@ const stops: Stop[] = [
   { scene: "normal", path: "/", what: "what the line finds", scope: ".s-lap", open: async (p) => (await line(p).fill("Ofen 2"), p.getByRole("option", { name: /heizt nicht/ }).waitFor()) },
   { scene: "noai", path: "/", what: "a guess", scope: ".s-lap", open: async (p) => (await line(p).fill("Torten"), p.getByRole("option", { name: /Krume macht/ }).waitFor()) },
   { scene: "normal", path: "/", what: "an app that is new", scope: ".s-lap", open: async (p) => (await p.evaluate(() => fetch("/mock-open")), p.getByRole("button", { name: "Neu für dich: Kassenbuch." }).waitFor()) },
+  { scene: "normal", path: "/", what: "an account that was closed", scope: ".s-lap", open: closes("Dein Konto hier ist geschlossen.") },
+  { scene: "guest", path: "/", what: "a guest whose day has come", scope: ".s-lap", open: closes("Deine Zeit als Gast ist vorbei.") },
   { scene: "normal", path: "/", what: "who decides about a request", scope: ".s-lap", open: wants("Anna Weber oder Jonas Lindner entscheidet darüber.") },
   { scene: "many", path: "/", what: "a request an admin decides about", scope: ".s-lap", open: wants("Du bist Admin") },
   { scene: "normal", path: "/", what: "a proposal", scope: ".s-lap", open: ask("Lösche alte Aufgaben", (p) => p.getByRole("button", { name: "Ja, mach das" }).waitFor({ timeout: 15_000 })) },

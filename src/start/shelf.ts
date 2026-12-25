@@ -76,7 +76,7 @@ export function coming(r: Request): Item | undefined {
   const title = r.app?.title ?? r.title;
   const soon = r.state === "approved" || r.state === "setup";
   return {
-    name: r.app?.name ?? r.id, label: title, product: "", use: "", group: "other", mark: logo(r.app?.name, title), own: false, request: r.id,
+    name: r.app?.name ?? r.id, label: title, product: "", use: "", group: "other", mark: logo(r.app?.name, r.catalog, r.product, title), own: false, request: r.id,
     state: soon ? "new" : "ask", note: soon ? w.app.new : r.state === "question" ? w.app.question : w.app.askOf(r.deciders ?? []),
   };
 }

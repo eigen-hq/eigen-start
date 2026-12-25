@@ -6,7 +6,8 @@
   import Mascot from "@cell/ui/Mascot.svelte";
   import { BRAND } from "./brand.ts";
   import { finishSignIn, LoginError, signIn, type Change } from "./lib/api/auth.ts";
-  import { fault, type Fault } from "./lib/fault.ts";
+  import { onOver } from "./lib/api/client.ts";
+  import { fault, over, type Fault } from "./lib/fault.ts";
   import { look } from "./lib/look.svelte.ts";
   import { w } from "./lib/words/index.ts";
   import Start from "./start/Start.svelte";
@@ -28,6 +29,11 @@
     }
   }
   void begin();
+  // Their account was closed while the page is open: the laptop closes too, and says so.
+  onOver((e) => {
+    world.stop();
+    failed = { ...over(e, { company: world.ready ? world.company : "", invitedBy: world.who?.outside?.invitedBy }), login: true };
+  });
   $effect(() => () => world.stop());
   // What answers again by itself is tried again by itself.
   $effect(() => {
@@ -40,7 +46,7 @@
   });
 </script>
 
-{#if world.ready}<Start {world} />
+{#if world.ready && !failed}<Start {world} />
 {:else}
   <div class="scr s-lap" data-tone={look.tone} data-k="off" data-view="home">
     <div class="room" aria-hidden="true"><i></i><i></i></div>

@@ -9,13 +9,14 @@ import { lang, w } from "../words/index.ts";
 
 type Login = components["schemas"]["Login"];
 type Tokens = { access: string; idToken: string; expires: number; obtained: number };
-type Pending = { verifier: string; state: string; back: string; change?: Change };
+type Pending = { verifier: string; state: string; back: string; change?: Change; unsent?: string };
 /** What people change about their own sign-in at the identity (E-933). */
 export type Change = "password" | "phone";
 const ACTION: Record<Change, string> = { password: "UPDATE_PASSWORD", phone: "CONFIGURE_TOTP" };
 
 const TOKENS = "start.tokens";
 const PENDING = "start.login";
+const AGAIN = "start.again";
 
 export class LoginError extends Error {}
 
@@ -76,6 +77,11 @@ export function called(): string {
   }
 }
 
+/** The last token, also one that ended: whose it was is all it still says. */
+export const last = (): string | undefined => load<Tokens>(TOKENS)?.access;
+/** The identity ended the session while the page was open: it may be that the account is closed. */
+export let refused = false;
+
 // What renews the token. Only in this page's memory, never in the storage: it
 // outlives the token, and a page loaded again gets its own with its next login.
 let renewal: string | undefined;
@@ -97,6 +103,7 @@ async function renew(mine: string): Promise<string | undefined> {
   if (renewal !== mine) return undefined; // signed out meanwhile
   if (res.status === 400 || res.status === 401) {
     renewal = undefined; // the session ended: the identity decides whether to ask
+    refused = true;
     return undefined;
   }
   if (!res.ok || !body.access_token) throw new LoginError(w.login.ended);
@@ -126,6 +133,19 @@ export function justSignedIn(): boolean {
   return !!t && Date.now() - t.obtained < 60_000;
 }
 
+let round: boolean | undefined;
+/** Whether a refused token led to the login within this minute already: once more would only go in circles. */
+export function circles(): boolean {
+  if (round === undefined) {
+    round = Date.now() - Number(sessionStorage.getItem(AGAIN)) < 60_000;
+    sessionStorage.setItem(AGAIN, String(Date.now()));
+  }
+  return round;
+}
+
+/** What the person typed and nobody read yet: the way through the login keeps it. */
+export const unsent = { now: () => "", before: "" };
+
 /**
  * Sends the browser to the identity's login; with change, to where the person
  * chooses a new password or connects a phone, and back to their own page.
@@ -133,7 +153,7 @@ export function justSignedIn(): boolean {
 export function signIn(change?: Change): Promise<never> {
   return depart(async () => {
     const l = await login();
-    const pending: Pending = { verifier: random(32), state: random(16), back: change ? "/me" : location.pathname + location.search, change };
+    const pending: Pending = { verifier: random(32), state: random(16), back: change ? "/me" : location.pathname + location.search, change, unsent: unsent.now() };
     const challenge = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pending.verifier))));
     const url = new URL(l.authorizationEndpoint);
     url.search = new URLSearchParams({
@@ -163,6 +183,7 @@ export async function finishSignIn(): Promise<void> {
   history.replaceState(null, "", pending?.back ?? "/");
   if (error) throw new LoginError(w.login.refused);
   if (!pending || params.get("state") !== pending.state) throw new LoginError(w.login.old);
+  unsent.before = pending.unsent ?? "";
   const l = await login();
   const res = await fetch(l.tokenEndpoint, {
     method: "POST",

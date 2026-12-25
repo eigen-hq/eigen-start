@@ -4,6 +4,7 @@
 // what it does.
 import { api, must, type Schemas } from "../lib/api/client.ts";
 import { called } from "../lib/api/auth.ts";
+import { fault, help } from "../lib/fault.ts";
 import { keep } from "../lib/keep.ts";
 import { follow } from "../lib/live.ts";
 import { coalesce } from "@cell/ui/newest";
@@ -12,12 +13,18 @@ import { onDay } from "../lib/dates.ts";
 import { fresh, kind, says, shown, title, type Device, type Kind } from "./computers.ts";
 import { shelf, type App, type Item, type Request } from "./shelf.ts";
 import { later, talks, theirs, type Promised, type Task } from "./talks.ts";
+import { refusal, tomorrow, waits, type Answer, type Inbox, type Wait } from "./waits.ts";
 
 type S = Schemas;
 /** key: what it is about, several with spaces between; once seen it stays away. */
-export type News = { key: string; text: string; go: { to: "talk" | "computer" | "app" | "apps" | "ask"; id?: string }; mood: "happy" | "ask" | "worry" | "hello" };
+export type News = { key: string; text: string; go: { to: "talk" | "computer" | "app" | "apps" | "ask" | "waits"; id?: string }; mood: "happy" | "ask" | "worry" | "hello" };
+
+/** What became of an answer given in the list: about to be sent, on its way, done, put off, not taken; gone once nothing of it shows any more. */
+export type Given = { st: "soon" | "going" | "done" | "later" | "failed" | "gone"; label: string; why?: string; answer?: Answer; row: Wait; at: number };
 
 const DAY = 86_400_000;
+/** How long an answer can be taken back before it is sent. */
+export const GRACE = 5000;
 const seen = keep<string[]>("seen", []);
 const since = keep<number>("since", 0);
 const opened = keep<Record<string, number>>("opened", {});
@@ -34,10 +41,14 @@ export class World {
   promises = $state.raw<Promised[]>([]);
   released = $state<string[]>([]);
   computers = $state.raw<S["Devices"] | null>(null);
+  inbox = $state.raw<Inbox | null>(null);
+  private given = $state.raw<Record<string, Given>>({});
   /** The first look at everything is through. */
   ready = $state(false);
   /** Nothing answers right now: what shows is what it was. */
   away = $state<unknown>(null);
+  /** Signed out everywhere, here too, after a computer was locked. */
+  out = $state(false);
 
   // What "Du" shows, read when it opens.
   prefs = $state.raw<S["MyPreferences"] | null>(null);
@@ -102,8 +113,11 @@ export class World {
     this.who = must(await api.GET("/v0/whoami"));
     // Their account may say another language than their browser: the page starts over in it.
     if (this.who.language) await speak(this.who.language);
+    help.who = this.who.outside?.invitedBy ?? "";
     await Promise.all([this.readApps(), ...(this.guest ? [] : [this.readPlace(), this.readRequests(), this.readTalks(), this.readComputers()])]);
     this.ready = true;
+    // Their apps are asked for it, and nobody waits for the slowest of them.
+    void this.readWaits().catch(() => undefined);
     this.keepCurrent();
   }
   stop() {
@@ -118,7 +132,10 @@ export class World {
     this.met = { ...this.met, ...Object.fromEntries(more.map((a) => [a.name, met.get() ? Date.now() : 0])) };
     met.set(this.met);
   };
-  readPlace = async () => void (this.place = must(await api.GET("/v0/me/workplace")));
+  readPlace = async () => {
+    this.place = must(await api.GET("/v0/me/workplace"));
+    help.who = this.place.admins[0] ?? "";
+  };
   readRequests = async () => {
     const all: Request[] = [];
     let after: string | undefined;
@@ -154,7 +171,7 @@ export class World {
    * what nobody told it.
    */
   private keepCurrent() {
-    const reads = { apps: this.readApps, requests: this.readRequests, computers: this.readComputers, talks: this.readTalks };
+    const reads = { apps: this.readApps, requests: this.readRequests, computers: this.readComputers, talks: this.readTalks, waits: this.readWaits };
     type What = keyof typeof reads;
     const due = new Set<What>();
     const some = coalesce(async () => {
@@ -179,7 +196,7 @@ export class World {
       at = Date.now() + ms;
       soon = setTimeout(() => ((soon = undefined), void some.run()), ms);
     };
-    const all: What[] = this.guest ? ["apps"] : ["apps", "requests", "computers"];
+    const all: What[] = this.guest ? ["apps", "waits"] : ["apps", "requests", "computers", "waits"];
 
     // A platform that never told this page anything may not know how to yet: then what is under way is looked at more often.
     let last = Date.now(), told = false;
@@ -192,13 +209,13 @@ export class World {
 
     // Many pages hear of the same app at the same moment: each asks a little earlier or later.
     const jitter = (ms: number) => Math.random() * ms;
-    let quit: (() => void) | undefined, rest: ReturnType<typeof setTimeout> | undefined;
+    let quit: (() => void) | undefined, rest: ReturnType<typeof setTimeout> | undefined, after: ReturnType<typeof setTimeout> | undefined;
     const listen = () =>
       (quit ??= follow(
         (signal) => api.GET("/v0/events", { parseAs: "stream", signal }),
         (e) => {
-          if (e.kind === "Task") return this.onTask(e.name), moved(350, "talks");
-          if (e.kind === "Workplace") (told = true), moved(300 + jitter(900), e.name === "requests" ? "requests" : "apps");
+          if (e.kind === "Task") return this.onTask(e.name), moved(350, "talks", "waits");
+          if (e.kind === "Workplace") (told = true), moved(300 + jitter(900), ...(e.name === "requests" ? (["requests", "waits"] as const) : (["apps"] as const)));
         },
         () => (this.onTask(""), moved(350 + jitter(1500), "talks", ...all)),
       ));
@@ -206,20 +223,99 @@ export class World {
     const turned = () => {
       clearTimeout(rest);
       if (!looking()) {
+        this.sendNow();
         clearTimeout(soon);
         soon = undefined;
         // A look at another tab is short; for who stays away no line is kept open.
         return void (rest = setTimeout(() => (quit?.(), (quit = undefined)), 60_000));
       }
       moved(0, ...all);
+      // What they just did in an app, that app says a moment later: its last word counts for twenty seconds.
+      clearTimeout(after);
+      after = setTimeout(() => moved(0, "waits"), 21_000);
       if (this.guest || quit) return;
       listen();
       moved(0, "talks");
       this.onTask("");
     };
     document.addEventListener("visibilitychange", turned);
-    this.ends.push(() => (clearInterval(round), clearTimeout(soon), clearTimeout(rest)), () => quit?.(), () => document.removeEventListener("visibilitychange", turned), some.stop);
+    this.ends.push(() => (clearInterval(round), clearTimeout(soon), clearTimeout(rest), clearTimeout(after)), () => quit?.(), () => document.removeEventListener("visibilitychange", turned), some.stop);
   }
+
+  /* ---- What waits for them ---- */
+
+  /** What waits, in every app and here; what was just answered stays where it stood until it said what came of it. */
+  waits: Wait[] = $derived.by(() => {
+    const l = waits(this.inbox?.items ?? [], this.talks, this.items, this.place.console).filter((x) => !this.given[x.id]);
+    for (const g of Object.values(this.given).filter((x) => x.st !== "gone").sort((a, b) => a.at - b.at)) l.splice(g.at, 0, g.row);
+    return l;
+  });
+  /** What they put off until later. */
+  putAway: Wait[] = $derived(waits(this.inbox?.later ?? [], [], this.items, this.place.console).filter((x) => !this.given[x.id]));
+  /** Those still without an answer. */
+  open = $derived(this.waits.filter((x) => !this.given[x.id] || this.given[x.id]!.st === "failed"));
+  /** Apps that did not say what waits in them. */
+  quiet = $derived((this.inbox?.unreached ?? []).map((a) => this.label(a.app) || a.title));
+  of = (id: string): Given | undefined => this.given[id];
+  waitsIn = (app: string) => this.open.filter((x) => x.app === app).length;
+
+  private tries = 0;
+  readWaits = async () => {
+    this.inbox = must(await api.GET("/v0/inbox"));
+    // An app that was slow has its answer a moment later.
+    this.tries = this.inbox.unreached.length ? this.tries + 1 : 0;
+    if (this.tries && this.tries < 3) setTimeout(() => document.visibilityState === "visible" && void this.readWaits().catch(() => undefined), 5000 * this.tries);
+  };
+  private timers = new Map<string, ReturnType<typeof setTimeout>>();
+  private mark(id: string, g: Given | undefined, then?: { ms: number; run: () => void }) {
+    clearTimeout(this.timers.get(id));
+    this.timers.delete(id);
+    const { [id]: _, ...rest } = this.given;
+    this.given = g ? { ...rest, [id]: g } : rest;
+    if (then) this.timers.set(id, setTimeout(then.run, then.ms));
+  }
+  /** Gives an answer. It is sent after a moment in which they can still take it back. */
+  give(x: Wait, answer: Answer) {
+    const at = this.waits.findIndex((o) => o.id === x.id);
+    this.mark(x.id, { st: "soon", label: answer.label, answer, row: x, at }, { ms: GRACE, run: () => void this.send(x.id) });
+  }
+  /** Not after all, or not yet: it waits as before. */
+  takeBack = (id: string) => this.mark(id, undefined);
+  /** The page goes out of sight: what was said goes out with it. */
+  private sendNow = () => Object.entries(this.given).forEach(([id, g]) => g.st === "soon" && void this.send(id));
+  private async send(id: string) {
+    const g = this.given[id];
+    if (!g?.answer) return;
+    this.mark(id, { ...g, st: "going" });
+    try {
+      const { params = {}, body } = g.answer;
+      const said = must(await api.POST("/v0/apps/{name}/tools/{tool}", { params: { path: { name: params.name!, tool: params.tool! } }, body: { arguments: (body?.arguments ?? {}) as Record<string, unknown> }, keepalive: true }));
+      const no = refusal(said);
+      if (no !== undefined) return this.mark(id, { ...g, st: "failed", why: no || w.wait.more(g.row.label) });
+      this.settle(id, { ...g, st: "done" });
+    } catch (e) {
+      this.mark(id, { ...g, st: "failed", why: fault(e).why });
+    }
+  }
+  /** Says what came of it, then lets go of it. */
+  private settle(id: string, g: Given) {
+    void this.readWaits().catch(() => undefined);
+    this.mark(id, g, {
+      ms: g.st === "later" ? 6000 : 2600,
+      // The app may say for a moment longer that it waits.
+      run: () => this.mark(id, { ...g, st: "gone" }, { ms: 22_000, run: () => void this.readWaits().catch(() => undefined).then(() => this.mark(id, undefined)) }),
+    });
+  }
+  /** Until tomorrow at eight; without a time it is back at once. */
+  putOff = async (x: Wait) => {
+    const at = this.waits.findIndex((o) => o.id === x.id);
+    this.inbox = must(await api.POST("/v0/inbox/snooze", { body: { item: x.id, until: tomorrow().toISOString() } }));
+    this.mark(x.id, { st: "later", label: "", row: x, at }, { ms: 6000, run: () => this.mark(x.id, undefined) });
+  };
+  bring = async (id: string) => {
+    this.inbox = must(await api.POST("/v0/inbox/snooze", { body: { item: id } }));
+    this.mark(id, undefined);
+  };
 
   /* ---- What is new ---- */
 
@@ -247,6 +343,9 @@ export class World {
       if (t.st === "wait") l.unshift({ key: `${t.id}:${t.at}`, text: w.news.wait, go: { to: "talk", id: t.id }, mood: "ask" });
       if (t.st === "done" && t.at > after) l.push({ key: `${t.id}:${t.at}`, text: w.news.done(t.title), go: { to: "talk", id: t.id }, mood: "happy" });
     }
+    // Once per matter, and only what cannot wait: the rest is counted below the greeting.
+    const urgent = this.open.find((x) => x.urgent && x.app && !this.seen.includes(`wait:${x.id}`));
+    if (urgent) l.unshift({ key: `wait:${urgent.id}`, text: w.news.urgent(urgent.title), go: { to: "waits" }, mood: "ask" });
     // An app they asked for has its own word above.
     const asked = new Set(this.requests.filter((r) => r.state === "ready" && is(r.changedAt)).map((r) => r.app?.name));
     const fresh = this.items.filter((i) => i.url && !i.state && !i.own && this.isNew(i.name) && !asked.has(i.name) && !this.seen.includes(`new:${i.name}`));
@@ -320,11 +419,11 @@ export class World {
   async join(): Promise<boolean> {
     const before = new Set((this.computers?.devices ?? []).map((d) => d.id));
     this.joining = 1;
-    const mine = (this.waits = {});
+    const mine = (this.watch = {});
     const end = Date.now() + DAY / 24;
-    const step = setTimeout(() => this.waits === mine && this.joining === 1 && (this.joining = 2), 2600);
+    const step = setTimeout(() => this.watch === mine && this.joining === 1 && (this.joining = 2), 2600);
     try {
-      while (this.waits === mine && Date.now() < end) {
+      while (this.watch === mine && Date.now() < end) {
         await new Promise((r) => setTimeout(r, 4000));
         if (document.visibilityState !== "visible") continue;
         const now = must(await api.GET("/v0/me/devices")), one = now.devices.find((d) => !before.has(d.id) && shown(d));
@@ -341,12 +440,12 @@ export class World {
       return false;
     } finally {
       clearTimeout(step);
-      if (this.waits === mine) (this.joining = 0), (this.waits = null);
+      if (this.watch === mine) (this.joining = 0), (this.watch = null);
     }
   }
-  private waits: object | null = null;
+  private watch: object | null = null;
   stopJoin() {
-    this.waits = null;
+    this.watch = null;
     this.joining = 0;
   }
   private putDevice = (d: Device) => this.computers && (this.computers = { ...this.computers, devices: this.computers.devices.map((x) => (x.id === d.id ? d : x)) });

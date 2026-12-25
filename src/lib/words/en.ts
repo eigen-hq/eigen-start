@@ -3,13 +3,15 @@
 // technology; every failure says what is, why, and what helps.
 import type { Words } from "./index.ts";
 
-const or = (l: string[]) => (l.length > 3 ? `${l[0]} or somebody else in your IT` : l.length < 2 ? (l[0] ?? "") : `${l.slice(0, -1).join(", ")} or ${l.at(-1)}`);
+const or = (l: string[]) => (l.length > 3 ? `${l[0]} or somebody else with admin rights` : l.length < 2 ? (l[0] ?? "") : `${l.slice(0, -1).join(", ")} or ${l.at(-1)}`);
+
+const cares = "whoever looks after your IT";
 
 export const en: Words = {
   hello: (h, name) => `${h < 5 || h > 17 ? "Good evening" : h < 12 ? "Good morning" : "Hello"}, ${name}.`,
   company: (name) => name || "your company",
-  admin: "Your IT",
-  someone: "your IT",
+  firm: "Your company",
+  someone: "someone with admin rights",
   back: "Back",
   close: "Close",
   open: "Open",
@@ -42,6 +44,7 @@ export const en: Words = {
     noneQuiet: "No app is open to you yet. As soon as there is one, you find it here.",
     lost: "Your computer is locked.",
     lostWhy: "Your apps simply go on here.",
+    lostOut: "Sign in again here and your apps go on.",
     joining: "It is yours in a moment.",
     joined: "There it is.",
     joinedWhy: "Your computer is one of us now.",
@@ -211,7 +214,7 @@ export const en: Words = {
   request: {
     sent: "It is asked for.",
     looking: "Your request is being looked at.",
-    decides: (names) => (names.length ? `${or(names)} decides about it.` : "Your IT decides about it."),
+    decides: (names) => (names.length ? `${or(names)} decides about it.` : `W${cares.slice(1)} decides about it.`),
     then: {
       app: "With a yes I set up the app. You find it among your apps then, and I let you know.",
       access: "With a yes the app is among your apps right away, and I let you know.",
@@ -233,12 +236,40 @@ export const en: Words = {
     back: "Take the request back",
   },
 
+  wait: {
+    title: "What waits for you",
+    sub: (n) => (n > 1 ? `${n} things. What is urgent comes first.` : n ? "After that everything is done." : "That was all."),
+    count: (n) => (n === 1 ? "One thing waits for you" : `${n} things wait for you`),
+    urgent: "Urgent",
+    due: { late: (n) => (n === 1 ? "Overdue since yesterday" : `Overdue for ${n} days`), today: "Due today", tomorrow: "Due tomorrow", on: (d) => `By ${d}` },
+    answer: "I need a short answer from you.",
+    look: "Look at it",
+    lookIn: (app) => `Look at it in ${app}`,
+    ask: "Ask me about it",
+    about: (title, app) => `About “${title}”${app ? ` in ${app}` : ""}: `,
+    later: "Show it again tomorrow",
+    back: "It is back tomorrow at 8 AM.",
+    soon: (label) => `Will do: ${label}`,
+    going: "One moment",
+    done: "Done",
+    failed: "That did not work.",
+    more: (app) => `Something is still missing for that. ${app || "The app"} shows you what.`,
+    quiet: (apps) => `${apps.length > 1 ? `${apps.slice(0, -1).join(", ")} and ${apps.at(-1)} do` : `${apps[0]} does`} not answer right now. What waits for you there is missing here.`,
+    put: "Put off",
+    now: "Show it now",
+    none: "All done.",
+    noneWhy: "Nothing waits for you right now. When something new comes, you see it on the first page.",
+    apps: "To your apps",
+    looking: "I am looking into your apps.",
+  },
+
   news: {
     hello: (name) => `Hello ${name}! Ask me anything.`,
     wait: "I have a question for you.",
     done: (t) => `Done: ${t}`,
     ready: (app) => `${app} is there.`,
     question: (app) => `A question about ${app}.`,
+    urgent: (what) => `This is urgent: ${what}`,
     answer: (app) => `There is an answer about ${app}.`,
     fresh: (apps) => (apps.length > 2 ? `New for you: ${apps.length} apps.` : `New for you: ${apps.join(" and ")}.`),
     device: (name) => `${name} needs you for a moment.`,
@@ -296,7 +327,7 @@ export const en: Words = {
       ["Signed out everywhere", "On your other devices you sign in once more."],
       ["It locks itself", "As soon as it is on and online. Then nobody gets in."],
       ["It is locked", "It heard of it and is closed."],
-      ["Your IT sees it too", "If it does not turn up again, they can erase it."],
+      ["Your company knows", "If it does not turn up again, it can be erased from afar."],
     ],
     quiet: ["Nothing heard for long", "It has not been on for over two weeks. Do you still use it?"],
     waiting: ["I know more in a moment", "It reports for the first time in the next minutes."],
@@ -446,9 +477,23 @@ export const en: Words = {
     ended: "You were away for a while. Please sign in again.",
     old: "This sign-in is too old, perhaps from another window. Please sign in again.",
     refused: "The sign-in did not work. Please try again.",
-    unknown: "Your account is not known here yet. Tell your IT and they will let you in.",
+    unknown: "You are signed in, but this page does not let you in yet. Try again in a minute. If it still does not work, tell the person who invited you.",
     title: "I cannot get any further here right now.",
     again: "Sign in again",
+  },
+  over: {
+    "account-closed": {
+      title: "Your account here is closed.",
+      why: (company, who) => `The apps of ${company} no longer open for you. Is that a mistake? ${who.length ? or(who) : `W${cares.slice(1)}`} can open your account again.`,
+    },
+    "account-locked": {
+      title: "Your account is locked for now.",
+      why: (_, who) => `Nothing opens here until it is unlocked. Nothing is deleted. ${who.length ? or(who) : `W${cares.slice(1)}`} can unlock it.`,
+    },
+    "guest-closed": {
+      title: "Your time as a guest is over.",
+      why: (company, who, host) => `The apps of ${company} no longer open for you. Do you still need them? ${host ? `${who[0]} invited you and` : who.length ? or(who.slice(0, 3)) : "Whoever invited you"} can let you in again.`,
+    },
   },
   fail: {
     title: "That did not work.",
@@ -466,7 +511,7 @@ export const en: Words = {
       "address-in-use": "Somebody here uses this address already.",
       "shared-address": "Several people share this address. Take one only you read.",
     },
-    other: "Try again in a minute. If it still does not work, tell your IT.",
-    details: "For your IT",
+    other: (who) => `Try again in a minute. If it still does not work, tell ${who || cares}.`,
+    details: "More about it",
   },
 };

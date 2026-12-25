@@ -4,7 +4,7 @@
 import { tick } from "svelte";
 import type { Schemas } from "../lib/api/client.ts";
 import { held, must, api } from "../lib/api/client.ts";
-import { forget } from "../lib/api/auth.ts";
+import { forget, unsent } from "../lib/api/auth.ts";
 import { fault } from "../lib/fault.ts";
 import { newest, STALE } from "@cell/ui/newest";
 import { lang, w } from "../lib/words/index.ts";
@@ -13,10 +13,11 @@ import type { Mood } from "@cell/ui/mascot";
 import { begin, Conversation } from "./conversation.svelte.ts";
 import { find, fold, item, type Item } from "./shelf.ts";
 import { title } from "./computers.ts";
+import type { Wait } from "./waits.ts";
 import type { World, News } from "./world.svelte.ts";
 
 type Entry = Schemas["ContextEntry"];
-export type View = "home" | "work" | "all" | "me" | "back" | "mob";
+export type View = "home" | "work" | "all" | "inbox" | "me" | "back" | "mob";
 export type Mode = "start" | "hits" | "talk" | "read";
 export type Hit =
   | { kind: "app"; key: string; app: Item }
@@ -36,7 +37,7 @@ export const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /** Found by its meaning, not by the words: it may be about something else. */
 const vague = (h: Hit) => h.kind === "doc" && !!h.doc.similar;
 
-const PATH: Record<View, string> = { home: "/", all: "/apps", work: "/ask", me: "/me", back: "/computer", mob: "/phone" };
+const PATH: Record<View, string> = { home: "/", all: "/apps", inbox: "/waiting", work: "/ask", me: "/me", back: "/computer", mob: "/phone" };
 
 export class Ui {
   view = $state<View>("home");
@@ -76,7 +77,10 @@ export class Ui {
   readonly w: World;
   constructor(world: World) {
     this.w = world;
+    unsent.now = () => this.q.trim() || this.sending;
   }
+  /** On its way to the platform right now. */
+  private sending = "";
 
   /** What the conversation or request that shows is about. */
   about = $derived.by(() => this.w.talks.find((t) => t.id === this.talk)?.title ?? this.conversation?.first ?? this.pending?.text ?? "");
@@ -90,10 +94,10 @@ export class Ui {
   /** Goes where the address says; the way in, and the browser's back button. */
   arrive = (path = location.pathname) => {
     const [, a = "", b = ""] = path.split("/").map(decodeURIComponent);
-    if (this.w.guest && !["", "me"].includes(a)) return this.set("home");
+    if (this.w.guest && !["", "waiting", "me"].includes(a)) return this.set("home");
     if (a === "ask") return b ? this.open(b, false) : this.set("work", "start");
     if (a === "computer" && (this.w.mine || this.w.kind === "none")) return (this.dev = b || (this.w.mine?.id ?? "new")), this.set("back");
-    this.set(a === "apps" ? "all" : a === "me" ? "me" : a === "phone" && !this.phone ? "mob" : "home");
+    this.set(a === "apps" ? "all" : a === "waiting" ? "inbox" : a === "me" ? "me" : a === "phone" && !this.phone ? "mob" : "home");
   };
 
   private set(v: View, mode: Mode = "start") {
@@ -242,6 +246,14 @@ export class Ui {
     if (h.kind === "new") return void this.need(h.text);
     void this.ask(h.text);
   };
+  /** What they had typed when they had to sign in stands in the line again. */
+  goOn = () => {
+    const text = unsent.before;
+    unsent.before = "";
+    if (!text || this.w.guest) return;
+    if (this.view === "work" && this.mode === "talk") this.q = text;
+    else void this.fill(text);
+  };
   /** Starts the line with words to finish. */
   fill = async (text: string) => {
     await this.go("work", "start");
@@ -276,6 +288,7 @@ export class Ui {
     this.leaveTalk();
     this.w.see("hello");
     this.pending = { text };
+    this.sending = text;
     try {
       const name = await begin(text);
       // They went on to something else meanwhile: it is in the list.
@@ -286,6 +299,8 @@ export class Ui {
       void this.w.readTalks();
     } catch (error) {
       if (this.pending?.text === text) this.pending = { text, error };
+    } finally {
+      this.sending = "";
     }
   };
   private async show(name: string) {
@@ -325,6 +340,7 @@ export class Ui {
   fresh = () => (void this.go("work", "start"), this.focus());
   say = async (text: string) => {
     const r = this.w.requests.find((x) => x.id === this.talk);
+    this.sending = text;
     try {
       if (r) await this.w.answer(r.id, text);
       else if (this.conversation && !this.conversation.closed) await this.conversation.reply(text);
@@ -332,6 +348,8 @@ export class Ui {
     } catch (e) {
       this.q ||= text;
       this.oops(e);
+    } finally {
+      this.sending = "";
     }
   };
 
@@ -380,6 +398,22 @@ export class Ui {
     return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height };
   }
 
+  /* ---- What waits for them ---- */
+
+  /** Where it is settled, or shown whole: the app's own page, the conversation, the console. */
+  look = (x: Wait, e?: MouseEvent) => {
+    if (!x.way || (e && x.way.to !== "talk" && (e.metaKey || e.ctrlKey || e.shiftKey || e.button))) return; // a new tab, as they asked their browser for
+    e?.preventDefault();
+    if (x.way.to === "talk") return this.open(x.way.id);
+    if (x.way.to === "console") return void location.assign(x.way.url);
+    const app = this.w.item(x.app), el = (e?.currentTarget as Element | undefined)?.closest(".wt");
+    this.enter({ name: x.app, label: x.title, product: "", mark: app?.mark, url: x.way.url }, el?.querySelector(".tile"), x.label);
+  };
+  /** Starts a question about it, for them to finish. */
+  askAbout = (x: Wait) => this.fill(w.wait.about(x.title, x.label));
+  putOff = (x: Wait) => this.w.putOff(x).catch(this.oops);
+  bring = (id: string) => this.w.bring(id).catch(this.oops);
+
   /* ---- The computer ---- */
 
   flip = () => {
@@ -410,7 +444,7 @@ export class Ui {
       await this.w.lose(id);
       // Signed out everywhere, here too: nothing asks for the sign-in until they do. The token goes
       // now, as the API may take it for another minute and a page loaded again would go on with it.
-      held.on = true;
+      this.w.out = held.on = true;
       forget();
       if (id === this.w.mine?.id) await this.shutLid();
       this.say_(w.news.locked, "neutral");
@@ -475,6 +509,7 @@ export class Ui {
       const a = this.w.item(n.go.id!);
       if (a) this.enter(a);
     } else if (n.go.to === "apps") void this.go("all");
+    else if (n.go.to === "waits") void this.go("inbox");
     else void this.fresh();
   };
   mood: Mood = $derived.by(() => {

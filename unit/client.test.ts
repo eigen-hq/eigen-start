@@ -1,0 +1,45 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+test("a sign-in that ended leads to the login and back with what was typed; one the platform never took says so", async () => {
+  const store = new Map<string, string>(), gone: string[] = [], json = { "Content-Type": "application/json" };
+  let takes = true; // the platform takes the token
+  Object.assign(globalThis, {
+    sessionStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) },
+    location: { origin: "https://start.example", pathname: "/ask", search: "", assign: (to: URL) => void gone.push(to.href) },
+    history: { replaceState: () => {} },
+    document: { querySelector: () => null },
+    fetch: async (call: Request | string) => {
+      const url = typeof call === "string" ? call : call.url;
+      if (url.endsWith("/v0/login")) return Response.json({ authorizationEndpoint: "https://id.example/auth", tokenEndpoint: "https://id.example/token", clientId: "start", redirectUri: "https://start.example/", scope: "openid" });
+      if (url === "https://id.example/token") return Response.json({ access_token: "a", expires_in: 300 });
+      return takes ? Response.json({ username: "lena" }) : new Response(JSON.stringify({ error: "Your sign-in ran out", code: "signed-out" }), { status: 401, headers: json });
+    },
+  });
+  store.set("start.tokens", JSON.stringify({ access: "a", idToken: "", expires: Date.now() + 300_000, obtained: Date.now() }));
+  const auth = await import("../src/lib/api/auth.ts"), { api } = await import("../src/lib/api/client.ts");
+
+  // Never taken: another login would only bring the same answer.
+  takes = false;
+  await assert.rejects(api.GET("/v0/whoami"), auth.LoginError);
+  assert.equal(gone.length, 0);
+
+  // Taken until now: it ended, however new it is, and what was typed comes along.
+  takes = true;
+  await api.GET("/v0/whoami");
+  takes = false;
+  auth.unsent.now = () => "Wie viele Torten?";
+  void api.GET("/v0/whoami");
+  void api.GET("/v0/whoami");
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(gone.length, 1);
+  assert.match(gone[0]!, /^https:\/\/id\.example\/auth\?/);
+  const trip = JSON.parse(store.get("start.login")!) as { state: string; back: string };
+  Object.assign(location, { search: `?code=c&state=${trip.state}` });
+  await auth.finishSignIn();
+  assert.equal(trip.back, "/ask");
+  assert.equal(auth.unsent.before, "Wie viele Torten?");
+  // The page that opens then does not go in circles.
+  const next = (await import(`../src/lib/api/auth.ts${"?next"}`)) as typeof auth;
+  assert.equal(next.circles(), true);
+});

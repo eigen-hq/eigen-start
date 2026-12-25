@@ -21,8 +21,10 @@
   import Plate from "./Plate.svelte";
   import Say from "./Say.svelte";
   import Table from "./Table.svelte";
+  import { short } from "./talks.ts";
   import { still, type Toast, Ui, wait, type View } from "./ui.svelte.ts";
   import Work from "./Work.svelte";
+  import Waits from "./Waits.svelte";
   import type { World } from "./world.svelte.ts";
   let { world }: { world: World } = $props();
   // svelte-ignore state_referenced_locally
@@ -30,7 +32,7 @@
 
   const narrow = matchMedia("(max-width: 47.5em), (max-height: 30em) and (max-width: 60em)");
   ui.phone = narrow.matches;
-  const near = $derived(ui.view === "work" || ui.view === "all" || ui.view === "me");
+  const near = $derived(ui.view === "work" || ui.view === "all" || ui.view === "inbox" || ui.view === "me");
   // The edge stays as it was until the lid is down.
   // svelte-ignore state_referenced_locally
   let k = $state(world.kind);
@@ -46,7 +48,7 @@
   let news = $state(false); // not before the lid is open
   const told = $derived(news && ui.view === "home" && !!ui.news);
   // The agent looks over the lid only where there is room for it.
-  const peeps = $derived(ui.view === "home" || (!ui.phone && (ui.view === "all" || ui.view === "me") && k !== "none" && k !== "join"));
+  const peeps = $derived(ui.view === "home" || (!ui.phone && (ui.view === "all" || ui.view === "inbox" || ui.view === "me") && k !== "none" && k !== "join"));
   $effect(() => {
     if (told) say(ui.news!.text);
   });
@@ -65,6 +67,7 @@
     addEventListener("pageshow", shown);
     addEventListener("popstate", back);
     ui.arrive();
+    ui.goOn();
     const c = justChanged();
     if (c) ui.tell(c === "password" ? w.me.changedPassword : w.me.changedPhone);
     void open();
@@ -97,10 +100,12 @@
   });
   // The browser's tab says where one is, and so does a screen reader when the page turned.
   const place = $derived(
-    ui.view === "home" ? "" : ui.view === "all" ? w.all.title : ui.view === "me" ? s.full || s.name : ui.view === "mob" ? w.phone.h
+    ui.view === "home" ? "" : ui.view === "all" ? w.all.title : ui.view === "inbox" ? w.wait.title : ui.view === "me" ? s.full || s.name : ui.view === "mob" ? w.phone.h
     : ui.view === "back" ? (s.devices.some((x) => x.id === ui.dev) ? title(s.devices.find((x) => x.id === ui.dev)!) : w.computer.connect)
     : ui.mode === "read" ? (ui.entry?.title ?? "") : ui.mode === "talk" ? ui.about : ui.mode === "hits" ? w.hits.list : s.ai ? w.start.title : w.start.quiet,
   );
+  // Where the page is installed, its icon counts too.
+  $effect(() => void navigator.setAppBadge?.(s.open.length).catch(() => undefined));
   let before = "";
   $effect(() => {
     const now = `${ui.view} ${ui.view === "back" ? ui.dev : ""} ${ui.mode === "read" ? ui.entry?.id : ""}`;
@@ -156,14 +161,14 @@
   });
 </script>
 
-<svelte:head><title>{[place, BRAND.page, !place && s.company].filter(Boolean).join(" | ")}</title></svelte:head>
+<svelte:head><title>{s.open.length ? `(${s.open.length}) ` : ""}{[place, BRAND.page, !place && s.company].filter(Boolean).join(" | ")}</title></svelte:head>
 <svelte:window onkeydown={keys} />
 
 {#snippet panes()}
-  {#each ["home", "work", "all", "me", ...(ui.phone ? ["back"] : [])] as View[] as v (v)}
+  {#each ["home", "work", "all", "inbox", "me", ...(ui.phone ? ["back"] : [])] as View[] as v (v)}
     <section class="pn {v}" class:on={ui.view === v} inert={ui.view !== v}>
       {#if drawn.includes(v)}
-        {#if v === "home"}<Home {ui} />{:else if v === "work"}<Work {ui} />{:else if v === "all"}<All {ui} />{:else if v === "me"}<Me {ui} />
+        {#if v === "home"}<Home {ui} />{:else if v === "work"}<Work {ui} />{:else if v === "all"}<All {ui} />{:else if v === "inbox"}<Waits {ui} />{:else if v === "me"}<Me {ui} />
         {:else}
           <div class="scroll">
             {#if s.devices.length}<div class="devs">{#each s.devices as d (d.id)}<button class="b" aria-pressed={d.id === ui.dev} onclick={() => ui.device(d.id)}>{title(d)}</button>{/each}<button class="b" aria-pressed={ui.dev === "new"} onclick={() => ui.device("new")}><Icon name="plus" size={14} />{w.computer.more}</button></div>{/if}
@@ -194,7 +199,7 @@
       <button class="peep" aria-label={s.ai ? w.head.ask : w.head.find} inert={!peeps} onclick={ui.fresh}><Mascot mood={face} hover={s.ai ? "happy" : undefined} size={ui.phone ? 64 : 124} look={s.ai} /></button>
     {/if}
     <div class="news" class:on={told} inert={!told}>
-      {#if ui.news}{@const n = ui.news}<button class="nw" onclick={() => ui.follow(n)}>{n.text}</button><button class="nx" aria-label={w.head.hush} onclick={ui.hush}><Icon name="x" size={12} /></button>{/if}
+      {#if ui.news}{@const n = ui.news}<button class="nw" onclick={() => ui.follow(n)}><!-- On a phone more than two lines would cover the greeting; where it leads has all of it. -->{ui.phone ? short(n.text, 46) : n.text}</button><button class="nx" aria-label={w.head.hush} onclick={ui.hush}><Icon name="x" size={12} /></button>{/if}
     </div>
     <div class="glow" aria-hidden="true"></div>
     <div class="turn" bind:this={ui.turn}>

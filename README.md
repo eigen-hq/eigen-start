@@ -12,6 +12,8 @@ The name is a working title. It stands in one place, `src/brand.ts`.
 - **Apps.** Every app the person may open, by what it is for. One they asked for shows how far it is
   and who decides; one that is new to them arrives on the open page by itself.
 - **One line.** Opens an app, finds what is written in the apps, answers questions, takes on a task.
+- **What waits for them.** One list out of every app and the platform itself, most urgent first, answered
+  right there. The number stands on the first page, on the app's tile and in the tab.
 - **Their computer.** How it is, what to do about it, and locking it when it is gone.
 - **Themselves.** Sign-in, where and how the agent writes them, what it remembers, their own AI.
 
@@ -31,8 +33,9 @@ npm run build
 
 `npm run dev` answers from a made-up bakery (`mock/`). `?scene=` shows another day there: `normal`,
 `first`, `many`, `two`, `broken`, `update`, `empty`, `nodev`, `noai`, `guest`. Opening `/mock-open` in a second tab
-gives Lena the cash book, as an admin would, to see how it arrives. A question with "Urlaub" waits for
-money for AI, one with "Hefe" for the AI itself, until `/mock-on` is opened.
+gives Lena the cash book, as an admin would, to see how it arrives; `/mock-close` closes her account, or
+locks it with `?as=locked`. A question with "Urlaub" waits for money for AI, one with "Hefe" for the AI
+itself, until `/mock-on` is opened.
 
 When the platform's API changes: `npm run api -- ../eigen-platform` takes over the calls listed in
 `api/operations.txt`; the type check says what no longer fits.
