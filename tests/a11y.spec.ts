@@ -25,6 +25,7 @@ const stops: Stop[] = [
   { scene: "many", path: "/me" },
   { scene: "two", path: "/computer" },
   { scene: "broken", path: "/" },
+  { scene: "update", path: "/" },
   { scene: "empty", path: "/" },
   { scene: "noai", path: "/ask" },
   { scene: "guest", path: "/" },

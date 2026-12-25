@@ -24,18 +24,18 @@ html, body { height: 100%; background: var(--bg-page); }
 .dot.none::after { display: none; }
 .av { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--ink); color: var(--bg-page); font-size: var(--t-sm); font-weight: 600; flex: none; }
 
-/* An app's tile (AppIcon of @cell/ui) as this page shows it: on a dark screen a light rim, and a veil while it waits (ask) or is set up (new). */
+/* An app's tile (AppIcon of @cell/ui) as this page shows it: on a dark screen a light rim, and a veil while it waits (ask), is set up (new), is back in a while (busy) or is switched off (paused). */
 .scr[data-tone="dark"] .tile { box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 0 0 0.5px rgb(255 255 255 / 0.16), 0 12px 18px -12px color-mix(in oklch, var(--c, var(--app-mono)) var(--icw), transparent); }
 .scr[data-tone="dark"] .tile.own { --c: #29292c !important; }
 .tile img { pointer-events: none; }
 /* The two tiles that are no app: more apps, and the folder. */
 .tile { position: relative; display: grid; place-items: center; flex: none; width: var(--ts); height: var(--ts); border-radius: calc(var(--ts) * 0.225); transition: transform var(--d3) var(--ease), box-shadow var(--d3) var(--ease); }
-.tile.new::before {
+.tile:is(.new, .busy, .paused)::before {
   content: ""; position: absolute; z-index: 1; inset: -0.5px; border-radius: inherit; background: color-mix(in oklch, var(--veil, var(--bg-page)) 58%, transparent);
   -webkit-mask: linear-gradient(115deg, #000 34%, rgb(0 0 0 / 0.25) 50%, #000 66%) 100% 0 / 300% 100%; mask: linear-gradient(115deg, #000 34%, rgb(0 0 0 / 0.25) 50%, #000 66%) 100% 0 / 300% 100%; animation: veil 2.6s ease-in-out infinite;
 }
-.scr[data-tone="dark"] .tile.new::before { --veil: #1d1e22; background: color-mix(in oklch, var(--veil) 72%, transparent); }
-.tile.ask::before { animation: none; background: color-mix(in oklch, var(--veil, var(--bg-page)) 72%, transparent); -webkit-mask: none; mask: none; }
+.scr[data-tone="dark"] .tile:is(.new, .busy, .paused)::before { --veil: #1d1e22; background: color-mix(in oklch, var(--veil) 72%, transparent); }
+.tile:is(.ask, .paused)::before { animation: none; background: color-mix(in oklch, var(--veil, var(--bg-page)) 72%, transparent); -webkit-mask: none; mask: none; }
 
 /* A computer as people know it: its light says how it is. */
 .lap { --w: 9.25rem; display: grid; justify-items: center; width: var(--w); flex: none; }

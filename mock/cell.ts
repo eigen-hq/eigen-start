@@ -6,7 +6,7 @@ import type { components } from "../src/lib/api/schema";
 export type S = components["schemas"];
 type Cap = S["AppJob"]["capability"];
 
-export const scenes = ["normal", "first", "many", "two", "broken", "empty", "nodev", "noai", "guest"] as const;
+export const scenes = ["normal", "first", "many", "two", "broken", "update", "empty", "nodev", "noai", "guest"] as const;
 export type Scene = (typeof scenes)[number];
 
 export const ME = "lena.kraemer";
@@ -131,7 +131,7 @@ export { request as newRequest };
 
 export function cell(scene: Scene, now: number, host: string): Cell {
   const a = apps(host), guest = scene === "guest", first = scene === "first", ai = scene !== "noai" && !guest;
-  const day = scene === "normal" || scene === "two" || scene === "broken" || scene === "nodev" || scene === "many";
+  const day = scene === "normal" || scene === "two" || scene === "broken" || scene === "update" || scene === "nodev" || scene === "many";
   const shelf = guest ? [a.first[1]!, a.more[0]!] : first ? a.first : scene === "empty" ? [] : [...a.first, ...a.more, ...(scene === "many" ? a.many : [])];
   const c: Cell = {
     scene,
@@ -174,7 +174,8 @@ export function cell(scene: Scene, now: number, host: string): Cell {
       device(now, "d2", "Kassenrechner", { vendor: "Dell", model: "OptiPlex", encrypted: undefined }),
     ];
   }
-  if (scene === "broken") c.apps = c.apps.map((x) => (x.name === "nextcloud" ? { ...x, down: true } : x));
+  if (scene === "broken") c.apps = c.apps.map((x) => (x.name === "nextcloud" ? { ...x, down: true, state: "down" as const } : x));
+  if (scene === "update") c.apps = c.apps.map((x) => (x.name === "vaultwarden" ? { ...x, state: "updating" as const } : x));
   if (scene === "nodev") c.devices = { ...c.devices, enabled: false };
   if (scene === "many") {
     c.place.console = `${host}/mock-app/console`;
