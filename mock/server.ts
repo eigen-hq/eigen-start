@@ -6,7 +6,7 @@
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Plugin } from "vite";
-import { run } from "./agent.ts";
+import { goOn, run } from "./agent.ts";
 import { blank, cell, GERMAN, joined, ME, newRequest, scenes, type Cell, type S, type Scene, type Talk } from "./cell.ts";
 
 const day = new Map<string, Cell>();
@@ -205,6 +205,11 @@ export function mock(): Plugin {
           c.over = url.searchParams.get("as") === "locked" ? "account-locked" : c.scene === "guest" ? "guest-closed" : "account-closed";
           tell("apps");
           return void res.end("Closed.");
+        }
+        // Anna raises the budget for AI, and the AI answers again.
+        if (p === "/mock-on") {
+          goOn(c);
+          return void res.end("On.");
         }
         if (p.startsWith("/mock-file/")) {
           c.joins = 1;

@@ -99,7 +99,7 @@ test("what waits in every app is answered in one list, and can be taken back", a
   await expect(page).toHaveURL("/waiting");
   // An answer goes out after a moment. Until then it can be taken back, and the keyboard is where it was.
   await cakes.getByRole("button", { name: /^Zusagen/ }).press("Enter");
-  await expect(cakes).toContainText("Mach ich: Zusagen");
+  await expect(cakes.getByRole("group", { name: "Mach ich: Zusagen" })).toBeFocused();
   await cakes.getByRole("button", { name: /^Doch nicht/ }).press("Enter");
   await expect(cakes.getByRole("button", { name: /^Zusagen/ })).toBeFocused();
   // It goes out at once when the page is left. What the app refuses says why, and where it goes on.
@@ -115,7 +115,9 @@ test("what waits in every app is answered in one list, and can be taken back", a
   await swap.getByRole("button", { name: /^Morgen wieder zeigen/ }).click();
   await expect(swap).toContainText("Kommt morgen um 8 Uhr wieder.");
   await expect(page).toHaveTitle(/^\(1\) /);
-  await swap.getByRole("button", { name: /^Jetzt zeigen/ }).click({ timeout: 10_000 });
+  const again = swap.getByRole("button", { name: /^Jetzt zeigen/ });
+  await expect(again).toBeVisible({ timeout: 10_000 });
+  await again.click();
   await expect(swap.getByRole("button", { name: /^Tauschen/ })).toBeVisible();
 });
 
@@ -159,6 +161,26 @@ test("asks, gets an answer, says yes to a proposal", async ({ page }) => {
   // A page loaded again is where it was.
   await page.reload();
   await expect(page.getByText("Erledigt. Die 14 alten Aufgaben sind weg").first()).toBeVisible();
+});
+
+test("says what an answer waits for, and goes on by itself", async ({ page }) => {
+  const ask = async (scene: string) => {
+    await page.goto(`/?scene=${scene}`);
+    await line(page).fill("Wie viele Urlaubstage habe ich noch?");
+    await line(page).press("Enter");
+  };
+  const main = page.getByRole("main");
+  await ask("normal");
+  await expect(main).toContainText("Das KI-Budget für diesen Monat ist aufgebraucht. Ich habe Anna Weber und Jonas Lindner Bescheid gesagt.", { timeout: 15_000 });
+  await expect(main.getByRole("button", { name: /^Wie viele Urlaubstage.* Geht am 1\. \S+ weiter$/ })).toBeVisible();
+  await expect(main.getByRole("img", { name: "Ich denke nach" })).toHaveCount(0);
+  await page.evaluate(() => fetch("/mock-on"));
+  await expect(main).toContainText("Du hast noch zwölf Tage.");
+  await expect(main).not.toContainText("aufgebraucht");
+  // Who looks after the IT gets the way to solve it, not word that somebody was told.
+  await ask("many");
+  await expect(main).toContainText("Sobald du es erhöhst, antworte ich dir", { timeout: 15_000 });
+  await expect(main.getByRole("link", { name: "In der Console ansehen" })).toHaveAttribute("href", /\/ai$/);
 });
 
 test("locks a lost computer with the keyboard, moments after the sign-in", async ({ page }) => {

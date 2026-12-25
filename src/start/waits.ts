@@ -47,6 +47,7 @@ function inConsole(i: Entry): string {
   if (i.kind === "request") return `changes/requests/${e(p.id ?? "")}`;
   if (i.kind === "alert") return `malware/${e(p.name ?? "")}`;
   if (i.kind === "hold" || i.kind === "pause") return "mail";
+  if (i.kind === "budget") return "ai";
   if (i.kind === "attack") return i.app ? `apps/${e(i.app)}` : "security";
   return p.name ? `agents/${e(p.name)}` : "";
 }

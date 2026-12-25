@@ -12,7 +12,7 @@
   import { newsOf, said } from "../lib/said.ts";
   import { w } from "../lib/words/index.ts";
   import Proposal from "./Proposal.svelte";
-  import { short } from "./talks.ts";
+  import { haltedBy, short } from "./talks.ts";
   import { still, type Ui } from "./ui.svelte.ts";
 
   let { ui }: { ui: Ui } = $props();
@@ -34,13 +34,21 @@
   });
   const scrolled = () => box && (low = box.scrollHeight - box.scrollTop - box.clientHeight < 80);
 
+  // What holds it up, and the way out for who can end that.
+  const own = $derived(ui.w.who.role === "admin" && ui.w.place.console);
+  const held = $derived(c?.halted ? haltedBy(c.halted, own ? "" : ui.w.helper) : "");
+  const solves = $derived(!!own && !!c?.halted && ["budget", "refused", "credit", "unknown"].includes(c.halted.reason) && new Date(c.halted.until).getTime() > Date.now());
+  $effect(() => {
+    if (held) say(held);
+  });
+
   // Said while one is here: that it thinks, and what came of it; for one that is opened, what it is about and where it stands.
   let was = { id: "", busy: false, words: "" };
   $effect(() => {
     const busy = (!!ui.pending && !ui.pending.error) || !!c?.busy, now = { id: ui.talk, busy, words: busy ? "" : (c?.words ?? "") };
-    if (busy && !was.busy) say(w.talk.thinking);
+    if (busy && !was.busy && !held) say(w.talk.thinking);
     else if (ui.pending?.error) say(fault(ui.pending.error).title);
-    else if (!busy && t && (was.busy ? !was.id || was.id === now.id : was.id !== now.id || (was.words && was.words !== now.words))) say([was.busy || was.id === now.id ? "" : `${ui.about}.`, t.stopped ? w.talk.stopped : t.phase === "Failed" ? w.talk.failed : short(plain(c!.words), 600), waits ? w.talk.propose : ""].filter(Boolean).join(" "));
+    else if (!busy && t && (was.busy ? !was.id || was.id === now.id : was.id !== now.id || (was.words && was.words !== now.words))) say([was.busy || was.id === now.id ? "" : /[.?!…]$/.test(ui.about) ? ui.about : `${ui.about}.`, t.stopped ? w.talk.stopped : t.phase === "Failed" ? w.talk.failed : short(plain(c!.words), 600), waits ? w.talk.propose : ""].filter(Boolean).join(" "));
     if (busy || t) was = now;
   });
 
@@ -98,7 +106,8 @@
         <div class="tk-a">
           {#if c.trail.done.length || c.trail.now}<ul class="now">{#each c.trail.done.slice(-4) as x, i (x.did)}{@render step(x, i)}{/each}{#if c.trail.now}{@render step(c.trail.now, 4, true)}{/if}</ul>{/if}
           {#if c.heard.text}<Prose text={c.heard.text} leads={ui.w.leads} />{/if}
-          <span class="wait">{@render dots()}{#if !c.closed}<button class="lk" onclick={() => doing(c.stop())}>{w.talk.stop}</button>{/if}</span>
+          {#if held}<p>{held}</p>{/if}
+          <span class="wait">{#if !held}{@render dots()}{:else if solves}<a class="b p" href={new URL("ai", own as string).href}>{w.talk.halted.look}</a>{/if}{#if !c.closed}<button class="lk" onclick={() => doing(c.stop())}>{w.talk.stop}</button>{/if}</span>
         </div>
       {:else}
         <div class="tk-a" class:came={!first}>

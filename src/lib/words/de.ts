@@ -190,7 +190,7 @@ export const de = {
     human: "Einen Menschen fragen",
     humanAsk: "Ich möchte mit einem Menschen darüber sprechen.",
   },
-  state: { run: "Ich bin dran", wait: "Ich brauche dich kurz", failed: "Hat nicht geklappt", stopped: "Angehalten", mine: "Gerade eben" },
+  state: { run: "Ich bin dran", later: (when: string) => `Geht ${when} weiter`, wait: "Ich brauche dich kurz", failed: "Hat nicht geklappt", stopped: "Angehalten", mine: "Gerade eben" },
   talk: {
     thinking: "Ich denke nach",
     you: "Du",
@@ -221,6 +221,16 @@ export const de = {
     done: "Ich habe es gemacht",
     declined: "Mache ich nicht",
     waitsAdmin: (who: string) => `Dafür braucht es ein Ja von ${who}. Ich habe schon gefragt.`,
+    // Etwas hält mich auf, das vorbeigeht. Ohne „who“ kann der Mensch, der liest, es selbst lösen.
+    halted: {
+      away: (when: string) => `Die KI antwortet gerade nicht. Ich versuche es ${when} noch einmal und mache da weiter, wo ich war. Du musst nichts tun.`,
+      platform: (when: string) => `Ein Teil der Plattform antwortet gerade nicht. Ich versuche es ${when} noch einmal und mache da weiter, wo ich war. Du musst nichts tun.`,
+      limit: (when: string) => `Die KI hat in dieser Stunde so viel gearbeitet, wie sie darf. Ich mache ${when} da weiter, wo ich war. Du musst nichts tun.`,
+      budget: (when: string, who: string) => (who ? `Das KI-Budget für diesen Monat ist aufgebraucht. Ich habe ${who} Bescheid gesagt. Wird es erhöht, antworte ich dir sofort, sonst ${when}.` : `Das KI-Budget für diesen Monat ist aufgebraucht. Sobald du es erhöhst, antworte ich dir, sonst ${when}.`),
+      broken: (who: string) => (who ? `Ich komme gerade nicht an die KI, und lösen kann ich das nicht selbst. Ich habe ${who} Bescheid gesagt. Danach mache ich da weiter, wo ich war.` : "Ich komme gerade nicht an die KI. In der Console steht, was hilft. Danach mache ich da weiter, wo ich war."),
+      over: "Gleich mache ich da weiter, wo ich war.",
+      look: "In der Console ansehen",
+    },
     recommended: "Mein Rat",
     more: "Frühere Nachrichten",
   },
@@ -479,7 +489,7 @@ export const de = {
     } as Record<string, [string, string]>,
   },
 
-  when: { now: "Gerade eben", today: (t: string) => `Heute, ${t}`, yesterday: "Gestern", tomorrow: (t: string) => `Morgen um ${t}`, laterToday: (t: string) => `Heute um ${t}`, at: (d: string, t: string) => `${d} um ${t}` },
+  when: { now: "Gerade eben", today: (t: string) => `Heute, ${t}`, yesterday: "Gestern", tomorrow: (t: string) => `Morgen um ${t}`, laterToday: (t: string) => `Heute um ${t}`, at: (d: string, t: string) => `${d} um ${t}`, soon: "gleich", clock: (t: string) => `um ${t}`, on: (d: string) => `am ${d}` },
 
   voice: {
     blocked: "Dein Browser gibt mir das Mikrofon nicht. Erlaube es in den Einstellungen für diese Seite, dann tipp noch einmal darauf.",

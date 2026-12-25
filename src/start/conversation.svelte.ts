@@ -8,7 +8,7 @@ import { coalesce, newest, STALE } from "@cell/ui/newest";
 import { turns } from "../lib/thread.ts";
 import { trail } from "../lib/looking.ts";
 import { said } from "../lib/said.ts";
-import { running, type Task } from "./talks.ts";
+import { halted, running, type Task } from "./talks.ts";
 
 type Entry = Schemas["TranscriptEntry"];
 type Block = NonNullable<NonNullable<Task["answer"]>["blocks"]>[number];
@@ -32,6 +32,8 @@ export class Conversation {
   }
 
   busy = $derived(!!this.t && running(this.t));
+  /** Something that passes holds the agent up. */
+  halted = $derived(this.t && halted(this.t));
   private thread = $derived(turns(this.entries));
   // A reply the agent has not read yet opens no turn of the transcript.
   private unread = $derived.by(() => {
