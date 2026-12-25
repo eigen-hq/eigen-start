@@ -44,7 +44,7 @@ for (const phone of [false, true])
     if (phone) {
       const { defaultBrowserType: _, ...pixel } = devices["Pixel 7"];
       test.use({ ...pixel, viewport: { width: 390, height: 844 } });
-    }
+    } else test.use({ viewport: { width: 1280, height: 800 } }); // a small laptop: the least room there is at a desk
     for (const { scene, path, what = "", open, scope, desk } of stops) {
       if (phone && desk) continue;
       const name = [scene, path, what].filter(Boolean).join(" ");

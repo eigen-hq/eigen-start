@@ -10,7 +10,11 @@ export type Fault = { title: string; why: string; /** What the platform said, fo
 const sentence = (s: string) => (/[.?!:…][“”"]?$/.test(s) ? s : `${s}.`);
 
 export function fault(e: unknown): Fault {
-  if (!(e instanceof ApiError)) return { title: w.fail.title, why: e instanceof Error || typeof e === "string" ? String(e instanceof Error ? e.message : e) : w.fail.other, raw: "", passing: false };
+  if (!(e instanceof ApiError)) {
+    // Our own words are plain errors; what the browser throws, such as for an answer that is no JSON, speaks to nobody here.
+    const said = typeof e === "string" ? e : e instanceof Error && e.name === "Error" ? e.message : "";
+    return { title: w.fail.title, why: said || w.fail.other, raw: said ? "" : String(e), passing: false };
+  }
   const p = e.problem, raw = [p.error, p.detail, p.raw].filter(Boolean).join("\n"), ours = e.language === lang;
   if (p.code === "offline" || p.code === "away") return { title: p.error, why: p.detail ?? "", raw: "", passing: true };
   if (ours && p.detail) return { title: sentence(p.error), why: [p.detail, p.next?.[0]?.text ?? ""].filter(Boolean).map(sentence).join(" "), raw: p.raw ?? "", passing: false };
