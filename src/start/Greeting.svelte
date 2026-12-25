@@ -1,5 +1,6 @@
 <script lang="ts">
   // Who is greeted, and how their things are, in one line.
+  import { say as aloud } from "@cell/ui/keyboard";
   import { w } from "../lib/words/index.ts";
   import type { Ui } from "./ui.svelte.ts";
   let { ui }: { ui: Ui } = $props();
@@ -20,6 +21,13 @@
     if (soon) return { h: hi, p: w.home.coming(soon.label), agent: true };
     if (wait) return { h: hi, p: w.home.asked(wait.label) };
     return { h: hi, p: w.home.fine };
+  });
+  // Whoever listens is greeted too, and hears when it changes.
+  let told = "";
+  $effect(() => {
+    const now = `${say.h}${/[.!?]$/.test(say.h) ? "" : "."} ${say.p}`;
+    if (!ui.live || ui.view !== "home" || now === told) return;
+    aloud((told = now));
   });
 </script>
 

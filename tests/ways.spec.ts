@@ -125,6 +125,8 @@ test("a guest sees their apps and nothing else", async ({ page }) => {
 test("goes without a pull, without sight and with the keyboard alone", async ({ page }) => {
   await page.goto("/?scene=normal");
   const said = page.locator("[role=status].vh");
+  // Whoever listens is greeted too.
+  await expect(said).toHaveText(/, Lena\. /);
   // Every page has a name, said when it turns.
   await page.getByRole("button", { name: /umdrehen/i }).press("Enter");
   await expect(page).toHaveTitle(/^Lenas Laptop \|/);
@@ -162,9 +164,10 @@ test("says what became of it, and the keyboard stays there", async ({ page }) =>
   const said = page.locator("body > [role=status]");
   // A routine ends and comes back, in the same line.
   await page.getByRole("button", { name: /^Jeden Sonntag.* beenden$/ }).press("Enter");
-  await expect(said).toHaveText(/^Jeden Sonntag.* Beendet$/);
+  const there = page.locator(":focus");
+  await expect(there).toHaveAccessibleName(/^Jeden Sonntag.* Beendet/);
   await page.getByRole("button", { name: "Rückgängig" }).press("Enter");
-  await expect(said).toHaveText(/^Jeden Sonntag.* Uhr$/);
+  await expect(there).toHaveAccessibleName(/^Jeden Sonntag.* Uhr/);
   // A request that opens says what it is about and where it stands.
   await page.getByRole("button", { name: /^Penpot anfragen/ }).press("Enter");
   await expect(said).toHaveText(/^Penpot\. Es gibt ein Ja\./);
