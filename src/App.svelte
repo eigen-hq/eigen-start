@@ -5,7 +5,7 @@
   import Mark from "@cell/ui/Mark.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
   import { BRAND } from "./brand.ts";
-  import { finishSignIn, LoginError, signIn, type Change } from "./lib/api/auth.ts";
+  import { finishSignIn, LoginError, signIn, SignInAway, type Change } from "./lib/api/auth.ts";
   import { onOver } from "./lib/api/client.ts";
   import { fault, over, type Fault } from "./lib/fault.ts";
   import { look } from "./lib/look.svelte.ts";
@@ -16,16 +16,18 @@
   const world = new World();
   let failed = $state<(Fault & { login: boolean }) | null>(null);
   async function begin() {
-    failed = null;
+    // What stood in the way stays in sight until it is gone: it is tried every few seconds.
+    if (!failed?.passing) failed = null;
     try {
       await finishSignIn();
       // A link of the platform leads straight to a new password or phone.
       const change = new URLSearchParams(location.search).get("change");
       if (location.pathname === "/me" && (change === "password" || change === "phone")) return await signIn(change as Change);
       await world.start();
+      failed = null;
     } catch (e) {
-      const login = e instanceof LoginError;
-      failed = { ...(login ? { title: w.login.title, why: e.message, raw: "", passing: false } : fault(e)), login };
+      const away = e instanceof SignInAway, login = e instanceof LoginError;
+      failed = { ...(login ? { title: away ? w.login.awayTitle : w.login.title, why: e.message, raw: "", passing: away } : fault(e)), login: login && !away };
     }
   }
   void begin();

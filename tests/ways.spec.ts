@@ -158,6 +158,22 @@ test("a sign-in that ended leads to the login and back to what was typed", async
   errors.length = 0;
 });
 
+test("a sign-in that is away for a moment says so, and the way in goes on by itself", async ({ page }) => {
+  await page.route("**/v0/**", (r) => r.fulfill(/login/.test(r.request().url()) ? { status: 503, json: { error: "The sign-in is away for a moment", code: "sign-in-away" } } : { status: 401, json: { error: "Your sign-in ran out", code: "signed-out" } }));
+  await page.goto("/?scene=normal");
+  const said = page.getByRole("alert").filter({ hasText: "Die Anmeldung ist gerade kurz weg." });
+  await expect(said).toContainText("Dann geht es hier von selbst weiter");
+  // Tried again meanwhile, and it does not flicker.
+  await said.evaluate((e) => (e.dataset.same = "yes"));
+  await page.waitForRequest("**/v0/login");
+  await page.waitForTimeout(300);
+  await expect(said).toHaveAttribute("data-same", "yes");
+  await page.unrouteAll();
+  await page.locator(".lt.done").waitFor({ timeout: 12_000 });
+  expect(errors.filter((e) => !/401|503/.test(e))).toEqual([]);
+  errors.length = 0;
+});
+
 test("asks, gets an answer, says yes to a proposal", async ({ page }) => {
   await page.goto("/?scene=normal");
   await line(page).fill("Lösche alte Aufgaben");

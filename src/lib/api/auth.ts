@@ -19,6 +19,8 @@ const PENDING = "start.login";
 const AGAIN = "start.again";
 
 export class LoginError extends Error {}
+/** The sign-in does not answer right now, such as while it restarts: it comes back by itself. */
+export class SignInAway extends LoginError {}
 
 const b64url = (data: Uint8Array) => btoa(String.fromCharCode(...data)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const random = (bytes: number) => b64url(crypto.getRandomValues(new Uint8Array(bytes)));
@@ -57,7 +59,7 @@ function depart(where: () => Promise<{ url: URL; keep?: () => void }>, force = f
 
 async function login(): Promise<Login> {
   const res = await fetch("/v0/login").catch(() => undefined);
-  if (!res?.ok) throw new LoginError(w.login.away);
+  if (!res?.ok) throw new SignInAway(w.login.away);
   return (await res.json()) as Login;
 }
 
@@ -97,17 +99,22 @@ export async function fresh(): Promise<string | undefined> {
 async function renew(mine: string): Promise<string | undefined> {
   // A newer page is served by now: the login loads it.
   if (await replaced()) return undefined;
-  const l = await login();
-  const res = await fetch(l.tokenEndpoint, { method: "POST", body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: mine, client_id: l.clientId }) });
-  const body = (await res.json().catch(() => ({}))) as Answer;
+  const { status, body } = await tokens(await login(), { grant_type: "refresh_token", refresh_token: mine });
   if (renewal !== mine) return undefined; // signed out meanwhile
-  if (res.status === 400 || res.status === 401) {
+  if (status === 400 || status === 401) {
     renewal = undefined; // the session ended: the identity decides whether to ask
     refused = true;
     return undefined;
   }
-  if (!res.ok || !body.access_token) throw new LoginError(w.login.ended);
+  if (!body.access_token) throw new SignInAway(w.login.away); // that says nothing about the session, which stays
   return keep(body, mine);
+}
+
+/** Asks the identity for tokens. One that is away answers through the ingress, which no page may read: a failed fetch. */
+async function tokens(l: Login, by: Record<string, string>): Promise<{ status: number; body: Answer }> {
+  const res = await fetch(l.tokenEndpoint, { method: "POST", body: new URLSearchParams({ ...by, client_id: l.clientId }) }).catch(() => undefined);
+  if (!res || res.status >= 500) throw new SignInAway(w.login.away);
+  return { status: res.status, body: (await res.json().catch(() => ({}))) as Answer };
 }
 
 async function replaced(): Promise<boolean> {
@@ -185,12 +192,8 @@ export async function finishSignIn(): Promise<void> {
   if (!pending || params.get("state") !== pending.state) throw new LoginError(w.login.old);
   unsent.before = pending.unsent ?? "";
   const l = await login();
-  const res = await fetch(l.tokenEndpoint, {
-    method: "POST",
-    body: new URLSearchParams({ grant_type: "authorization_code", code: code!, redirect_uri: l.redirectUri, client_id: l.clientId, code_verifier: pending.verifier }),
-  });
-  const body = (await res.json().catch(() => ({}))) as Answer;
-  if (!res.ok || !body.access_token) throw new LoginError(w.login.refused);
+  const { body } = await tokens(l, { grant_type: "authorization_code", code: code!, redirect_uri: l.redirectUri, code_verifier: pending.verifier });
+  if (!body.access_token) throw new LoginError(w.login.refused);
   keep(body);
   // The identity says whether they went through with it or turned back.
   if (pending.change && params.get("kc_action_status") === "success") changed = pending.change;
