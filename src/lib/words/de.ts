@@ -151,6 +151,7 @@ export const de = {
     in: "Gefunden in",
     everywhere: "Überall",
     list: "Treffer",
+    count: (n: number) => (n === 1 ? "1 Treffer" : `${n} Treffer`),
     askWhy: "Das mache ich für dich oder finde es heraus",
     ask: "Fragen",
     request: "Anfragen",
@@ -178,6 +179,9 @@ export const de = {
   state: { run: "Ich bin dran", wait: "Ich brauche dich kurz", failed: "Hat nicht geklappt", stopped: "Angehalten", mine: "Gerade eben" },
   talk: {
     thinking: "Ich denke nach",
+    you: "Du",
+    answer: "Antwort",
+    here: "Gespräch",
     reading: "Ich lese, was du schreibst",
     how: "So bin ich vorgegangen",
     sources: "Im Netz gelesen",

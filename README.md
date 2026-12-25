@@ -23,7 +23,7 @@ and no key: static files that the platform hands out on `start.<domain>`.
 npm ci
 npm run dev        # http://localhost:5220, without a cell
 npm run check      # types and unit tests
-npm run e2e        # the ways people take, in a browser
+npm run e2e        # the ways people take and whether everybody can take them, in a browser
 npm run build
 ```
 

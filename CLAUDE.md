@@ -22,6 +22,10 @@ principles and its guardrails are in eigen-platform's `CLAUDE.md`; they hold her
 - **Look and shared parts come from `@cell/ui`.** An icon or a base style that is missing goes there.
   `src/ds` holds only what this page alone has.
 - **Technical names stay neutral** ("start"); the product's name is in `src/brand.ts` only.
+- **Everybody can use it** (WCAG 2.2 AA). Sizes are in `rem`, so larger letters in the browser make all of
+  the page larger; only hairlines and shadows are in `px`. What happens without a new page is said
+  (`say` of `@cell/ui/keyboard`), a pull also goes with taps, and a new place or state gets a line in
+  `tests/a11y.spec.ts`.
 - **The page's security policy allows no inline styles or scripts and no data: addresses.** Set a style
   with `style:`, never with `style="..."`.
 - Language of code, docs and commits: English. Commits: Conventional Commits.

@@ -2,6 +2,7 @@
   // Something opens: its tile flies to the middle while the screen becomes
   // the whole window, and the browser is on its way there meanwhile.
   import AppIcon from "@cell/ui/AppIcon.svelte";
+  import { say } from "@cell/ui/keyboard";
   import { still, type Ui } from "./ui.svelte.ts";
   let { ui }: { ui: Ui } = $props();
   const e = $derived(ui.entering!);
@@ -15,6 +16,7 @@
     const end = `translate(${W / 2 - S / 2}px, ${H / 2 - S * 0.85}px)`, ez = "cubic-bezier(.22,1,.36,1)";
     const clip = `inset(${r.y}px ${W - r.x - r.w}px ${H - r.y - r.h}px ${r.x}px round 14px)`, full = "inset(0px 0px 0px 0px round 0px)";
     fly.style.transform = end;
+    say(`${e.label}. ${e.sub}`);
     if (!still()) {
       el.animate([{ clipPath: clip, opacity: ui.phone ? 1 : 0.2 }, { opacity: 1, offset: 0.25 }, { clipPath: full }], { duration: 760, easing: ez });
       fly.animate([{ transform: `translate(${b.x}px, ${b.y}px) scale(${b.w / S})` }, { transform: end }], { duration: 760, easing: ez });
@@ -27,7 +29,7 @@
   });
 </script>
 
-<div class="enter" role="status" bind:this={el} style:--c={hex}>
+<div class="enter" bind:this={el} style:--c={hex}>
   <div class="fly" bind:this={fly}><AppIcon title={e.label} mark={e.mark} size={S} /></div>
   <div class="tx"><b>{e.label}</b><small>{e.sub}</small></div>
 </div>

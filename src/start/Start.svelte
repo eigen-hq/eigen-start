@@ -3,6 +3,7 @@
   // says how the computer is, its back what to do about it, and one line
   // takes everything.
   import Icon from "@cell/ui/Icon.svelte";
+  import { lends, say, turned } from "@cell/ui/keyboard";
   import Mark from "@cell/ui/Mark.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
   import { BRAND } from "../brand.ts";
@@ -27,7 +28,7 @@
   // svelte-ignore state_referenced_locally
   const ui = new Ui(world), s = world;
 
-  const narrow = matchMedia("(max-width: 760px), (max-height: 480px) and (max-width: 960px)");
+  const narrow = matchMedia("(max-width: 47.5em), (max-height: 30em) and (max-width: 60em)");
   ui.phone = narrow.matches;
   const near = $derived(ui.view === "work" || ui.view === "all" || ui.view === "me");
   // The edge stays as it was until the lid is down.
@@ -44,10 +45,19 @@
   });
   let news = $state(false); // not before the lid is open
   const told = $derived(news && ui.view === "home" && !!ui.news);
+  // The agent looks over the lid only where there is room for it.
+  const peeps = $derived(ui.view === "home" || (!ui.phone && (ui.view === "all" || ui.view === "me") && k !== "none" && k !== "join"));
+  $effect(() => {
+    if (told) say(ui.news!.text);
+  });
   const face = $derived(!s.ai ? "sleep" : ui.mood !== "neutral" ? ui.mood : told ? ui.news!.mood : s.first ? "hello" : "neutral");
 
   $effect(() => {
-    const change = () => (ui.phone = narrow.matches);
+    const change = () => {
+      ui.phone = narrow.matches;
+      // A phone does not show how to get onto a phone.
+      if (ui.phone && ui.view === "mob") void ui.home();
+    };
     // Back from an app: the page is as it was left.
     const shown = (e: PageTransitionEvent) => e.persisted && (ui.entering = null);
     const back = () => ui.arrive();
@@ -76,11 +86,27 @@
     if (still() || ui.phone || ui.view !== "home" || ui.entering || ui.menu || ui.spinning || !s.mine) return;
     ui.turn.animate([{ transform: "none" }, { transform: "perspective(2200px) rotateY(-9deg)", offset: 0.35, easing: "cubic-bezier(.3,0,.2,1)" }, { transform: "perspective(2200px) rotateY(2deg)", offset: 0.75 }, { transform: "none" }], { duration: 1500, easing: "cubic-bezier(.3,0,.2,1)" });
   }
+  // It goes by itself, though not while someone is at it, and with a way to take back later.
+  let held = $state(false);
   $effect(() => {
     const t = ui.toast;
-    if (!t || t.stays) return;
-    const timer = setTimeout(() => ui.toast === t && (ui.toast = null), t.why ? 9000 : 5200);
+    if (!t) held = false;
+    if (!t || t.stays || held) return;
+    const timer = setTimeout(() => ui.toast === t && (ui.toast = null), t.act ? 20_000 : t.why ? 9000 : 5200);
     return () => clearTimeout(timer);
+  });
+  // The browser's tab says where one is, and so does a screen reader when the page turned.
+  const place = $derived(
+    ui.view === "home" ? "" : ui.view === "all" ? w.all.title : ui.view === "me" ? s.full || s.name : ui.view === "mob" ? w.phone.h
+    : ui.view === "back" ? (s.devices.some((x) => x.id === ui.dev) ? title(s.devices.find((x) => x.id === ui.dev)!) : w.computer.connect)
+    : ui.mode === "read" ? (ui.entry?.title ?? "") : ui.mode === "talk" ? ui.about : ui.mode === "hits" ? w.hits.list : s.ai ? w.start.title : w.start.quiet,
+  );
+  let before = "";
+  $effect(() => {
+    const now = `${ui.view} ${ui.view === "back" ? ui.dev : ""} ${ui.mode === "read" ? ui.entry?.id : ""}`;
+    // Whoever writes in the line stays there and hears what it found.
+    if (before && before !== now && document.activeElement !== ui.input) turned(place || BRAND.page);
+    before = now;
   });
 
   /** Does what the message offers. In the markup the message is gone with ui.toast, here it stays in hand. */
@@ -116,17 +142,21 @@
     const m = s.mine, c = w.computer;
     if (ui.view === "back") {
       const d = s.devices.find((x) => x.id === ui.dev);
-      return { left: d ? title(d) : "", right: c.turnBack, label: c.turnBackLabel, turn: true };
+      return { left: d ? title(d) : "", right: c.turnBack, turn: c.turnBack };
     }
-    if (k === "off") return s.guest ? { left: ui.phone ? c.guestShort : c.guest(w.company(s.company)), right: s.until ? c.until(s.until) : "", label: "" } : { left: "", right: "", label: "" };
-    if (k === "none") return { mid: ui.phone ? c.connectPhone : c.connect, arrow: true, label: c.connect };
-    if (k === "join") return { mid: c.join[s.joining] ?? "", label: c.join[s.joining] ?? "" };
+    if (k === "off") return s.guest ? { left: ui.phone ? c.guestShort : c.guest(w.company(s.company)), right: s.until ? c.until(s.until) : "" } : { left: "", right: "" };
+    if (k === "none") return { mid: ui.phone ? c.connectPhone : c.connect, arrow: true };
+    if (k === "join") return { mid: c.join[s.joining] ?? "" };
     const says = ui.leaving ? "" : s.says;
-    return { left: m ? title(m) : "", right: says, label: `${m ? title(m) : ""}: ${says}. ${c.turn}`, turn: true };
+    return { left: m ? title(m) : "", right: says, turn: c.turn };
+  });
+  const turns = $derived(ui.view === "back" || (k !== "off" && k !== "join"));
+  $effect(() => {
+    if (k === "join" && edge.mid) say(edge.mid);
   });
 </script>
 
-<svelte:head><title>{ui.view === "home" || !s.company ? BRAND.page : `${BRAND.page} | ${s.company}`}</title></svelte:head>
+<svelte:head><title>{[place, BRAND.page, !place && s.company].filter(Boolean).join(" | ")}</title></svelte:head>
 <svelte:window onkeydown={keys} />
 
 {#snippet panes()}
@@ -150,19 +180,20 @@
   data-who={s.guest ? "guest" : s.ai ? "staff" : "noai"} data-empty={s.items.length ? 0 : 1} onclick={outside}>
   <div class="room" aria-hidden="true"><i></i><i></i></div>
   <header class="hd">
-    <button class="brand" aria-label={w.head.home} onclick={ui.home}><Mark size={24} /><b>{BRAND.product}</b>{#if s.company}<span class="sep">{s.company}</span>{/if}</button>
+    <button class="brand" onclick={ui.home}><Mark size={24} /><b>{BRAND.product}</b>{#if s.company}<span class="sep">{s.company}</span>{/if}<span class="vh">, {w.head.home}</span></button>
     <div class="hr">
       <button class="ib past" aria-label={w.head.past} aria-expanded={ui.sheet} onclick={() => (ui.sheet = !ui.sheet)}><Icon name="past" size={20} /></button>
       <button class="ib bk" aria-label={w.back} onclick={ui.home}><Icon name="x" size={20} /></button>
-      <button class="av" aria-label={w.head.me} aria-pressed={ui.view === "me"} onclick={() => ui.go(ui.view === "me" ? "home" : "me")}>{s.initials}</button>
+      <button class="av" aria-label={w.head.me} aria-current={ui.view === "me" ? "page" : undefined} data-i={s.initials} onclick={() => ui.go(ui.view === "me" ? "home" : "me")}></button>
     </div>
   </header>
 
+  <main tabindex="-1">
   <div class="lt" class:live={ui.live} class:done={ui.done} class:spin={ui.spinning} class:told style:--pr={s.joining / 3}>
     {#if !s.guest}
-      <button class="peep" aria-label={s.ai ? w.head.ask : w.head.find} tabindex={ui.view === "home" ? undefined : -1} onclick={ui.fresh}><Mascot mood={face} hover={s.ai ? "happy" : undefined} size={ui.phone ? 64 : 124} look={s.ai} /></button>
+      <button class="peep" aria-label={s.ai ? w.head.ask : w.head.find} inert={!peeps} onclick={ui.fresh}><Mascot mood={face} hover={s.ai ? "happy" : undefined} size={ui.phone ? 64 : 124} look={s.ai} /></button>
     {/if}
-    <div class="news" class:on={told} aria-live="polite" inert={!told}>
+    <div class="news" class:on={told} inert={!told}>
       {#if ui.news}{@const n = ui.news}<button class="nw" onclick={() => ui.follow(n)}>{n.text}</button><button class="nx" aria-label={w.head.hush} onclick={ui.hush}><Icon name="x" size={12} /></button>{/if}
     </div>
     <div class="glow" aria-hidden="true"></div>
@@ -181,20 +212,24 @@
         </div>
         {#if ui.view === "back"}<div class="plate" data-st={plate}><Plate {ui} part={ui.phone ? "lid" : "all"} /></div>{/if}
       </div>
-      <button class="strip" data-st={k} disabled={ui.view !== "back" && (k === "off" || k === "join")} aria-label={edge.label || undefined} aria-hidden={edge.label ? undefined : "true"} onclick={ui.flip}>
+      <svelte:element this={turns ? "button" : "div"} class="strip" data-st={k} inert={ui.view === "mob" || (ui.phone && near)} onclick={turns ? ui.flip : undefined}>
         {#if edge.mid}<span class="mid">{edge.mid}{#if edge.arrow}<Icon name="arrow" size={16} />{/if}</span>
-        {:else}<span>{#if k === "lost" && ui.view !== "back"}<Icon name="lock" size={14} />{/if}{edge.left}</span><i class="led" aria-hidden="true"></i><span class="r">{edge.right}{#if edge.turn}<Icon name="turn" size={15} />{/if}</span>{/if}
-      </button>
+        {:else}<span>{#if k === "lost" && ui.view !== "back"}<Icon name="lock" size={14} />{/if}{#if edge.left}<span class="n">{edge.left}</span><span class="vh">: </span>{/if}</span><i class="led" aria-hidden="true"></i><span class="r">{edge.right}{#if edge.turn}{#if edge.turn !== edge.right}<span class="vh">. {edge.turn}</span>{/if}<Icon name="turn" size={15} />{/if}</span>{/if}
+      </svelte:element>
     </div>
     {#if ui.view === "mob"}<div class="mob"><Mob {ui} /></div>{/if}
     {#if !ui.phone && (ui.view === "back" || ui.view === "mob") && !s.guest}<div class="table"><Table {ui} /></div>{/if}
   </div>
   {#if ui.phone}<div class="under phone">{@render panes()}</div>{#if !s.guest}<Say {ui} />{/if}{/if}
+  </main>
 
   {#if ui.menu}{#key ui.menu}<Menu {ui} />{/key}{/if}
-  {#if ui.toast}
-    {@const t = ui.toast}
-    {#key t}<div class="toast" role="status"><span>{t.text}{#if t.why}<small>{t.why}</small>{/if}</span>{#if t.act}<button onclick={() => press(t)}>{t.act.label}</button>{/if}</div>{/key}
-  {/if}
+  <div role="status">
+    {#if ui.toast}
+      {@const t = ui.toast}
+      {#key t}<!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div class="toast" use:lends onpointerenter={() => (held = true)} onpointerleave={() => (held = false)} onfocusin={() => (held = true)} onfocusout={() => (held = false)}><span>{t.text}{#if t.why}<small>{t.why}</small>{/if}</span>{#if t.act}<button onclick={() => press(t)}>{t.act.label}</button>{/if}</div>{/key}
+    {/if}
+  </div>
   {#if ui.entering}<Enter {ui} />{/if}
 </div>

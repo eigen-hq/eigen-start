@@ -3,6 +3,7 @@
   // agent's as plain text, and under them only what is needed to go on.
   import AppIcon from "@cell/ui/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
+  import { say } from "@cell/ui/keyboard";
   import { ago } from "../lib/dates.ts";
   import { fault } from "../lib/fault.ts";
   import type { Seen } from "../lib/looking.ts";
@@ -33,6 +34,16 @@
   });
   const scrolled = () => box && (low = box.scrollHeight - box.scrollTop - box.clientHeight < 80);
 
+  // Said while one is here: that it thinks, and what came of it.
+  let was = { id: "", busy: false, words: "" };
+  $effect(() => {
+    const busy = (!!ui.pending && !ui.pending.error) || !!c?.busy, now = { id: ui.talk, busy, words: busy ? "" : (c?.words ?? "") };
+    if (busy && !was.busy) say(w.talk.thinking);
+    else if (ui.pending?.error) say(fault(ui.pending.error).title);
+    else if (!busy && t && (was.busy || (was.words && was.words !== now.words)) && (!was.id || was.id === now.id)) say([t.stopped ? w.talk.stopped : t.phase === "Failed" ? w.talk.failed : short(plain(c!.words), 600), waits ? w.talk.propose : ""].filter(Boolean).join(" "));
+    if (busy || t) was = now;
+  });
+
   const news = (raw: string) => {
     if (newsOf(raw)) return w.talk.news.change;
     const a = /^The problem with (.+?): /.exec(raw)?.[1];
@@ -56,8 +67,8 @@
   }
 </script>
 
-{#snippet q(text: string)}<div class="tk-q">{said(text).text}</div>{/snippet}
-{#snippet dots()}<span class="tk-dots" role="status" aria-label={w.talk.thinking}><i></i><i></i><i></i></span>{/snippet}
+{#snippet q(text: string)}<div class="tk-q"><h2 class="vh">{w.talk.you}</h2>{said(text).text}</div>{/snippet}
+{#snippet dots()}<span class="tk-dots" role="img" aria-label={w.talk.thinking}><i></i><i></i><i></i></span>{/snippet}
 {#snippet step(x: Seen, i: number, now = false)}
   {@const app = x.app ? ui.w.item(x.app) : undefined}
   <li style:--i={i}>{#if app}<AppIcon title={app.label} mark={app.mark} size={20} />{:else}<span class="no"><Icon name={now ? "search" : "check"} size={14} /></span>{/if}<span>{now ? x.now : x.did}</span>{#if app && !now}<Icon name="check" size={14} />{/if}</li>
@@ -68,14 +79,16 @@
 {/snippet}
 
 <div class="tk">
-  <div class="tk-th" aria-live="polite" bind:this={box} onscroll={scrolled}>
+  <h1 class="vh">{ui.about}</h1>
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+  <div class="tk-th" role="region" aria-label={w.talk.here} tabindex="0" bind:this={box} onscroll={scrolled}>
     {#if ui.pending}
       {@render q(ui.pending.text)}
       {#if ui.pending.error}{@const text = ui.pending.text}{@render error(ui.pending.error, () => ui.ask(text))}{:else}<div class="tk-a">{@render dots()}</div>{/if}
     {:else if c && t}
       {#each c.past as turn, i (i)}
         {#if turn.from}{#if turn.from.news}<p class="tk-n">{news(turn.from.text)}</p>{:else}{@render q(turn.from.first ? t.input : turn.from.text)}{/if}{/if}
-        {#if turn.outcome}<div class="tk-a"><Prose text={turn.outcome.text} leads={ui.w.leads} /></div>{/if}
+        {#if turn.outcome}<div class="tk-a"><h2 class="vh">{w.talk.answer}</h2><Prose text={turn.outcome.text} leads={ui.w.leads} /></div>{/if}
       {/each}
       {#if c.now?.from}{#if c.now.from.news}<p class="tk-n">{news(c.now.from.text)}</p>{:else}{@render q(c.now.from.first ? t.input : c.now.from.text)}{/if}
       {:else if !c.past.length}{@render q(t.input)}{/if}
@@ -89,6 +102,7 @@
         </div>
       {:else}
         <div class="tk-a" class:came={!first}>
+          <h2 class="vh">{w.talk.answer}</h2>
           {#if c.words}<Prose text={c.words} leads={ui.w.leads} />
           {:else if t.stopped}<p>{w.talk.stopped}</p>
           {:else if t.phase === "Failed"}<p>{w.talk.failed}</p>{/if}

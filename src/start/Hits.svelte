@@ -3,6 +3,7 @@
   // about it, each one Enter away.
   import AppIcon from "@cell/ui/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
+  import { say } from "@cell/ui/keyboard";
   import Mascot from "@cell/ui/Mascot.svelte";
   import { ago } from "../lib/dates.ts";
   import { marked } from "../lib/marked.ts";
@@ -10,12 +11,16 @@
   import type { Ui, Hit } from "./ui.svelte.ts";
   let { ui }: { ui: Ui } = $props();
   const q = $derived(ui.q.trim());
+  $effect(() => {
+    if (!ui.looking && q.length > 1) say(ui.hits.length ? w.hits.count(ui.hits.length) : w.hits.none);
+  });
   const go = (h: Hit) => (h.kind === "app" ? (h.app.state ? "" : w.open) : h.kind === "doc" ? (h.doc.ref ? w.open : w.hits.read) : h.kind === "ask" ? w.hits.ask : w.hits.request);
   const sub = (h: Hit & { kind: "doc" }) => [h.doc.app ? (ui.w.label(h.doc.app) || h.doc.app) : h.doc.mine ? w.hits.mine : w.hits.from(h.doc.owner), h.doc.kind ? w.hits.kinds[h.doc.kind] : "", ago(h.doc.updatedAt)].filter(Boolean).join(" | ");
 </script>
 
 {#snippet hl(text: string)}{#each marked(text, q) as x, i (i)}{#if x.hit}<mark>{x.v}</mark>{:else}{x.v}{/if}{/each}{/snippet}
 
+<h1 class="vh">{w.hits.list}</h1>
 {#if ui.hits.length}
   <div class="hits" id="hits" role="listbox" aria-label={w.hits.list}>
     {#each ui.hits as h, i (h.key)}
@@ -26,10 +31,10 @@
           {#if h.doc.app}<AppIcon title={a?.label ?? h.doc.app} mark={a?.mark} size={40} />{:else}<span class="ic0"><Icon name="write" size={20} /></span>{/if}<span><b>{@render hl(h.doc.title)}</b><small>{sub(h)}</small>{#if h.doc.snippet}<small class="x">{@render hl(h.doc.snippet)}</small>{/if}</span>
         {:else if h.kind === "ask"}<span class="ic0"><Mascot size={26} /></span><span><b>{h.text}</b><small>{w.hits.askWhy}</small></span>
         {:else}<span class="ic0"><Icon name="plus" size={20} /></span><span><b>{w.hits.new(h.text)}</b><small>{w.hits.noneNew}</small></span>{/if}
-        {#if go(h)}<em>{go(h)}{#if !ui.phone}<kbd>↵</kbd>{/if}</em>{/if}
+        {#if go(h)}<em>{go(h)}{#if !ui.phone}<kbd aria-hidden="true">↵</kbd>{/if}</em>{/if}
       </button>
     {/each}
   </div>
 {/if}
-{#if ui.looking}<p class="lookup" role="status">{w.hits.looking}</p>
+{#if ui.looking}<p class="lookup">{w.hits.looking}</p>
 {:else if !ui.hits.length}<div class="st0"><h2>{w.hits.none}</h2><p>{w.hits.noneWhy}</p></div>{/if}
