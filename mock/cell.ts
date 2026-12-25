@@ -34,6 +34,11 @@ export type Cell = {
   mail: S["MyMailAddress"];
   assistants: S["Assistant"][];
   entries: S["ContextEntry"][];
+  /** What waits for them, in their apps and on the platform. */
+  waits: S["InboxItem"][];
+  /** Until when they put something off, by its id. */
+  later: Record<string, string>;
+  unreached: S["Inbox"]["unreached"];
 };
 
 /** What the platform's catalog says in German; another word is the company's own, the same in every language. */
@@ -131,6 +136,35 @@ const request = (now: number, id: string, title: string, state: S["MyRequest"]["
 });
 export { request as newRequest };
 
+/** Something that waits in an app, as its own tool lists it; each answer is a call of that app. */
+const waiting = (now: number, host: string) => (id: string, app: string, appTitle: string, title: string, why: string, answers: string[], more: Partial<S["InboxItem"]> = {}): S["InboxItem"] => ({
+  id: `app:${app}:${id}`, kind: "app", app, appTitle, uid: id, title, why, by: { kind: "app", name: appTitle }, at: iso(now - 3 * HOUR), priority: 5, url: `${host}/mock-app/${app}?open=${id}`,
+  actions: answers.map((label, i) => ({ answer: "do", label, operation: "callAppTool", params: { name: app, tool: i ? "decline" : "accept" }, body: { arguments: { id } } })), ...more,
+});
+/** The evening of a day some days from now, the same day here and in the test's browser. */
+const dayEnd = (now: number, days: number) => { const d = new Date(now); d.setHours(20, 0, 0, 0); return iso(d.getTime() + days * DAY); };
+
+function waits(now: number, host: string, scene: Scene): S["InboxItem"][] {
+  const a = waiting(now, host);
+  if (scene === "guest") return [a("abschluss", "vikunja", "Vikunja", "Sind die Unterlagen für den Jahresabschluss vollständig?", "Anna hat am Montag alles hochgeladen und fragt, ob noch etwas fehlt.", ["Ja, vollständig"], { due: dayEnd(now, 5) })];
+  const day = [
+    a("brandt", "vikunja", "Vikunja", "Familie Brandt will heute wissen, ob 80 Törtchen klappen", "Die Hochzeit ist am 9. Januar. Murat hat den Platz im Ofen schon frei gehalten.", ["Zusagen", "Absagen"], { priority: scene === "many" ? 1 : 5, due: dayEnd(now, 0) }),
+    a("tausch", "schichtplan", "Schichtplan", "Greta möchte am Donnerstag mit dir tauschen", "Du hättest dann am Freitag von 6 bis 14 Uhr Dienst und am Donnerstag frei.", ["Tauschen", "Lieber nicht"], { due: dayEnd(now, 1) }),
+    a("hygiene", "bookstack", "BookStack", "Lies die neue Hygieneregel und bestätige sie", "", ["Gelesen"], { due: dayEnd(now, 9) }),
+  ];
+  if (scene === "normal") return day;
+  if (scene === "noai") return day.slice(1, 2);
+  if (scene !== "many") return [];
+  return [
+    day[0]!,
+    { id: "change:update-odoo", kind: "change", title: "Odoo auf Version 19 bringen", means: "Dabei ist Odoo etwa zehn Minuten nicht da. Zurück geht es jederzeit.", why: "Es ist ein großer Schritt, deshalb fragt ihr vorher.", app: "odoo", by: { kind: "agent", name: "ops" }, at: iso(now - HOUR), open: { operation: "getChange", params: { name: "update-odoo" } }, actions: [{ answer: "yes", label: "Ja", operation: "approveChange", params: { name: "update-odoo" }, body: { revision: "1" } }] },
+    { id: "request:r9", kind: "request", title: "Greta Hoff möchte Canva benutzen", why: "Für die Aushänge im Laden", by: { kind: "person", name: "greta.hoff" }, at: iso(now - 4 * HOUR), open: { operation: "getRequest", params: { id: "r9" } }, actions: [] },
+    a("rechnung", "erpnext", "ERPNext", "Die Rechnung an das Café Anton ist seit zwei Wochen offen", "340 € für Brote im November. Eine freundliche Erinnerung liegt bereit.", ["Erinnerung schicken", "Noch warten"], { due: dayEnd(now, -3) }),
+    ...day.slice(1),
+    a("beleg", "paperless", "Paperless-ngx", "Wohin gehört dieser Beleg?", "Ein Kassenzettel über 23,40 € vom Baumarkt, ohne Hinweis, wofür er war.", [], { priority: 7 }),
+  ];
+}
+
 export function cell(scene: Scene, now: number, host: string): Cell {
   const a = apps(host), guest = scene === "guest", first = scene === "first", ai = scene !== "noai" && !guest;
   const day = scene === "normal" || scene === "two" || scene === "broken" || scene === "update" || scene === "nodev" || scene === "many";
@@ -154,6 +188,9 @@ export function cell(scene: Scene, now: number, host: string): Cell {
     mail: { address: guest ? "carla@steuer-neumann.example" : "lena@krume.example", mailbox: guest ? undefined : "lena.kraemer@krume.example", sendsMail: true, makesMailboxes: true },
     assistants: scene === "many" ? [{ id: "a1", name: "Claude", since: iso(now - 12 * DAY) }] : [],
     entries: guest ? [] : entries(now, host).filter((e) => !e.app || shelf.some((x) => x.name === e.app)),
+    waits: waits(now, host, scene),
+    later: {},
+    unreached: scene === "many" ? [{ app: "cal", title: "Cal.com" }] : [],
   };
   if (day) {
     c.tasks = [

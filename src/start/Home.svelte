@@ -13,7 +13,7 @@
   // Two and four stand in pairs, in the middle.
   const two = $derived(few && [2, 4].includes(all.length + (s.guest ? 0 : 1)));
   // Twelve places: with more apps than that the last two are the folder and the plus.
-  const list = $derived(front(all, s.often, s.guest ? 12 : 10, s.isNew)), rest = $derived(all.filter((a) => !list.includes(a)));
+  const list = $derived(front(all, s.often, s.guest ? 12 : 10, (a) => s.isNew(a) || !!s.waitsIn(a))), rest = $derived(all.filter((a) => !list.includes(a)));
 </script>
 
 {#if !ui.phone}<div class="gr"><Greeting {ui} /></div>{/if}

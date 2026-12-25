@@ -40,10 +40,29 @@ const now = () => new Date().toISOString();
 /** The platform's word that something about somebody's apps or requests moved. */
 const tell = (what: "apps" | "requests") => events.forEach((r) => sse(r, { type: "MODIFIED", kind: "Workplace", name: what }));
 const fold = (s: string) => s.toLowerCase();
+const inbox = (c: Cell): S["Inbox"] => {
+  const off = (i: S["InboxItem"]) => (c.later[i.id] ?? "") > now(), items = c.waits.filter((i) => !off(i));
+  return { count: items.length, items, later: c.waits.filter(off).map((i) => ({ ...i, later: c.later[i.id] })), unreached: c.unreached };
+};
 
 const routes: Record<string, (x: Call) => unknown> = {
   "GET whoami": ({ c }) => c.caller,
   "GET me/workplace": ({ c }) => c.place,
+  "GET inbox": ({ c }) => inbox(c),
+  "POST inbox/*": ({ c, body }) => {
+    const { item, until } = body as { item: string; until?: string };
+    if (until) c.later[item] = until;
+    else delete c.later[item];
+    return inbox(c);
+  },
+  // An app does what its button says. The rule wants a signature first: what an app refuses is an answer too.
+  "POST apps/*/tools/*": async ({ c, id, body }) => {
+    const uid = (body.arguments as { id: string }).id;
+    await new Promise((r) => setTimeout(r, 700));
+    if (uid === "hygiene") return { isError: true, content: [{ type: "text", text: "Dafür fehlt noch deine Unterschrift. Unterschreib unten auf der Seite, dann zählt es." }] };
+    c.waits = c.waits.filter((i) => i.app !== id || i.uid !== uid);
+    return { content: [{ type: "text", text: "ok" }] };
+  },
   "GET me/apps": ({ c, q, de }) => {
     const f = fold(q.get("for") ?? ""), german = (a: S["MyApp"]) => GERMAN[a.usedFor ?? ""] ?? a.usedFor;
     const l = f ? [...c.apps, ...c.closed].filter((a) => fold(`${a.title} ${a.usedFor ?? ""} ${german(a) ?? ""}`).includes(f)) : c.apps;
@@ -207,11 +226,11 @@ export function mock(): Plugin {
           set.add(res);
           return void r.on("close", () => set.delete(res));
         }
-        const keys = [parts.join("/"), parts.map((x, i) => (i === (parts[0] === "me" ? (parts[1] === "sign-in" ? 3 : 2) : 1) || (parts[2] === "ratings" && i === 3) ? "*" : x)).join("/")];
+        const keys = [parts.join("/"), parts.map((x, i) => (i === (parts[0] === "me" ? (parts[1] === "sign-in" ? 3 : 2) : 1) || ((parts[2] === "ratings" || parts[2] === "tools") && i === 3) ? "*" : x)).join("/")];
         const f = keys.map((k) => routes[`${r.method} ${k}`]).find(Boolean);
         try {
           if (!f) throw new Refusal(501, "not-in-mock", `The mock does not play ${r.method} ${p}`);
-          const out = f({ c, id: parts[parts[0] === "me" ? (parts[1] === "sign-in" ? 3 : 2) : 1] ?? "", at: parts[3] ?? "", q: url.searchParams, body: await read(r), de: /^de/.test(r.headers["accept-language"] ?? "") });
+          const out = await f({ c, id: parts[parts[0] === "me" ? (parts[1] === "sign-in" ? 3 : 2) : 1] ?? "", at: parts[3] ?? "", q: url.searchParams, body: await read(r), de: /^de/.test(r.headers["accept-language"] ?? "") });
           res.statusCode = out === undefined ? 204 : 200;
           if (out === undefined) return void res.end();
           res.setHeader("Content-Type", "application/json");

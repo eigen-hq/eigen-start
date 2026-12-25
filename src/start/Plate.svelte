@@ -36,10 +36,10 @@
   const file = $derived(s.code?.packages.find((p) => p.kind === (red ? "rpm" : "deb") && p.arch === (arm ? "arm64" : "amd64"))?.url);
   type Stick = { icon?: IconName; no?: string; a: string; b: string; tone?: string };
   const plate = $derived.by((): { h: string; p: string; l: Stick[] } => {
-    if (d) return { h: title(d), p: says(d), l: stickers(d, s.company || w.someone) };
+    if (d) return { h: title(d), p: says(d), l: stickers(d, s.company || w.firm) };
     if (others) return { h: w.plate.new.h, p: w.plate.new.p, l: w.plate.new.steps.map(([a, b], i) => ({ no: String(i + 1), a: a!, b: b! })) };
     if (here) return { h: w.plate.none.h, p: w.plate.none.p, l: w.plate.none.steps.map(([a, b], i) => ({ no: String(i + 1), a: a!, b: b! })) };
-    const [first, then] = w.plate.phone.steps as [string[], string[]], eye = w.plate.private(s.company || w.someone);
+    const [first, then] = w.plate.phone.steps as [string[], string[]], eye = w.plate.private(s.company || w.firm);
     return { h: w.plate.phone.h, p: w.plate.phone.p, l: [{ icon: "laptop", a: first[0]!, b: first[1]! }, { icon: "shield", a: then[0]!, b: then[1]! }, { icon: "eye", a: eye[0]!, b: eye[1]! }] };
   });
   const remind = $derived(k === "todo" && s.ai && d!.issues.some((i) => i.key === "restart") ? w.plate.at[new Date().getHours() < 15 ? 0 : 1] : "");
@@ -62,7 +62,7 @@
   <div class="ft">
     {#if here}
       <button class="b p big" disabled={!file} onclick={() => file && ui.join(file)}>{w.plate.none.load}</button>
-      <span class="ways"><button class="lk" onclick={() => (red = !red)}>{red ? w.plate.none.otherBack : w.plate.none.other}</button>{#if s.code}<button class="lk" onclick={copy}>{copied ? w.talk.copied : w.plate.none.line}</button>{/if}<small>{copied ? w.plate.none.lineWhy : w.plate.private(s.company || w.someone)[1]}</small></span>
+      <span class="ways"><button class="lk" onclick={() => (red = !red)}>{red ? w.plate.none.otherBack : w.plate.none.other}</button>{#if s.code}<button class="lk" onclick={copy}>{copied ? w.talk.copied : w.plate.none.line}</button>{/if}<small>{copied ? w.plate.none.lineWhy : w.plate.private(s.company || w.firm)[1]}</small></span>
     {:else if d}
       {#if remind}<button class="b" onclick={() => ui.ask(w.plate.remindAsk(title(d!), remind!))}>{w.plate.remind(remind)}</button>
       {:else if help}<button class="b" onclick={() => ui.ask(w.plate.helpAsk(title(d!), w.plate.issue[help.key]![0]))}>{w.plate.help}</button>

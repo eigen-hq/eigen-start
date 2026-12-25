@@ -87,10 +87,9 @@
 .s-lap:is([data-view="work"], [data-view="back"], [data-view="mob"]) .live .peep, .s-lap .spin .peep { transform: translateY(115%); transition: transform 0.3s var(--ease); }
 .s-lap:is([data-view="back"], [data-view="mob"], .near[data-k="none"], .near[data-k="join"]) .peep { opacity: 0; }
 .s-lap[data-who="noai"][data-view="home"] .live .peep { transform: translateY(45%); }
-.s-lap .news { position: absolute; z-index: 5; left: calc(50% + 4.125rem); bottom: calc(100% + 0.572 * var(--W) * 0 + 0.875rem); display: flex; align-items: center; border-radius: 1.25rem 1.25rem 1.25rem 0.3125rem; background: var(--ink); color: var(--bg-page); opacity: 0; transform: translate(-0.625rem, 0.625rem) scale(0.9); transform-origin: 0 100%; transition: opacity 0.25s var(--out), transform 0.45s cubic-bezier(0.3, 1.4, 0.5, 1); pointer-events: none; white-space: nowrap; }
+.s-lap .news { position: absolute; z-index: 5; left: calc(50% + 4.125rem); bottom: calc(100% + 0.75rem); width: max-content; max-width: min(20rem, 50cqw - 9.75rem); display: flex; align-items: center; border-radius: 1.25rem 1.25rem 1.25rem 0.3125rem; background: var(--ink); color: var(--bg-page); opacity: 0; transform: translate(-0.625rem, 0.625rem) scale(0.9); transform-origin: 0 100%; transition: opacity 0.25s var(--out), transform 0.45s cubic-bezier(0.3, 1.4, 0.5, 1); pointer-events: none; }
 .s-lap .news.on { opacity: 1; transform: none; pointer-events: auto; }
-.s-lap .lt > .news { bottom: auto; top: -3.375rem; }
-.s-lap .nw { padding: 0.6875rem 0.375rem 0.6875rem 1.125rem; font-size: 0.875rem; font-weight: 500; }
+.s-lap .nw { min-width: 0; padding: 0.6875rem 0.375rem 0.6875rem 1.125rem; font-size: 0.875rem; font-weight: 500; line-height: 1.4; text-align: left; text-wrap: balance; }
 .s-lap .nw:hover { text-decoration: underline; text-underline-offset: 3px; }
 .s-lap .nx { flex: none; display: grid; place-items: center; width: 2rem; height: 2.5rem; opacity: 0.6; }
 .s-lap .nx:hover { opacity: 1; }
@@ -351,6 +350,6 @@
 
 /* Locked: the lid is down, the face stands free above the apps. */
 .s-lap[data-k="lost"][data-view="home"] .live .peep { transform: translateY(62%); }
-.s-lap[data-k="lost"] .news { top: calc(var(--W) * 0.012); }
+.s-lap[data-k="lost"] .news { top: calc(var(--W) * 0.012); bottom: auto; }
 .s-lap[data-k="lost"][data-view="home"] .home { padding-top: 11cqh; }
 .s-lap[data-k="lost"].near .frame { opacity: 0; }

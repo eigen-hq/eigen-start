@@ -19,7 +19,7 @@ test("every day of the bakery shows its first page", async ({ page }) => {
   const hello = /^(Hallo|Guten Morgen|Guten Abend), Lena\.$/; // whatever the hour
   const says: Record<string, string | RegExp> = {
     normal: hello, first: "Willkommen bei Bäckerei Krume.", many: "Alle 24", two: "Bitte neu starten", broken: "Dateien ist gerade gestört.", update: "Passwörter wird gerade aktualisiert. Alles andere läuft.",
-    empty: "Noch ist keine App für dich offen.", nodev: hello, noai: "Formbricks ist angefragt.", guest: "Bäckerei Krume hat dir 2 Apps geöffnet",
+    empty: "Noch ist keine App für dich offen.", nodev: hello, noai: "Eine Sache wartet auf dich", guest: "Bäckerei Krume hat dir 2 Apps geöffnet",
   };
   for (const [scene, text] of Object.entries(says)) {
     await page.goto(`/?scene=${scene}`);
@@ -88,16 +88,77 @@ test("an app opened to them arrives by itself, though not while nobody looks", a
   await expect(page).toHaveURL(/mock-app\/actual/);
 });
 
+test("what waits in every app is answered in one list, and can be taken back", async ({ page }) => {
+  const sent: string[] = [], row = (what: string) => page.getByRole("listitem").filter({ hasText: what }), cakes = row("80 Törtchen"), rule = row("Hygieneregel"), swap = row("tauschen");
+  page.on("request", (r) => r.url().includes("/tools/") && sent.push(new URL(r.url()).pathname));
+  await page.goto("/?scene=normal");
+  // The app says how much waits in it, and so does the tab.
+  await expect(page.locator('.home [data-app="vikunja"]')).toHaveAccessibleName(/^Aufgaben.*Eine Sache wartet auf dich/);
+  await expect(page).toHaveTitle(/^\(3\) /);
+  await page.getByRole("button", { name: "3 Dinge warten auf dich" }).click();
+  await expect(page).toHaveURL("/waiting");
+  // An answer goes out after a moment. Until then it can be taken back, and the keyboard is where it was.
+  await cakes.getByRole("button", { name: /^Zusagen/ }).press("Enter");
+  await expect(cakes).toContainText("Mach ich: Zusagen");
+  await cakes.getByRole("button", { name: /^Doch nicht/ }).press("Enter");
+  await expect(cakes.getByRole("button", { name: /^Zusagen/ })).toBeFocused();
+  // It goes out at once when the page is left. What the app refuses says why, and where it goes on.
+  await rule.getByRole("button", { name: /^Gelesen/ }).click();
+  await cakes.getByRole("button", { name: /^Zusagen/ }).click();
+  expect(sent).toEqual([]);
+  await page.evaluate(() => (Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }), document.dispatchEvent(new Event("visibilitychange"))));
+  await expect(cakes).toContainText("Erledigt");
+  await expect(rule.getByRole("alert")).toContainText("Dafür fehlt noch deine Unterschrift.");
+  await expect(rule.getByRole("link", { name: /^In Wiki ansehen/ })).toHaveAttribute("href", /mock-app\/bookstack/);
+  expect(sent.sort()).toEqual(["/v0/apps/bookstack/tools/accept", "/v0/apps/vikunja/tools/accept"]);
+  // Put off until tomorrow, and brought back.
+  await swap.getByRole("button", { name: /^Morgen wieder zeigen/ }).click();
+  await expect(swap).toContainText("Kommt morgen um 8 Uhr wieder.");
+  await expect(page).toHaveTitle(/^\(1\) /);
+  await swap.getByRole("button", { name: /^Jetzt zeigen/ }).click({ timeout: 10_000 });
+  await expect(swap.getByRole("button", { name: /^Tauschen/ })).toBeVisible();
+});
+
+test("what cannot wait is said, and what is decided elsewhere leads there", async ({ page }) => {
+  await page.goto("/?scene=many");
+  await page.getByRole("button", { name: /^Das eilt: Familie Brandt/ }).click();
+  await expect(page).toHaveURL("/waiting");
+  await expect(page.locator(".wt").first()).toContainText("Eilt");
+  await expect(page.getByText("Termine antwortet gerade nicht.")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Ansehen ?: Odoo auf Version 19/ })).toHaveAttribute("href", /\/changes\/update-odoo$/);
+  await page.getByRole("button", { name: /^Frag mich dazu: Die Rechnung/ }).click();
+  await expect(line(page)).toHaveValue(/^Zu „Die Rechnung an das Café Anton/);
+  // A guest answers the same way, and then nothing is left.
+  await page.goto("/?scene=guest");
+  await page.getByRole("button", { name: "Eine Sache wartet auf dich" }).click();
+  await page.getByRole("button", { name: /^Ja, vollständig/ }).click();
+  await expect(page.getByRole("heading", { name: "Alles erledigt." })).toBeVisible({ timeout: 15_000 });
+});
+
+test("a sign-in that ended leads to the login and back to what was typed", async ({ page }) => {
+  await page.goto("/?scene=normal");
+  await page.locator(".lt.done").waitFor();
+  await page.route(/\/v0\/(?!login)/, (r) => r.fulfill({ status: 401, json: { error: "Your sign-in ran out", code: "signed-out" } }));
+  await line(page).fill("Wie viele Torten sind für Samstag bestellt?");
+  await line(page).press("Enter");
+  await expect(page).toHaveURL(/\/mock-login\?/);
+  await page.unrouteAll();
+  await page.getByRole("link", { name: "Anmelden" }).click();
+  await expect(line(page)).toHaveValue("Wie viele Torten sind für Samstag bestellt?");
+  expect(errors.filter((e) => !/401/.test(e))).toEqual([]);
+  errors.length = 0;
+});
+
 test("asks, gets an answer, says yes to a proposal", async ({ page }) => {
   await page.goto("/?scene=normal");
   await line(page).fill("Lösche alte Aufgaben");
   await line(page).press("Enter");
   await expect(page).toHaveURL(/\/ask\/ask-/);
   await page.getByRole("button", { name: "Ja, mach das" }).click({ timeout: 15_000 });
-  await expect(page.getByText("Erledigt. Die 14 alten Aufgaben sind weg")).toBeVisible();
+  await expect(page.getByText("Erledigt. Die 14 alten Aufgaben sind weg").first()).toBeVisible();
   // A page loaded again is where it was.
   await page.reload();
-  await expect(page.getByText("Erledigt. Die 14 alten Aufgaben sind weg")).toBeVisible();
+  await expect(page.getByText("Erledigt. Die 14 alten Aufgaben sind weg").first()).toBeVisible();
 });
 
 test("locks a lost computer with the keyboard, moments after the sign-in", async ({ page }) => {
@@ -123,7 +184,7 @@ test("a guest sees their apps and nothing else", async ({ page }) => {
   await page.goto("/?scene=guest");
   await expect(page.getByText("Aufgaben")).toBeVisible();
   await expect(line(page)).toHaveCount(0);
-  expect([...new Set(calls)].sort()).toEqual(["/v0/me/apps", "/v0/whoami"]);
+  expect([...new Set(calls)].sort()).toEqual(["/v0/inbox", "/v0/me/apps", "/v0/whoami"]);
 });
 
 test("goes without a pull, without sight and with the keyboard alone", async ({ page }) => {
@@ -133,7 +194,7 @@ test("goes without a pull, without sight and with the keyboard alone", async ({ 
   await expect(said).toHaveText(/, Lena\. /);
   // Every page has a name, said when it turns.
   await page.getByRole("button", { name: /umdrehen/i }).press("Enter");
-  await expect(page).toHaveTitle(/^Lenas Laptop \|/);
+  await expect(page).toHaveTitle(/^\(3\) Lenas Laptop \|/);
   await expect(said).toHaveText("Lenas Laptop");
   // Two taps do what sliding does; a double tap is one.
   const latch = page.locator(".latch button");

@@ -12,6 +12,8 @@ The name is a working title. It stands in one place, `src/brand.ts`.
 - **Apps.** Every app the person may open, by what it is for. One they asked for shows how far it is
   and who decides; one that is new to them arrives on the open page by itself.
 - **One line.** Opens an app, finds what is written in the apps, answers questions, takes on a task.
+- **What waits for them.** One list out of every app and the platform itself, most urgent first, answered
+  right there. The number stands on the first page, on the app's tile and in the tab.
 - **Their computer.** How it is, what to do about it, and locking it when it is gone.
 - **Themselves.** Sign-in, where and how the agent writes them, what it remembers, their own AI.
 

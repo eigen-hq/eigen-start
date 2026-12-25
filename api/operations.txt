@@ -10,6 +10,10 @@ listMyRequests
 createMyRequest
 answerMyRequest
 withdrawMyRequest
+# what waits for them, there and here
+listInbox
+snoozeInbox
+callAppTool
 # what is written in them
 searchContext
 getContextEntry

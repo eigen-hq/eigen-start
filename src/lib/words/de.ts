@@ -1,14 +1,17 @@
 // Alles, was Menschen auf Deutsch lesen. Regeln: ganze Sätze, wie ein
 // Kollege redet; nie ein Name aus der Technik; jede Störung sagt, was ist,
 // warum, und was hilft.
-/** Wer davon: „Anna Weber oder Jonas Lindner“; bei vielen eine Person und die IT. */
-const or = (l: string[]) => (l.length > 3 ? `${l[0]} oder jemand anderes aus deiner IT` : l.length < 2 ? (l[0] ?? "") : `${l.slice(0, -1).join(", ")} oder ${l.at(-1)}`);
+/** Wer davon: „Anna Weber oder Jonas Lindner“; bei vielen eine Person und die anderen. */
+const or = (l: string[]) => (l.length > 3 ? `${l[0]} oder jemand anderes mit Admin-Rechten` : l.length < 2 ? (l[0] ?? "") : `${l.slice(0, -1).join(", ")} oder ${l.at(-1)}`);
+
+/** Wer hilft, wo kein Name bekannt ist. Kleine Firmen haben keine IT, aber jemanden, der sich darum kümmert. */
+const cares = "wer sich bei euch um die IT kümmert";
 
 export const de = {
   hello: (h: number, name: string) => `${h < 5 || h > 17 ? "Guten Abend" : h < 11 ? "Guten Morgen" : "Hallo"}, ${name}.`,
   company: (name: string) => name || "deiner Firma",
-  admin: "Deine IT",
-  someone: "deine IT",
+  firm: "Deine Firma",
+  someone: "jemandem mit Admin-Rechten",
   back: "Zurück",
   close: "Schließen",
   open: "Öffnen",
@@ -41,6 +44,7 @@ export const de = {
     noneQuiet: "Noch ist keine App für dich offen. Sobald eine dazukommt, steht sie hier.",
     lost: "Dein Computer ist zu.",
     lostWhy: "Deine Apps gehen hier einfach weiter.",
+    lostOut: "Melde dich hier neu an, dann gehen deine Apps weiter.",
     joining: "Gleich gehört er dir.",
     joined: "Da ist er.",
     joinedWhy: "Dein Computer gehört jetzt dazu.",
@@ -224,7 +228,7 @@ export const de = {
     // Wo eine Anfrage steht.
     sent: "Ist angefragt.",
     looking: "Deine Anfrage wird gerade angesehen.",
-    decides: (names: string[]) => (names.length ? `${or(names)} entscheidet darüber.` : "Deine IT entscheidet darüber."),
+    decides: (names: string[]) => (names.length ? `${or(names)} entscheidet darüber.` : `Darüber entscheidet, ${cares}.`),
     // Was ein Ja bringt, je nach dem, was angefragt ist.
     then: {
       app: "Bei einem Ja richte ich die App ein. Sie steht dann bei deinen Apps, und ich sage dir Bescheid.",
@@ -247,12 +251,40 @@ export const de = {
     back: "Anfrage zurücknehmen",
   },
 
+  wait: {
+    title: "Das wartet auf dich",
+    sub: (n: number) => (n > 1 ? `${n} Dinge. Was eilt, steht oben.` : n ? "Danach ist alles erledigt." : "Das war alles."),
+    count: (n: number) => (n === 1 ? "Eine Sache wartet auf dich" : `${n} Dinge warten auf dich`),
+    urgent: "Eilt",
+    due: { late: (n: number) => (n === 1 ? "Seit gestern überfällig" : `Seit ${n} Tagen überfällig`), today: "Heute noch", tomorrow: "Bis morgen", on: (d: string) => `Bis ${d}` },
+    answer: "Ich brauche kurz eine Antwort von dir.",
+    look: "Ansehen",
+    lookIn: (app: string) => `In ${app} ansehen`,
+    ask: "Frag mich dazu",
+    about: (title: string, app: string) => `Zu „${title}“${app ? ` in ${app}` : ""}: `,
+    later: "Morgen wieder zeigen",
+    back: "Kommt morgen um 8 Uhr wieder.",
+    soon: (label: string) => `Mach ich: ${label}`,
+    going: "Einen Moment",
+    done: "Erledigt",
+    failed: "Das hat nicht geklappt.",
+    more: (app: string) => `Dafür fehlt noch etwas. ${app || "Die App"} zeigt dir, was.`,
+    quiet: (apps: string[]) => `${apps.length > 1 ? `${apps.slice(0, -1).join(", ")} und ${apps.at(-1)} antworten` : `${apps[0]} antwortet`} gerade nicht. Was dort auf dich wartet, fehlt hier noch.`,
+    put: "Auf später gelegt",
+    now: "Jetzt zeigen",
+    none: "Alles erledigt.",
+    noneWhy: "Gerade wartet nichts auf dich. Kommt etwas Neues, siehst du es auf der ersten Seite.",
+    apps: "Zu deinen Apps",
+    looking: "Ich sehe in deinen Apps nach.",
+  },
+
   news: {
     hello: (name: string) => `Hallo ${name}! Frag mich alles.`,
     wait: "Ich habe eine Frage an dich.",
     done: (t: string) => `Fertig: ${t}`,
     ready: (app: string) => `${app} ist da.`,
     question: (app: string) => `Eine Frage zu ${app}.`,
+    urgent: (what: string) => `Das eilt: ${what}`,
     answer: (app: string) => `Es gibt eine Antwort zu ${app}.`,
     fresh: (apps: string[]) => (apps.length > 2 ? `Neu für dich: ${apps.length} Apps.` : `Neu für dich: ${apps.join(" und ")}.`),
     device: (name: string) => `${name} braucht dich kurz.`,
@@ -310,7 +342,7 @@ export const de = {
       ["Überall abgemeldet", "Auf anderen Geräten meldest du dich einmal neu an."],
       ["Er sperrt sich selbst", "Sobald er an und online ist. Dann kommt niemand mehr hinein."],
       ["Er ist gesperrt", "Er hat es gehört und ist zu."],
-      ["Deine IT sieht es auch", "Taucht er nicht mehr auf, kann sie ihn löschen."],
+      ["Deine Firma weiß Bescheid", "Taucht er nicht mehr auf, lässt er sich aus der Ferne löschen."],
     ],
     quiet: ["Lange nichts gehört", "Er war seit über zwei Wochen nicht an. Benutzt du ihn noch?"],
     waiting: ["Gleich weiß ich mehr", "Er meldet sich in den nächsten Minuten zum ersten Mal."],
@@ -461,7 +493,7 @@ export const de = {
     ended: "Du warst eine Weile weg. Melde dich bitte noch einmal an.",
     old: "Diese Anmeldung ist zu alt, vielleicht aus einem anderen Fenster. Melde dich bitte noch einmal an.",
     refused: "Die Anmeldung hat nicht geklappt. Versuch es bitte noch einmal.",
-    unknown: "Dein Konto ist hier noch nicht bekannt. Sag deiner IT Bescheid, dann bekommst du Zugang.",
+    unknown: "Du bist angemeldet, aber diese Seite lässt dich noch nicht herein. Versuch es in einer Minute noch einmal. Klappt es dann nicht, sag der Person Bescheid, die dich eingeladen hat.",
     title: "Hier komme ich gerade nicht weiter.",
     again: "Noch einmal anmelden",
   },
@@ -469,11 +501,11 @@ export const de = {
   over: {
     "account-closed": {
       title: "Dein Konto hier ist geschlossen.",
-      why: (company, who) => `Die Apps von ${company} gehen für dich nicht mehr auf. Ist das ein Irrtum? ${who.length ? or(who) : "Deine IT"} kann dein Konto wieder öffnen.`,
+      why: (company, who) => `Die Apps von ${company} gehen für dich nicht mehr auf. Ist das ein Irrtum? ${who.length ? `${or(who)} kann dein Konto wieder öffnen.` : `Dein Konto kann wieder öffnen, ${cares}.`}`,
     },
     "account-locked": {
       title: "Dein Konto ist gerade gesperrt.",
-      why: (_, who) => `Solange geht hier nichts auf, gelöscht ist aber nichts. ${who.length ? or(who) : "Deine IT"} kann die Sperre aufheben.`,
+      why: (_, who) => `Solange geht hier nichts auf, gelöscht ist aber nichts. ${who.length ? `${or(who)} kann die Sperre aufheben.` : `Die Sperre kann aufheben, ${cares}.`}`,
     },
     "guest-closed": {
       title: "Deine Zeit als Gast ist vorbei.",
@@ -491,7 +523,7 @@ export const de = {
     codes: {
       "rate-limited": "Das war gerade sehr viel auf einmal. Warte einen Moment und versuch es noch einmal.",
       "from-outside": "Das ist nur für Menschen, die hier arbeiten.",
-      forbidden: "Das darf dein Konto nicht. Frag deine IT, wenn du es brauchst.",
+      forbidden: `Das darf dein Konto nicht. Brauchst du es, frag, ${cares}.`,
       timeout: "Das hat zu lange gedauert. Versuch es noch einmal.",
       unavailable: "Das ist gerade nicht erreichbar. Versuch es in einer Minute noch einmal.",
       "wrong-code": "Der Code stimmt nicht. Schau noch einmal nach.",
@@ -502,7 +534,7 @@ export const de = {
       "address-in-use": "Diese Adresse benutzt hier schon jemand.",
       "shared-address": "Diese Adresse teilen sich mehrere. Nimm eine, die nur du liest.",
     } as Record<string, string>,
-    other: "Versuch es in einer Minute noch einmal. Klappt es dann nicht, sag deiner IT Bescheid.",
-    details: "Für die IT",
+    other: (who: string) => `Versuch es in einer Minute noch einmal. Klappt es dann nicht, sag ${who || "der Person"} Bescheid${who ? "" : `, ${cares.replace("wer", "die")}`}.`,
+    details: "Genauer",
   },
 };

@@ -21,13 +21,25 @@ const closes = (says: string) => async (page: Page) => {
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); // looked at again: it reads at once
   await page.getByRole("heading", { name: says }).waitFor();
 };
+const answers = async (page: Page) => {
+  const row = (what: string) => page.locator(".wt").filter({ hasText: what });
+  await row("Hygieneregel").getByRole("button", { name: /^Gelesen/ }).click();
+  await row("Hygieneregel").getByRole("alert").waitFor({ timeout: 10_000 });
+  await row("80 Törtchen").getByRole("button", { name: /^Zusagen/ }).click();
+  await row("tauschen").getByRole("button", { name: /^Morgen/ }).click();
+  await row("tauschen").getByText("Kommt morgen").waitFor();
+};
 const stops: Stop[] = [
-  ...["/", "/apps", "/ask", "/me", "/computer", "/computer/new"].map((path) => ({ scene: "normal", path })),
+  ...["/", "/apps", "/waiting", "/ask", "/me", "/computer", "/computer/new"].map((path) => ({ scene: "normal", path })),
   { scene: "normal", path: "/phone", desk: true },
   { scene: "first", path: "/" },
   { scene: "many", path: "/" },
   { scene: "many", path: "/apps" },
   { scene: "many", path: "/me" },
+  { scene: "many", path: "/waiting" },
+  { scene: "first", path: "/waiting" },
+  { scene: "guest", path: "/waiting" },
+  { scene: "normal", path: "/waiting", what: "answered, refused and put off", scope: ".s-lap", open: answers },
   { scene: "two", path: "/computer" },
   { scene: "broken", path: "/" },
   { scene: "update", path: "/" },

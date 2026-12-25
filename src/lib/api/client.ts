@@ -1,10 +1,10 @@
 // The platform API, typed from api/openapi.json. Every request carries the
 // sign-in's token; without one, or when the API refuses it, the browser goes
-// to the login, unless the token is brand new. It also says which language
-// the page speaks, so the platform answers in it.
+// to the login, unless it never took a brand-new one. It also says which
+// language the page speaks, so the platform answers in it.
 import createClient, { type Middleware } from "openapi-fetch";
 import type { components, paths } from "./schema";
-import { fresh, justSignedIn, last, LoginError, refused, signIn } from "./auth.ts";
+import { circles, fresh, justSignedIn, last, LoginError, refused, signIn } from "./auth.ts";
 import { patient } from "./patient.ts";
 import { lang, w } from "../words/index.ts";
 
@@ -33,6 +33,8 @@ let over: (e: ApiError) => void = () => {};
 /** Hears that the person's account signs in no more. */
 export const onOver = (f: typeof over) => (over = f);
 
+let taken = false; // the platform took a token of this page
+
 const auth: Middleware = {
   async onRequest({ request }) {
     // A session that ended while the page was open: the platform still knows
@@ -46,7 +48,10 @@ const auth: Middleware = {
     return request;
   },
   async onResponse({ response }) {
-    if (response.status !== 401) return undefined;
+    if (response.status !== 401) {
+      taken ||= response.ok;
+      return undefined;
+    }
     if (held.on) return new Promise<never>(() => {});
     const p = (await response.clone().json().catch(() => ({}))) as Partial<Problem>;
     if (p.code && OVER.has(p.code)) {
@@ -54,7 +59,8 @@ const auth: Middleware = {
       over(new ApiError({ ...p, error: p.error ?? "", code: p.code }, "en"));
       return new Promise<never>(() => {});
     }
-    if (justSignedIn()) throw new LoginError(w.login.unknown);
+    // It never took this new token: another login only brings the same answer. One it took until now has ended.
+    if (justSignedIn() && (!taken || circles())) throw new LoginError(w.login.unknown);
     return signIn();
   },
   onError({ error }) {

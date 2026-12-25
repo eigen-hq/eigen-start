@@ -18,6 +18,8 @@
       if (a.state) out.push({ icon: "arrow", label: w.open, run: () => ui.enter(a) });
       out.push({ icon: "go", label: w.app.newTab, href: a.url, run: () => s.countOpen(a.name) });
     }
+    const n = s.waitsIn(a.name);
+    if (n) out.push({ icon: "bell", label: w.wait.count(n), run: () => void ui.go("inbox") });
     if (a.request) {
       const id = a.request, r = s.requests.find((x) => x.id === id);
       out.push({ icon: "chat", label: w.app.how, run: () => ui.open(id) });
