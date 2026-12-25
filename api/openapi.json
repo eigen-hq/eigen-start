@@ -3,9 +3,9 @@
  "info": {
   "title": "Cell Platform API",
   "version": "0.1.0",
-  "description": "The only door into a cell for the UI, the CLI and agents. Everything\nthat changes an app (install, update, access, restore, restart, remove)\nbecomes a change request; the list of them is the change log. A change\nan admin asks for themselves is approved with the request (E-692), one\nan agent asks for when it needs no person (E-690); any other waits\nuntil an admin approves it in a call of its own. It then runs as\nbackup, change, health check and, if the app does not become healthy,\nrollback. A restart keeps spec and data, so it has no backup and no\nrollback.\n\nAuthentication: a bearer token from the cell's identity. A script signs\nin with a machine account (`POST /v0/users` with `machine: true`) and\nits app password (`POST /v0/users/{name}/tokens`): at\n`https://auth.<cell domain>/realms/cell/protocol/openid-connect/token`\nwith `grant_type=password`, `client_id=cell-api`, `username`,\n`password` and `scope=openid`. The console logs in with its own client\n(`GET /v0/login`); its tokens are valid here too.\n\nRoles come from identity groups: members of `cell-admins` may do\neverything, members of `cell-agents` work through the tools of their\nAgent (below), members of `cell-viewers` read the state of the cell only:\ncatalog, apps, their backups and access, changes, live events, machines\nand the backup target. For viewers an app's `spec` holds only `access`,\nand a change has no `patch` and, when an agent asked for it, no\n`reason`; status messages (conditions, changes, backups, events, the\nbackup check) and the backup target's `accessKey` are left out: those\ncan carry configuration values or quote logs. People and groups are\nfor admins; tasks, pods, app events and logs answer viewers with 403.\nMembers of `cell-auditors` read what viewers read, plus people, groups,\nthe security overview, the login policy and the action record, and\nchange nothing. Members of `cell-managers` read what viewers read and\napprove or reject updates, restarts and restores of apps open only to\ntheir departments and those departments' teams; `mayDecide` on a change\nsays whether the caller may decide it, and such a change they see\nwhole. A person in several of these groups gets the role that may do\nmost. Every other account\nof the identity (people who only use apps) has the role `none`: it may\nask `GET /v0/whoami` and gets 403 everywhere else.\n\nAgents work in tasks (`/v0/tasks`). Except for finding, claiming and\nfinishing tasks, every call of an agent names the task it belongs to in\nthe header `X-Cell-Task`; the API records the call as a step of the\ntask before it serves it, and changes the agent proposes name the task.\nA change call may also name its place in the task's transcript in the\nheader `X-Cell-Call` (E-184): the API records it with the step and\nanswers the same name again with 409, so an agent that restarted and\ntakes its run up again does not change twice. Such an agent sends the\nclaim's `attempt` back in the header `X-Cell-Attempt` with every call\nof the run; once a restarted agent took the run up again, the calls\nof the one before get 409.\nAn agent proposes changes only for the app of its task (403 otherwise).\nWhat the platform can undo applies itself (E-690). An operation marked\n`x-asked-for` also takes the header `X-Cell-Asked-For`: the person's\nown words that ask for the call, URL-encoded, at most 1000 characters.\nThe whole sentences around them count. When an active admin wrote them\nin the task (400 `not-asked` when nobody did), they are a clear yes\n(400 `not-clear` when they say no, set a condition or ask a question,\nor when the person took them back or limited them later, E-691; what\nthey leave out of a new account, such as an invitation, is no \"no\",\nand a call that has it all the same gets 400 `left-out`, E-899) and\nthey name what the call opens or is about (the app, a\ngroup, a person, an address), their request is the yes and the call\ndoes not wait for another.\nOperations marked `x-agent` are the agents' tools: each becomes a tool\nwith its description and its parameters and request body as arguments.\nEach agent's account belongs to an Agent resource (`cell-agent-<name>`\nfor Agent `<name>`, E-97); it takes only the kinds of tasks and the\napps its Agent names, and in a task it calls only its Agent's tools\n(403 otherwise). An account in `cell-agents` without an Agent gets 403\neverywhere.\nA call outside a running task of the agent is refused (400, 404, 409);\nthat is why every operation can answer with an error. Tasks are for\nagents and admins: results can quote logs.\n\nA person's own assistant (Claude or another MCP client) signs in\nthrough the cell's login for the MCP gateway's client (E-141). It acts\nas the person, with their role, and does everything they can do (E-710):\nthe operations marked `x-assistant` are tools of their own at\n`https://mcp.<domain>/mcp`, every other one is found with\n`findOperation` and called with `callOperation`. The record names such\ncalls \"via assistant\". A token of an agent's account answers 403.\n\nEverything is open to a person's assistant and to agents unless the\ncontract says why not. `x-closed` names the reason an operation is for\nno AI. `x-credential` marks a field only the person enters,\n`x-for-person` an answer only they read (a secret, a file): both go\nthrough a link (`getMyHandoff`). `x-needs-yes` says why the person must\nsay yes to exactly this call: it deletes for good or costs money.\n`x-opens` marks what gives rights or reach: an agent's call of it runs\nby a person's request only when their words name whom it is for.\n"
+  "description": "The only door into a cell for the UI, the CLI and agents. Everything\nthat changes an app (install, update, access, restore, restart, remove)\nbecomes a change request; the list of them is the change log. A change\nan admin asks for themselves is approved with the request (E-692), one\nan agent asks for when it needs no person (E-690); any other waits\nuntil an admin approves it in a call of its own. It then runs as\nbackup, change, health check and, if the app does not become healthy,\nrollback. A restart keeps spec and data, so it has no backup and no\nrollback.\n\nAuthentication: a bearer token from the cell's identity. A script signs\nin with a machine account (`POST /v0/users` with `machine: true`) and\nits app password (`POST /v0/users/{name}/tokens`): at\n`https://auth.<cell domain>/realms/cell/protocol/openid-connect/token`\nwith `grant_type=password`, `client_id=cell-api`, `username`,\n`password` and `scope=openid`. The console logs in with its own client\n(`GET /v0/login`); its tokens are valid here too.\n\nRoles come from identity groups: members of `cell-admins` may do\neverything, members of `cell-agents` work through the tools of their\nAgent (below), members of `cell-viewers` read the state of the cell only:\ncatalog, apps, their backups and access, changes, live events, machines\nand the backup target. For viewers an app's `spec` holds only `access`,\nand a change has no `patch` and, when an agent asked for it, no\n`reason`; status messages (conditions, changes, backups, events, the\nbackup check) and the backup target's `accessKey` are left out: those\ncan carry configuration values or quote logs. People and groups are\nfor admins; tasks, pods, app events and logs answer viewers with 403.\nMembers of `cell-auditors` read what viewers read, plus people, groups,\nthe security overview, the login policy and the action record, and\nchange nothing. Members of `cell-managers` read what viewers read and\napprove or reject updates, restarts and restores of apps open only to\ntheir departments and those departments' teams; `mayDecide` on a change\nsays whether the caller may decide it, and such a change they see\nwhole. A person in several of these groups gets the role that may do\nmost. Every other account\nof the identity (people who only use apps) has the role `none`: it may\nask `GET /v0/whoami` and gets 403 everywhere else.\n\nAgents work in tasks (`/v0/tasks`). Except for finding, claiming and\nfinishing tasks, every call of an agent names the task it belongs to in\nthe header `X-Cell-Task`; the API records the call as a step of the\ntask before it serves it, and changes the agent proposes name the task.\nA change call may also name its place in the task's transcript in the\nheader `X-Cell-Call` (E-184): the API records it with the step and\nanswers the same name again with 409, so an agent that restarted and\ntakes its run up again does not change twice. Such an agent sends the\nclaim's `attempt` back in the header `X-Cell-Attempt` with every call\nof the run; once a restarted agent took the run up again, the calls\nof the one before get 409.\nAn agent proposes changes only for the app of its task (403 otherwise).\nWhat the platform can undo applies itself (E-690). An operation marked\n`x-asked-for` also takes the header `X-Cell-Asked-For`: the person's\nown words that ask for the call, URL-encoded, at most 1000 characters.\nThe whole sentences around them count. When an active admin wrote them\nin the task (400 `not-asked` when nobody did), they are a clear yes\n(400 `not-clear` when they say no, set a condition or ask a question,\nor when the person took them back or limited them later, E-691; what\nthey leave out of a new account, such as an invitation, is no \"no\",\nand a call that has it all the same gets 400 `left-out`, E-899) and\nthey name what the call opens or is about (the app, a\ngroup, a person, an address), their request is the yes and the call\ndoes not wait for another.\nOperations marked `x-agent` are the agents' tools: each becomes a tool\nwith its description and its parameters and request body as arguments.\nEach agent's account belongs to an Agent resource (`cell-agent-<name>`\nfor Agent `<name>`, E-97); it takes only the kinds of tasks and the\napps its Agent names, and in a task it calls only its Agent's tools\n(403 otherwise). An account in `cell-agents` without an Agent gets 403\neverywhere.\nA call outside a running task of the agent is refused (400, 404, 409);\nthat is why every operation can answer with an error. Tasks are for\nagents and admins: results can quote logs.\n\nA person's own assistant (Claude or another MCP client) signs in\nthrough the cell's login for the MCP gateway's client (E-141). It acts\nas the person, with their role, and does everything they can do (E-710):\nthe operations marked `x-assistant` are tools of their own at\n`https://mcp.<domain>/mcp`, every other one is found with\n`findOperation` and called with `callOperation`. The record names such\ncalls \"via assistant\". A token of an agent's account answers 403.\n\nEverything is open to a person's assistant and to agents unless the\ncontract says why not. `x-closed` names the reason an operation is for\nno AI. `x-credential` marks a field only the person enters,\n`x-for-person` an answer only they read (a secret, a file): both go\nthrough a link (`getMyHandoff`). `x-needs-yes` says why the person must\nsay yes to exactly this call: it deletes for good or costs money.\n`x-opens` marks what gives rights or reach: an agent's call of it runs\nby a person's request only when their words name whom it is for.\n\nAn app calls for the person signed in to it what its manifest names in\n`access.platformApi`: the assistants' tools and the operations marked\n`x-app` (E-445, E-986).\n"
  },
- "x-from": "a849e431dfffe945a517aea331cdf54728d7070f",
+ "x-from": "966fe8516812421652b223c8456251bea9bd841b",
  "paths": {
   "/v0/login": {
    "get": {
@@ -823,7 +823,7 @@
    "post": {
     "operationId": "transcribe",
     "x-closed": "takes a recording of the person's voice",
-    "description": "Turns a spoken request into text with the speech model in the cell\n(E-162). The recording goes to no model provider and is not kept.\nOpen to everyone who works here (E-981).\nThe model finds the language itself. 502 when the speech model\ndoes not answer or fails; 503 while it does not run (E-700): code\nvoice-input-waits (for a machine with room, with how much it\nneeds), voice-input-off or voice-input-starts.\n",
+    "description": "Turns a spoken request into text with the speech model in the cell\n(E-162). The recording goes to no model provider and is not kept.\nOpen to everyone who works here (E-892).\nThe model finds the language itself. 502 when the speech model\ndoes not answer or fails; 503 while it does not run (E-700): code\nvoice-input-waits (for a machine with room, with how much it\nneeds), voice-input-off or voice-input-starts.\n",
     "requestBody": {
      "required": true,
      "description": "The recording, as the browser records it (WebM, Ogg, MP4, WAV and other formats ffmpeg reads), up to 25 MiB.",
@@ -1036,7 +1036,7 @@
   "/v0/me/preferences": {
    "get": {
     "operationId": "getMyPreferences",
-    "description": "How the caller wants the platform to speak to them and when it may write them (E-554): the length and words of the agents' answers in their tasks, and their quiet hours in the cell's time zone, the defaults until they set their own. warned and mail say whether and where the cell's warnings reach them. Not for agents.",
+    "description": "How the caller wants the platform to speak to them and when it may write them (E-554): their language (E-1130), the length and words of the agents' answers in their tasks, and their quiet hours in the cell's time zone, the defaults until they set their own. warned and mail say whether and where the cell's warnings reach them. Not for agents.",
     "responses": {
      "200": {
       "description": "The preferences.",
@@ -1067,7 +1067,7 @@
    },
    "put": {
     "operationId": "setMyPreferences",
-    "description": "Sets how the caller wants to be spoken to and when (E-554). The next task's agent answers so; in the quiet hours the platform mails an admin no warning that can wait and no staff request (an emergency, data at risk or nobody able to work, still comes); the console holds them. For people who get no warnings, quiet hours change nothing today. Not for agents or assistants.",
+    "description": "Sets how the caller wants to be spoken to and when (E-554), such as in German instead of English. The next task's agent answers so; in the quiet hours the platform mails an admin no warning that can wait and no staff request (an emergency, data at risk or nobody able to work, still comes); the console holds them. For people who get no warnings, quiet hours change nothing today.",
     "requestBody": {
      "required": true,
      "content": {
@@ -1426,7 +1426,7 @@
    "get": {
     "operationId": "events",
     "x-closed": "a live stream; listChanges and listInbox say the same when asked",
-    "description": "Server-sent events: one JSON `Event` per change of an app, backup,\nrestore, change request or task. A task's event says only that the\ntask moved (its phase, a step, its transcript), never what it\nholds: read that with `GET /v0/tasks/{name}`. Everyone but the\nadmins gets only the tasks of their own conversations and no\nmessages, without a role in the cell nothing else; an agent gets\nonly events of the tasks it may see, and no others. It starts with what moved in the last\nseconds, not with everything there is: read the current state\nwhen you connect, and again when the stream ended and you\nreconnect.\n",
+    "description": "Server-sent events: one JSON `Event` per change of an app, backup,\nrestore, change request or task. A task's event says only that the\ntask moved (its phase, a step, its transcript), never what it\nholds: read that with `GET /v0/tasks/{name}`. Everyone but the\nadmins gets only the tasks of their own conversations and no\nmessages, without a role in the cell nothing else but this: an\nevent of kind `Workplace` tells each person that what they see at\ntheir workplace may have moved. Its name says what to read again:\n`apps` (`listMyApps`: an app came, went, broke down or was opened\nto them or closed) or `requests` (`listMyRequests`). An agent gets\nonly events of the tasks it may see, and no others. It starts with what moved in the last\nseconds, not with everything there is: read the current state\nwhen you connect, and again when the stream ended and you\nreconnect.\n",
     "responses": {
      "200": {
       "description": "Event stream.",
@@ -1463,7 +1463,7 @@
      {
       "name": "for",
       "in": "query",
-      "description": "What the person wants to do, or what they call the app or product, in a few words, such as invoices, Trello or notes: the apps that do that job, and every app with those words in its title or name (E-845). None found does not mean that the app is not there, it may be called otherwise: look through all before you say so. Empty: all.",
+      "description": "What the person wants to do, or what they call the app or product, in a few words, such as invoices, Trello or notes: the apps that do that job, and every app with those words in its title or name (E-845) or in what it is for (E-1135). None found does not mean that the app is not there, it may be called otherwise: look through all before you say so. Empty: all.",
       "schema": {
        "type": "string",
        "maxLength": 200
@@ -2176,6 +2176,9 @@
        "type": "string"
       }
      },
+     "language": {
+      "$ref": "#/components/schemas/Language"
+     },
      "via": {
       "type": "string",
       "enum": [
@@ -2361,9 +2364,17 @@
       "type": "string",
       "description": "The app it is about; absent for the whole cell."
      },
+     "appTitle": {
+      "type": "string",
+      "description": "What people call that app; absent for one that is not there any more."
+     },
      "owner": {
       "type": "string",
       "description": "The person who shared it, who alone changes it."
+     },
+     "ownerName": {
+      "type": "string",
+      "description": "What people call them, to show instead of owner; absent where owner is no account of a person here."
      },
      "mine": {
       "type": "boolean",
@@ -2899,11 +2910,13 @@
        "Backup",
        "Restore",
        "Task",
-       "Request"
+       "Request",
+       "Workplace"
       ]
      },
      "name": {
-      "type": "string"
+      "type": "string",
+      "description": "The object's name; for a Workplace apps or requests."
      },
      "app": {
       "type": "string"
@@ -2915,6 +2928,14 @@
       "type": "string"
      }
     }
+   },
+   "Language": {
+    "type": "string",
+    "enum": [
+     "en",
+     "de"
+    ],
+    "description": "A language the platform speaks (E-1130), as a BCP 47 tag: English or German."
    },
    "Login": {
     "type": "object",
@@ -2979,7 +3000,7 @@
      },
      "usedFor": {
       "type": "string",
-      "description": "What it is for in a word, such as Files (E-562)."
+      "description": "What it is for in a word, such as Files (E-562), in the language the call asks for (Accept-Language), else the caller's: the catalog's word has it in each (E-1135), one the company chose stays as it is."
      },
      "capabilities": {
       "type": "array",
@@ -3054,6 +3075,10 @@
      "makesMailboxes": {
       "type": "boolean",
       "description": "The cell has a mail server of its own, so an admin can make mailboxes."
+     },
+     "assistant": {
+      "type": "boolean",
+      "description": "An assistant of their own in the cell talks to them by mail. Without an address and a mailbox it sleeps."
      }
     }
    },
@@ -3086,6 +3111,9 @@
        "plain",
        "technical"
       ]
+     },
+     "language": {
+      "$ref": "#/components/schemas/Language"
      },
      "quietFrom": {
       "type": "integer",
@@ -3185,6 +3213,13 @@
      "why": {
       "type": "string",
       "description": "The reason of a no, in the admin's words."
+     },
+     "deciders": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "The people who can say yes, by name and without the person themselves, while it waits for one (sent, looking); absent when it does not."
      },
      "app": {
       "$ref": "#/components/schemas/RequestedApp"
@@ -3522,6 +3557,14 @@
       ],
       "description": "plain explains technical terms; technical shows versions, limits and logs without explaining."
      },
+     "language": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/Language"
+       }
+      ],
+      "description": "The language they read (E-1130): the pages, the sign-in, the mails and the agents speak it, and apps get it with the sign-in. Taken from their browser when they first come by; left out in a change, it stays."
+     },
      "quietFrom": {
       "type": "integer",
       "minimum": 0,
@@ -3702,7 +3745,7 @@
      },
      "name": {
       "type": "string",
-      "description": "The account's name."
+      "description": "Who wrote it: what people call them, for the admins their username."
      },
      "text": {
       "type": "string"
@@ -4301,6 +4344,14 @@
         }
        }
       }
+     },
+     "language": {
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/Language"
+       }
+      ],
+      "description": "Only in the answer to a claim: the language of who reads the task's answer (E-1130), its person or, for a task nobody asked for, the company."
      },
      "attempt": {
       "type": "integer",

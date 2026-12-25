@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Plugin } from "vite";
 import { run } from "./agent.ts";
-import { blank, cell, joined, ME, newRequest, scenes, type Cell, type S, type Scene, type Talk } from "./cell.ts";
+import { blank, cell, GERMAN, joined, ME, newRequest, scenes, type Cell, type S, type Scene, type Talk } from "./cell.ts";
 
 const day = new Map<string, Cell>();
 const events = new Set<ServerResponse>(), streams = new Map<string, Set<ServerResponse>>();
@@ -30,21 +30,24 @@ class Refusal extends Error {
 const gone = () => new Refusal(404, "not-found", "It is not there any more");
 
 const view = (t: Talk) => ({ ...t, items: undefined });
-type Call = { c: Cell; id: string; at: string; q: URLSearchParams; body: Record<string, unknown> };
+type Call = { c: Cell; id: string; at: string; q: URLSearchParams; body: Record<string, unknown>; /** The page is in German. */ de: boolean };
 const task = ({ c, id }: Call) => c.tasks.find((t) => t.name === id) ?? (() => { throw gone(); })();
 const moved = (t: Talk) => events.forEach((r) => sse(r, { type: "MODIFIED", kind: "Task", name: t.name, phase: t.phase }));
 const go = (c: Cell, t: Talk, text: string) => run(c, t, text, () => moved(t), (e) => streams.get(t.name)?.forEach((r) => sse(r, e)));
 const req = ({ c, id }: Call) => c.requests.find((r) => r.id === id) ?? (() => { throw gone(); })();
 const dev = ({ c, id }: Call) => c.devices.devices.find((d) => d.id === id) ?? (() => { throw gone(); })();
 const now = () => new Date().toISOString();
+/** The platform's word that something about somebody's apps or requests moved. */
+const tell = (what: "apps" | "requests") => events.forEach((r) => sse(r, { type: "MODIFIED", kind: "Workplace", name: what }));
 const fold = (s: string) => s.toLowerCase();
 
 const routes: Record<string, (x: Call) => unknown> = {
   "GET whoami": ({ c }) => c.caller,
   "GET me/workplace": ({ c }) => c.place,
-  "GET me/apps": ({ c, q }) => {
-    const f = fold(q.get("for") ?? "");
-    return f ? [...c.apps, ...c.closed].filter((a) => fold(`${a.title} ${a.usedFor ?? ""}`).includes(f)) : c.apps;
+  "GET me/apps": ({ c, q, de }) => {
+    const f = fold(q.get("for") ?? ""), german = (a: S["MyApp"]) => GERMAN[a.usedFor ?? ""] ?? a.usedFor;
+    const l = f ? [...c.apps, ...c.closed].filter((a) => fold(`${a.title} ${a.usedFor ?? ""} ${german(a) ?? ""}`).includes(f)) : c.apps;
+    return de ? l.map((a) => ({ ...a, usedFor: german(a) })) : l;
   },
   "GET me/requests": ({ c }) => ({ items: c.requests, cursor: "1", more: false }),
   "POST me/requests": ({ c, body }) => {
@@ -53,11 +56,13 @@ const routes: Record<string, (x: Call) => unknown> = {
     c.requests.push(r);
     return r;
   },
-  "POST me/requests/*/messages": (x) => Object.assign(req(x), { state: "looking", messages: [...req(x).messages, { at: now(), from: "you", name: "Lena Krämer", text: String(x.body.text) }], changedAt: now() }),
-  "POST me/requests/*/withdraw": (x) => Object.assign(req(x), { state: "withdrawn", next: [], changedAt: now() }),
+  "POST me/requests/*/messages": (x) => Object.assign(req(x), { state: "looking", deciders: x.c.place.admins, messages: [...req(x).messages, { at: now(), from: "you", name: "Lena Krämer", text: String(x.body.text) }], changedAt: now() }),
+  "POST me/requests/*/withdraw": (x) => Object.assign(req(x), { state: "withdrawn", next: [], deciders: undefined, changedAt: now() }),
   "GET context": ({ c, q }) => {
+    // What holds every word comes first; what holds some is a guess, as the platform marks it.
     const f = fold(q.get("q") ?? "").split(/\s+/).filter((w) => w.length > 1);
-    return c.entries.filter((e) => f.some((w) => fold(`${e.title} ${e.body}`).includes(w))).map((e) => ({ ...e, body: undefined, snippet: e.body?.split("\n")[0] }));
+    const has = (e: S["ContextEntry"]) => f.filter((w) => fold(`${e.title} ${e.body}`).includes(w)).length;
+    return c.entries.filter(has).sort((a, b) => has(b) - has(a)).map((e) => ({ ...e, body: undefined, snippet: e.body?.split("\n")[0], ...(has(e) < f.length && { similar: true }) }));
   },
   "GET context/*": ({ c, id }) => c.entries.find((e) => e.id === id) ?? (() => { throw gone(); })(),
   "GET tasks": ({ c }) => c.tasks.map(view),
@@ -105,7 +110,7 @@ const routes: Record<string, (x: Call) => unknown> = {
   "DELETE me/devices/*/lost": (x) => Object.assign(dev(x), { state: "good", lost: undefined, locked: undefined }),
   "DELETE me/devices/*": ({ c, id }) => void (c.devices.devices = c.devices.devices.filter((d) => d.id !== id)),
   "GET me/preferences": ({ c }) => c.prefs,
-  "PUT me/preferences": ({ c, body }) => Object.assign(c.prefs, body),
+  "PUT me/preferences": ({ c, body }) => ((c.caller.language = (body as S["Preferences"]).language ?? c.caller.language), Object.assign(c.prefs, body)),
   "GET me/notes": ({ c }) => c.notes,
   "DELETE me/notes/*": ({ c, id }) => void Object.assign(c.notes.find((n) => n.id === id)!, { retiredAt: now() }),
   "POST me/notes/*/restore": ({ c, id }) => Object.assign(c.notes.find((n) => n.id === id)!, { retiredAt: undefined }),
@@ -167,6 +172,15 @@ export function mock(): Plugin {
         const c = day.get(whose(r)) ?? cell(sceneOf(r), Date.now(), url.origin);
         day.set(whose(r), c);
         if (day.size > 200) day.delete(day.keys().next().value!);
+        // Anna opens the cash book to them, as she would in the console.
+        if (p === "/mock-open") {
+          c.apps = [...c.apps, ...c.closed.map((a) => ({ ...a, closed: undefined, url: `${url.origin}/mock-app/${a.name}` }))];
+          c.requests = c.requests.map((x) => (c.closed.some((a) => a.name === x.app?.name) ? { ...x, state: "ready" as const, next: [], deciders: undefined, changedAt: now() } : x));
+          c.closed = [];
+          tell("apps");
+          tell("requests");
+          return void res.end("Open.");
+        }
         if (p.startsWith("/mock-file/")) {
           c.joins = 1;
           res.setHeader("Content-Disposition", `attachment; filename="${p.slice(11)}"`);
@@ -185,7 +199,7 @@ export function mock(): Plugin {
         const f = keys.map((k) => routes[`${r.method} ${k}`]).find(Boolean);
         try {
           if (!f) throw new Refusal(501, "not-in-mock", `The mock does not play ${r.method} ${p}`);
-          const out = f({ c, id: parts[parts[0] === "me" ? (parts[1] === "sign-in" ? 3 : 2) : 1] ?? "", at: parts[3] ?? "", q: url.searchParams, body: await read(r) });
+          const out = f({ c, id: parts[parts[0] === "me" ? (parts[1] === "sign-in" ? 3 : 2) : 1] ?? "", at: parts[3] ?? "", q: url.searchParams, body: await read(r), de: /^de/.test(r.headers["accept-language"] ?? "") });
           res.statusCode = out === undefined ? 204 : 200;
           if (out === undefined) return void res.end();
           res.setHeader("Content-Type", "application/json");

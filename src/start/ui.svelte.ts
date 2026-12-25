@@ -11,7 +11,7 @@ import { lang, w } from "../lib/words/index.ts";
 import type { Logo } from "@cell/ui/logos";
 import type { Mood } from "@cell/ui/mascot";
 import { begin, Conversation } from "./conversation.svelte.ts";
-import { find, item, type Item } from "./shelf.ts";
+import { find, fold, item, type Item } from "./shelf.ts";
 import { title } from "./computers.ts";
 import type { World, News } from "./world.svelte.ts";
 
@@ -33,6 +33,9 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)");
 export const still = () => calm.matches;
 export const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
+/** Found by its meaning, not by the words: it may be about something else. */
+const vague = (h: Hit) => h.kind === "doc" && !!h.doc.similar;
+
 const PATH: Record<View, string> = { home: "/", all: "/apps", work: "/ask", me: "/me", back: "/computer", mob: "/phone" };
 
 export class Ui {
@@ -42,7 +45,7 @@ export class Ui {
   q = $state("");
   /** Shows only what lies in this app. */
   only = $state("");
-  sel = $state(-1);
+  private at = $state<number | null>(null);
   /** The conversation or request that shows. */
   talk = $state("");
   /** Asked just now, while the conversation does not exist yet. */
@@ -104,7 +107,7 @@ export class Ui {
     if (v !== "work" || mode !== "talk") this.leaveTalk();
     this.view = v;
     this.mode = mode;
-    this.sel = mode === "hits" ? 0 : -1;
+    this.at = null;
   }
   go = (v: View, mode: Mode = "start") => {
     this.live = this.done = true;
@@ -151,7 +154,7 @@ export class Ui {
       void this.go("work", mode);
       this.q = text;
     } else this.mode = mode;
-    this.sel = q ? 0 : -1;
+    this.at = null;
     clearTimeout(this.soon);
     if (q.length < 2) return void ((this.docs = []), (this.closed = []), (this.looking = false));
     this.looking = true;
@@ -172,7 +175,11 @@ export class Ui {
     this.looking = false;
   }
 
-  /** What the line offers, in the order the arrow keys walk through. */
+  /**
+   * What the line offers, in the order the arrow keys walk through: apps
+   * first, then what I can do about it, then what is written about it; who
+   * writes a sentence wants it done. A guess always comes last.
+   */
   hits: Hit[] = $derived.by(() => {
     const q = this.q.trim(), ai = this.w.ai;
     if (this.mode === "start") return ai ? this.ideas.map(([, text]) => ({ kind: "idea" as const, key: text, text })) : [];
@@ -183,8 +190,27 @@ export class Ui {
     const docs: Hit[] = this.docs.filter((d) => !this.only || (d.app ?? "") === this.only).slice(0, 7).map((doc) => ({ kind: "doc", key: `d:${doc.id}`, doc }));
     const closed: Hit[] = this.only ? [] : this.closed.slice(0, 2).map((app) => ({ kind: "closed", key: `c:${app.name}`, app }));
     const ask: Hit[] = this.only ? [] : ai ? [{ kind: "ask", key: "ask", text: q }] : !apps.length && !this.looking ? [{ kind: "new", key: "new", text: q }] : [];
-    return sentence ? [...ask, ...docs, ...apps, ...closed] : apps.length || closed.length ? [...apps, ...closed, ...ask, ...docs] : [...docs.slice(0, 3), ...ask, ...docs.slice(3)];
+    const about = docs.filter((h) => !vague(h)), like = docs.filter(vague);
+    if (!ai) {
+      // Without an agent all I can do is ask for an app: what is called like that goes first, what only mentions it after.
+      const called = about.filter((h) => h.kind === "doc" && fold(q).split(/\s+/).every((x) => fold(h.doc.title).includes(x)));
+      return [...apps, ...closed, ...called, ...ask, ...about.filter((h) => !called.includes(h)), ...like];
+    }
+    return sentence ? [...ask, ...about, ...apps, ...closed, ...like] : [...apps, ...closed, ...ask, ...about, ...like];
   });
+  /** What Enter takes: what they moved to, else the first. Not a guess, and no request to a colleague while something they may mean is there. */
+  get sel() {
+    const h = this.mode === "hits" ? this.hits[0] : undefined;
+    return this.at ?? (!h || vague(h) || (h.kind === "new" && this.hits.length > 1) ? -1 : 0);
+  }
+  set sel(i: number) {
+    this.at = i;
+  }
+  /** Shows only what lies in one app; the same again shows all. */
+  within = (app: string) => {
+    this.only = this.only === app ? "" : app;
+    this.at = null;
+  };
   /** Where hits lie, and how many. */
   places = $derived.by(() => {
     const by = new Map<string, number>();
@@ -206,7 +232,8 @@ export class Ui {
     }
     const hit = this.mode === "hits" ? this.hits[this.sel] : undefined;
     if (hit) return this.take(hit);
-    if (this.w.ai) void this.ask(text);
+    if (this.w.ai) return void this.ask(text);
+    if (this.hits.length) this.sel = 0; // the next Enter takes it
   };
   take = (h: Hit, el?: Element | null) => {
     if (h.kind === "app") return h.app.state ? this.showMenu(h.app, el ?? this.root.querySelector(`[data-key="${CSS.escape(h.key)}"]`)) : this.enter(h.app, el);
@@ -283,6 +310,7 @@ export class Ui {
     const t = this.w.talks.find((x) => x.id === id);
     if (t) this.w.see(`${t.id}:${t.at}`);
     const put = () => {
+      if (this.mode === "hits") this.q = ""; // what they looked for is no message to anybody
       this.set("work", "talk");
       this.leaveTalk();
       if (this.w.requests.some((r) => r.id === id)) this.talk = id;
@@ -446,7 +474,8 @@ export class Ui {
     else if (n.go.to === "app") {
       const a = this.w.item(n.go.id!);
       if (a) this.enter(a);
-    } else void this.fresh();
+    } else if (n.go.to === "apps") void this.go("all");
+    else void this.fresh();
   };
   mood: Mood = $derived.by(() => {
     if (this.listening) return "listen";

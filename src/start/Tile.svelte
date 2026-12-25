@@ -5,7 +5,7 @@
   import type { Item } from "./shelf.ts";
   import type { Ui } from "./ui.svelte.ts";
   let { ui, app, i = 0, wide = false }: { ui: Ui; app: Item; i?: number; /** With what one does in it beside the name. */ wide?: boolean } = $props();
-  const landed = $derived(!app.state && !ui.w.often[app.name] && ui.w.requests.some((r) => r.state === "ready" && r.app?.name === app.name && Date.now() - new Date(r.changedAt).getTime() < 3600_000));
+  const landed = $derived(!app.state && !ui.w.often[app.name] && (ui.w.isNew(app.name, 3600_000) || ui.w.requests.some((r) => r.state === "ready" && r.app?.name === app.name && Date.now() - new Date(r.changedAt).getTime() < 3600_000)));
   const more = $derived(app.note || app.use || app.product);
   let hold: ReturnType<typeof setTimeout> | undefined, held = false;
   function touch(e: TouchEvent) {

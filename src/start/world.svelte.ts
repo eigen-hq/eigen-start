@@ -7,20 +7,23 @@ import { called } from "../lib/api/auth.ts";
 import { keep } from "../lib/keep.ts";
 import { follow } from "../lib/live.ts";
 import { coalesce } from "@cell/ui/newest";
-import { w } from "../lib/words/index.ts";
+import { speak, w } from "../lib/words/index.ts";
 import { onDay } from "../lib/dates.ts";
 import { fresh, kind, says, shown, title, type Device, type Kind } from "./computers.ts";
 import { shelf, type App, type Item, type Request } from "./shelf.ts";
 import { later, talks, theirs, type Promised, type Task } from "./talks.ts";
 
 type S = Schemas;
-export type News = { key: string; text: string; go: { to: "talk" | "computer" | "app" | "ask"; id?: string }; mood: "happy" | "ask" | "worry" | "hello" };
+/** key: what it is about, several with spaces between; once seen it stays away. */
+export type News = { key: string; text: string; go: { to: "talk" | "computer" | "app" | "apps" | "ask"; id?: string }; mood: "happy" | "ask" | "worry" | "hello" };
 
 const DAY = 86_400_000;
 const seen = keep<string[]>("seen", []);
 const since = keep<number>("since", 0);
 const opened = keep<Record<string, number>>("opened", {});
 const here = keep<string>("computer", "");
+/** The apps this browser has shown them, and since when; 0 for those of the first look. */
+const met = keep<Record<string, number> | null>("met", null);
 
 export class World {
   who = $state.raw<S["Caller"]>()!;
@@ -46,6 +49,7 @@ export class World {
   private seen = $state<string[]>(seen.get());
   private opened = $state.raw(opened.get());
   private here = $state(here.get());
+  private met = $state.raw(met.get() ?? {});
   private ends: (() => void)[] = [];
   /** A task moved: whoever shows it reads it again. */
   onTask: (name: string) => void = () => {};
@@ -96,6 +100,8 @@ export class World {
   async start(): Promise<void> {
     if (!since.get()) since.set(Date.now());
     this.who = must(await api.GET("/v0/whoami"));
+    // Their account may say another language than their browser: the page starts over in it.
+    if (this.who.language) await speak(this.who.language);
     await Promise.all([this.readApps(), ...(this.guest ? [] : [this.readPlace(), this.readRequests(), this.readTalks(), this.readComputers()])]);
     this.ready = true;
     this.keepCurrent();
@@ -105,7 +111,13 @@ export class World {
     this.ends = [];
   }
 
-  readApps = async () => void (this.apps = must(await api.GET("/v0/me/apps")));
+  readApps = async () => {
+    this.apps = must(await api.GET("/v0/me/apps"));
+    const more = this.apps.filter((a) => !(a.name in this.met));
+    if (!more.length && met.get()) return;
+    this.met = { ...this.met, ...Object.fromEntries(more.map((a) => [a.name, met.get() ? Date.now() : 0])) };
+    met.set(this.met);
+  };
   readPlace = async () => void (this.place = must(await api.GET("/v0/me/workplace")));
   readRequests = async () => {
     const all: Request[] = [];
@@ -135,52 +147,89 @@ export class World {
     await Promise.all(own);
   };
 
-  /** Follows what moves: conversations at once, the rest in a rhythm that fits what is under way. */
+  /**
+   * Follows what moves while somebody looks, and catches up when they are
+   * back. The platform tells an open page that something of theirs moved, so
+   * the page reads just that, within a second or two; a slow round finds
+   * what nobody told it.
+   */
   private keepCurrent() {
-    const all = coalesce(async () => {
+    const reads = { apps: this.readApps, requests: this.readRequests, computers: this.readComputers, talks: this.readTalks };
+    type What = keyof typeof reads;
+    const due = new Set<What>();
+    const some = coalesce(async () => {
+      const now = [...due];
+      due.clear();
+      if (!now.length) return;
       try {
-        await Promise.all([this.readApps(), ...(this.guest ? [] : [this.readRequests(), this.readComputers()])]);
+        await Promise.all(now.map((x) => reads[x]()));
         this.away = null;
       } catch (e) {
+        now.forEach((x) => due.add(x)); // with the next round, which comes sooner now
         this.away = e;
       }
     });
-    let timer: ReturnType<typeof setTimeout>;
-    const again = () => {
-      const busy = !!this.away || this.items.some((i) => i.state) || this.computers?.devices.some((d) => d.state === "waiting" || (d.lost && !d.locked));
-      timer = setTimeout(() => (document.visibilityState === "visible" && all.run(), again()), busy ? 12_000 : 90_000);
+    let soon: ReturnType<typeof setTimeout> | undefined, at = 0;
+    const looking = () => document.visibilityState === "visible";
+    /** Reads these in a moment, together with whatever else moves until then; out of sight it only takes note. */
+    const moved = (ms: number, ...what: What[]) => {
+      what.forEach((x) => due.add(x));
+      if (!looking() || (soon && at <= Date.now() + ms)) return;
+      clearTimeout(soon);
+      at = Date.now() + ms;
+      soon = setTimeout(() => ((soon = undefined), void some.run()), ms);
     };
-    again();
-    const back = () => document.visibilityState === "visible" && all.run();
-    document.addEventListener("visibilitychange", back);
-    this.ends.push(() => clearTimeout(timer), () => document.removeEventListener("visibilitychange", back), all.stop);
-    if (this.guest || !this.who.agentReady) return;
-    const list = coalesce(() => this.readTalks().catch((e: unknown) => void (this.away = e)));
-    let soon: ReturnType<typeof setTimeout> | undefined;
-    const moved = () => (clearTimeout(soon), (soon = setTimeout(list.run, 350)));
-    this.ends.push(
-      follow(
+    const all: What[] = this.guest ? ["apps"] : ["apps", "requests", "computers"];
+
+    let last = Date.now();
+    const round = setInterval(() => {
+      const waits = this.away || this.computers?.devices.some((d) => d.state === "waiting" || (d.lost && !d.locked)), setup = this.items.some((i) => i.state === "new");
+      if (Date.now() - last < (waits ? 12_000 : setup ? 30_000 : 90_000)) return;
+      last = Date.now();
+      moved(0, ...all);
+    }, 3000);
+
+    // Many pages hear of the same app at the same moment: each asks a little earlier or later.
+    const jitter = (ms: number) => Math.random() * ms;
+    let quit: (() => void) | undefined, rest: ReturnType<typeof setTimeout> | undefined;
+    const listen = () =>
+      (quit ??= follow(
         (signal) => api.GET("/v0/events", { parseAs: "stream", signal }),
         (e) => {
-          if (e.kind !== "Task") return;
-          this.onTask(e.name);
-          moved();
+          if (e.kind === "Task") return this.onTask(e.name), moved(350, "talks");
+          if (e.kind === "Workplace") moved(300 + jitter(900), e.name === "requests" ? "requests" : "apps");
         },
-        () => (moved(), this.onTask("")),
-      ),
-      () => clearTimeout(soon),
-      list.stop,
-    );
+        () => (this.onTask(""), moved(350 + jitter(1500), "talks", ...all)),
+      ));
+    if (!this.guest) listen();
+    const turned = () => {
+      clearTimeout(rest);
+      if (!looking()) {
+        clearTimeout(soon);
+        soon = undefined;
+        // A look at another tab is short; for who stays away no line is kept open.
+        return void (rest = setTimeout(() => (quit?.(), (quit = undefined)), 60_000));
+      }
+      moved(0, ...all);
+      if (this.guest || quit) return;
+      listen();
+      moved(0, "talks");
+      this.onTask("");
+    };
+    document.addEventListener("visibilitychange", turned);
+    this.ends.push(() => (clearInterval(round), clearTimeout(soon), clearTimeout(rest)), () => quit?.(), () => document.removeEventListener("visibilitychange", turned), some.stop);
   }
 
   /* ---- What is new ---- */
 
-  see(...keys: string[]) {
-    const more = keys.filter((k) => !this.seen.includes(k));
+  see(key: string) {
+    const more = key.split(" ").filter((k) => !this.seen.includes(k));
     if (!more.length) return;
     this.seen = [...this.seen, ...more].slice(-300);
     seen.set(this.seen);
   }
+  /** An app that was opened to them lately and that they have not been in. */
+  isNew = (app: string, within = 3 * DAY) => !this.opened[app] && (this.met[app] ?? 0) > Date.now() - within;
   /** The one thing worth a word over the lid; what waits for the person first. */
   news: News | null = $derived.by(() => {
     if (!this.ready) return null;
@@ -197,6 +246,10 @@ export class World {
       if (t.st === "wait") l.unshift({ key: `${t.id}:${t.at}`, text: w.news.wait, go: { to: "talk", id: t.id }, mood: "ask" });
       if (t.st === "done" && t.at > after) l.push({ key: `${t.id}:${t.at}`, text: w.news.done(t.title), go: { to: "talk", id: t.id }, mood: "happy" });
     }
+    // An app they asked for has its own word above.
+    const asked = new Set(this.requests.filter((r) => r.state === "ready" && is(r.changedAt)).map((r) => r.app?.name));
+    const fresh = this.items.filter((i) => i.url && !i.state && !i.own && this.isNew(i.name) && !asked.has(i.name) && !this.seen.includes(`new:${i.name}`));
+    if (fresh.length) l.push({ key: fresh.map((i) => `new:${i.name}`).join(" "), text: w.news.fresh(fresh.map((i) => i.label)), go: fresh.length > 1 ? { to: "apps" } : { to: "app", id: fresh[0]!.name }, mood: "happy" });
     const m = this.mine;
     if (m && kind(m) === "todo") l.push({ key: `${m.id}:${m.issues.map((i) => i.key).join()}`, text: w.news.device(title(m)), go: { to: "computer", id: m.id }, mood: "worry" });
     if (this.first && this.ai) l.push({ key: "hello", text: w.news.hello(this.name), go: { to: "ask" }, mood: "hello" });

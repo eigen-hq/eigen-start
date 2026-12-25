@@ -12,6 +12,9 @@
   const app = $derived((r.app && ui.w.item(r.app.name)) ?? coming(r) ?? (r.app ? item({ name: r.app.name, title: r.app.title, url: r.app.url, capabilities: [] }) : undefined));
   const title = $derived(app?.label ?? r.title);
   const says = $derived(r.state === "ready" ? w.request.ready(title) : w.request[r.state]);
+  // Who says yes, and what happens then: nobody has to ask around the office.
+  const waits = $derived(r.state === "sent" || r.state === "looking"), own = $derived(ui.w.who.role === "admin" && ui.w.place.console);
+  const decides = $derived(own ? w.request.yours : w.request.decides(r.deciders ?? ui.w.place.admins));
   // What came while one looks at it is said.
   let seen = "";
   $effect(() => {
@@ -34,13 +37,14 @@
     <div class="tk-a came">
       <h2 class="vh">{w.talk.answer}</h2>
       {#if r.state === "declined" && r.why}<div class="tk-an"><span class="av" data-i={letters(ui.w.place.admins[0] ?? "IT")}></span><div><small>{ago(r.changedAt)}</small><p>{r.why}</p></div></div>{/if}
-      <p>{says}</p>
+      <p>{says}{#if waits}{" "}{decides}{/if}</p>
+      {#if waits}<p>{w.request.then[r.kind]}</p>{/if}
       {#if app && r.state !== "withdrawn" && r.state !== "declined"}
         {#if app.url}
           <a class="crd" href={app.url} onclick={(e) => ui.tap(e, app)}><AppIcon title={app.label} mark={app.mark} size={44} /><span><b>{app.label}</b><small>{app.product || app.use || w.app.signedIn}</small></span></a>
         {:else}<div class="crd"><AppIcon title={app.label} mark={app.mark} class={app.state} size={44} /><span><b>{app.label}</b><small>{app.note}</small></span></div>{/if}
       {/if}
-      {#if r.next.includes("withdraw")}<div class="bts"><button class="b" onclick={() => ui.w.withdraw(r.id).catch(ui.oops)}>{w.request.back}</button></div>{/if}
+      {#if r.next.includes("withdraw")}<div class="bts">{#if waits && own}<a class="b p" href={new URL(`changes/requests/${r.id}`, own).href}>{w.request.decide}</a>{/if}<button class="b" onclick={() => ui.w.withdraw(r.id).catch(ui.oops)}>{w.request.back}</button></div>{/if}
     </div>
   </div>
 </div>

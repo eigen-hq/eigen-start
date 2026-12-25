@@ -11,7 +11,7 @@
   import { onDay } from "../lib/dates.ts";
   import { fault } from "../lib/fault.ts";
   import { look, setLook, type Look } from "../lib/look.svelte.ts";
-  import { w } from "../lib/words/index.ts";
+  import { lang, LANGUAGES, speak, w } from "../lib/words/index.ts";
   import type { Ui } from "./ui.svelte.ts";
   let { ui }: { ui: Ui } = $props();
   const s = $derived(ui.w);
@@ -35,7 +35,8 @@
       ui.tell(w.me.mailDone(s.mail!.address));
     } catch (e) {
       code = "";
-      if (codeOf(e) in w.fail.codes) wrong = fault(e).why;
+      const f = fault(e);
+      if (codeOf(e) in w.fail.codes) wrong = f.title === w.fail.title ? f.why : `${f.title} ${f.why}`;
       else ui.oops(e);
     }
   }
@@ -105,6 +106,10 @@
         {#each s.notes as n (n.id)}<div class="rw nt"><span>{n.text}</span><button class="stp on" aria-label="{w.me.forget}: {n.text}" title={w.me.forget} onclick={() => forget(n.id)}><Icon name="x" size={14} /></button></div>{:else}<p class="none">{w.me.notesNone}</p>{/each}
       </section>
     {/if}
+    <section><h2>{w.me.language}</h2>
+      <div class="seg" role="radiogroup" aria-label={w.me.language}>{#each LANGUAGES as l (l)}<button role="radio" lang={l} aria-checked={lang === l} onclick={() => lang !== l && doing(s.setPrefs({ language: l }).then(() => speak(l)))}>{w.me.languages[l]}</button>{/each}</div>
+      <p class="none">{w.me.languageWhy}</p>
+    </section>
     <section><h2>{w.me.look}</h2>
       <div class="seg" role="radiogroup" aria-label={w.me.look}>{#each ["system", "light", "dark"] as Look[] as l (l)}<button role="radio" aria-checked={look.is === l} onclick={() => setLook(l)}>{w.me.looks[l]}</button>{/each}</div>
     </section>

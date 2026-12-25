@@ -34,6 +34,9 @@ export type Cell = {
   entries: S["ContextEntry"][];
 };
 
+/** What the platform's catalog says in German; another word is the company's own, the same in every language. */
+export const GERMAN: Record<string, string> = { Files: "Dateien", Passwords: "Passwörter", Tasks: "Aufgaben", "Letters and receipts": "Briefe und Belege", "Visitor analytics": "Besucherzahlen", Notes: "Notizen" };
+
 const app = (host: string) => (name: string, title: string, usedFor: string, cap: Cap, more: Partial<S["MyApp"]> = {}): S["MyApp"] => ({
   name, title, usedFor, url: `${host}/mock-app/${name}`, capabilities: [{ capability: cap, title: usedFor }], ...more,
 });
@@ -46,12 +49,12 @@ function apps(host: string) {
       a("nextcloud", "Nextcloud", "Files", "file-storage", { logo: "nextcloud" }),
       a("element", "Element", "Chat", "chat", { usedFor: "Chat" }),
       a("bookstack", "BookStack", "Wiki", "wiki", { logo: "bookstack" }),
-      a("vaultwarden", "Vaultwarden", "Passwörter", "passwords"),
+      a("vaultwarden", "Vaultwarden", "Passwords", "passwords"),
     ],
     more: [
       a("vikunja", "Vikunja", "Tasks", "projects", { logo: "vikunja" }),
       a("schichtplan", "Schichtplan", "", "staff", { usedFor: undefined }),
-      a("paperless", "Paperless-ngx", "Belege", "document-archive"),
+      a("paperless", "Paperless-ngx", "Letters and receipts", "document-archive"),
       a("jitsi", "Jitsi Meet", "Videoanrufe", "video-calls"),
       a("immich", "Immich", "Fotos", "photos"),
     ],
@@ -65,24 +68,26 @@ function apps(host: string) {
   };
 }
 
+const NAMES: Record<string, string> = { "anna.weber": "Anna Weber", "jonas.lindner": "Jonas Lindner", "murat.yildiz": "Murat Yildiz", "greta.hoff": "Greta Hoff", [ME]: "Lena Krämer" };
 const entry = (now: number, host: string) => (id: string, app: string, title: string, body: string, owner: string, days: number, more: Partial<S["ContextEntry"]> = {}): S["ContextEntry"] => ({
-  id, app, title, body, owner, mine: owner === ME, readers: ["everyone"], ref: `${host}/mock-app/${app}?open=${id}`, createdAt: iso(now - days * DAY), updatedAt: iso(now - days * DAY), ...more,
+  id, app, title, body, owner, ownerName: NAMES[owner], mine: owner === ME, readers: ["everyone"], ref: `${host}/mock-app/${app}?open=${id}`, createdAt: iso(now - days * DAY), updatedAt: iso(now - days * DAY), ...more,
 });
 
 function entries(now: number, host: string): S["ContextEntry"][] {
   const e = entry(now, host);
   return [
-    e("vertrag", "nextcloud", "Rahmenvertrag Mühle Hartmann.pdf", "Weizenmehl 550 zu 0,48 € je Kilo, gültig bis Jahresende. Lieferung dienstags und freitags vor 5 Uhr.", "Anna Weber", 340, { kind: "document" }),
-    e("chat-h", "element", "Hartmann will ab Januar 0,51 €", "Hab mit der Mühle Hartmann telefoniert: ab Januar 0,51 € je Kilo, wenn wir beim Weizenmehl bleiben.", "Murat Yildiz", 3),
-    e("aufg-h", "vikunja", "Neuen Preis mit Mühle Hartmann aushandeln", "Vor Vertragsende klären, auch die Lieferzeit am Freitag.", "Anna Weber", 2, { kind: "ticket" }),
-    e("re-h", "paperless", "Rechnung Mühle Hartmann, Dezember", "2.675 kg Weizenmehl 550, vier Lieferungen, 1.284,00 €.", "Anna Weber", 5, { kind: "document" }),
-    e("roggen", "bookstack", "Roggenmischbrot, 40 Stück", "14 kg Roggenmehl 1150, 6 kg Weizenmehl 550, 9 kg Sauerteig, 11 l Wasser, 400 g Salz.", "Murat Yildiz", 60),
-    e("dinkel", "bookstack", "Dinkelvollkornbrot, 30 Stück", "12 kg Dinkelvollkornmehl, 6 kg Vorteig, Quellstück über Nacht. Das Brot braucht 70 Minuten.", "Murat Yildiz", 41),
-    e("ofen", "bookstack", "Ofen 2 heizt nicht: was tun", "Erst die Sicherung im Flur, dann die Tür zweimal schließen. Hilft das nicht, Keller Backtechnik anrufen.", "Jonas Lindner", 120),
-    e("allergene", "office", "Allergene Winter", "Alle Brote und Sorten mit Gluten, Nuss, Ei und Milch, zum Aushängen.", "Greta Hoff", 1, { kind: "document" }),
-    e("preise", "office", "Preisliste ab Januar", "Brote plus 10 Cent, Brötchen bleiben.", "Anna Weber", 4, { kind: "document" }),
-    e("schicht", "schichtplan", "Woche vom 28. Dezember", "Lena: Montag, Dienstag und Donnerstag, 6 bis 14 Uhr.", "Anna Weber", 1),
-    e("urlaub", "bookstack", "Urlaub beantragen", "Trag die Tage im Schichtplan ein. Anna sagt innerhalb von zwei Tagen Bescheid.", "Anna Weber", 200),
+    e("vertrag", "nextcloud", "Rahmenvertrag Mühle Hartmann.pdf", "Weizenmehl 550 zu 0,48 € je Kilo, gültig bis Jahresende. Lieferung dienstags und freitags vor 5 Uhr.", "anna.weber", 340, { kind: "document" }),
+    e("chat-h", "element", "Hartmann will ab Januar 0,51 €", "Hab mit der Mühle Hartmann telefoniert: ab Januar 0,51 € je Kilo, wenn wir beim Weizenmehl bleiben.", "murat.yildiz", 3),
+    e("aufg-h", "vikunja", "Neuen Preis mit Mühle Hartmann aushandeln", "Vor Vertragsende klären, auch die Lieferzeit am Freitag.", "anna.weber", 2, { kind: "ticket" }),
+    e("re-h", "paperless", "Rechnung Mühle Hartmann, Dezember", "2.675 kg Weizenmehl 550, vier Lieferungen, 1.284,00 €.", "anna.weber", 5, { kind: "document" }),
+    e("roggen", "bookstack", "Roggenmischbrot, 40 Stück", "14 kg Roggenmehl 1150, 6 kg Weizenmehl 550, 9 kg Sauerteig, 11 l Wasser, 400 g Salz.", "murat.yildiz", 60),
+    e("dinkel", "bookstack", "Dinkelvollkornbrot, 30 Stück", "12 kg Dinkelvollkornmehl, 6 kg Vorteig, Quellstück über Nacht. Das Brot braucht 70 Minuten.", "murat.yildiz", 41),
+    e("ofen", "bookstack", "Ofen 2 heizt nicht: was tun", "Erst die Sicherung im Flur, dann die Tür zweimal schließen. Hilft das nicht, Keller Backtechnik anrufen.", "jonas.lindner", 120),
+    e("allergene", "office", "Allergene Winter", "Alle Brote und Sorten mit Gluten, Nuss, Ei und Milch, zum Aushängen.", "greta.hoff", 1, { kind: "document" }),
+    e("preise", "office", "Preisliste ab Januar", "Brote plus 10 Cent, Brötchen bleiben.", "anna.weber", 4, { kind: "document" }),
+    e("schicht", "schichtplan", "Woche vom 28. Dezember", "Lena: Montag, Dienstag und Donnerstag, 6 bis 14 Uhr.", "anna.weber", 1),
+    e("urlaub", "bookstack", "Urlaub beantragen", "Trag die Tage im Schichtplan ein. Anna sagt innerhalb von zwei Tagen Bescheid.", "anna.weber", 200),
+    e("firma", "", "Was Bäckerei Krume macht", "Wir backen in der dritten Generation: Brot, Brötchen und Torten für zwei Läden und 40 Cafés.", "anna.weber", 30, { app: undefined, ref: undefined }),
     e("milchhof", "", "Milchhof Arens", "Milch, Butter und Sahne. Ansprechpartner ist Herr Arens, erreichbar bis 11 Uhr.\n\n- Bestellung bis Mittwoch, 12 Uhr\n- Lieferung am Donnerstag ab 5 Uhr\n- Leergut nimmt er mit", ME, 9, { app: undefined, ref: undefined }),
   ];
 }
@@ -120,7 +125,7 @@ const device = (now: number, id: string, name: string, more: Partial<S["Device"]
 export const joined = (now: number) => device(now, "d-new", "Lenas Laptop", { state: "waiting", joined: iso(now) });
 
 const request = (now: number, id: string, title: string, state: S["MyRequest"]["state"], more: Partial<S["MyRequest"]> = {}): S["MyRequest"] => ({
-  id, kind: "app", title, state, says: "", next: state === "sent" || state === "looking" || state === "question" ? ["answer", "withdraw"] : [], for: "me", messages: [], others: 0, createdAt: iso(now - DAY), changedAt: iso(now - 5 * HOUR), ...more,
+  id, kind: "app", title, state, says: "", next: state === "sent" || state === "looking" || state === "question" ? ["answer", "withdraw"] : [], ...((state === "sent" || state === "looking") && { deciders: ["Anna Weber", "Jonas Lindner"] }), for: "me", messages: [], others: 0, createdAt: iso(now - DAY), changedAt: iso(now - 5 * HOUR), ...more,
 });
 export { request as newRequest };
 
@@ -173,7 +178,7 @@ export function cell(scene: Scene, now: number, host: string): Cell {
   if (scene === "nodev") c.devices = { ...c.devices, enabled: false };
   if (scene === "many") {
     c.place.console = `${host}/mock-app/console`;
-    c.caller = { ...c.caller, role: "manager" };
+    c.caller = { ...c.caller, role: "admin" };
   }
   return c;
 }

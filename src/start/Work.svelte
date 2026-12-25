@@ -33,7 +33,7 @@
   {:else if ui.mode === "hits"}<Hits {ui} />
   {:else if ui.mode === "read" && e}
     <article class="read">
-      <h1>{e.title}</h1><p class="by">{#if app}<AppIcon title={app.label} mark={app.mark} size={20} />{/if}{[app?.label ?? (e.mine ? w.hits.mine : w.hits.from(e.owner)), ago(e.updatedAt)].join(" | ")}</p>
+      <h1>{e.title}</h1><p class="by">{#if app}<AppIcon title={app.label} mark={app.mark} size={20} />{/if}{[app?.label ?? (e.mine ? w.hits.mine : w.hits.from(e.ownerName ?? e.owner)), ago(e.updatedAt)].join(" | ")}</p>
       {#if e.body !== undefined}<Prose text={e.body} leads={s.leads} />{:else if e.snippet}<p>{e.snippet}</p>{/if}
       {#if e.links?.length}<div class="src">{#each e.links.filter((l) => l.kind !== "guide" && l.kind !== "reference").slice(0, 4) as l (l.id)}{@const a = l.app ? s.item(l.app) : undefined}<button onclick={() => ui.read({ ...e, id: l.id, title: l.title, app: l.app, ref: undefined, body: undefined, snippet: undefined, links: undefined })}><AppIcon title={a?.label ?? l.title} mark={a?.mark} size={34} /><span><b>{l.title}</b><small>{a?.label ?? ""}</small></span></button>{/each}</div>{/if}
     </article>

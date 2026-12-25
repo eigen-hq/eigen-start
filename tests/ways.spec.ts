@@ -30,6 +30,60 @@ test("finds what is written in an app", async ({ page }) => {
   await expect(page).toHaveURL(/mock-app\/bookstack/);
 });
 
+test("what helps comes first, and Enter never takes a guess", async ({ page }) => {
+  const found = page.getByRole("option"), taken = page.getByRole("option", { selected: true });
+  // An app is found by the platform's word for it in the person's language, and by its name.
+  await page.goto("/?scene=normal");
+  for (const q of ["passw", "vaultw"]) {
+    await line(page).fill(q);
+    await expect(taken).toContainText("PasswörterVaultwarden");
+  }
+  // Then what I can do about it, then what is written about it, a guess at the end, and who wrote it by name.
+  await line(page).fill("Krume Flyer");
+  await expect(taken).toHaveText(/^Krume Flyer/);
+  await expect(found.last()).toContainText(/Was Bäckerei Krume machtVon Anna Weber/);
+  // Without an agent: what is called like that, then asking for an app, then what only mentions it.
+  await page.goto("/?scene=noai");
+  await line(page).fill("Urlaub");
+  await expect(taken).toContainText("Urlaub beantragen");
+  await line(page).fill("Torten");
+  await expect(found).toHaveText([/^Nach einer App für „Torten“ fragen/, /^Was Bäckerei Krume macht/]);
+  await expect(taken).toHaveCount(0);
+  await line(page).press("Enter");
+  await expect(taken).toHaveText(/^Nach einer App für/);
+});
+
+test("asks for an app and reads who decides and what comes then", async ({ page }) => {
+  await page.goto("/?scene=normal");
+  await line(page).fill("Kassenbuch");
+  await page.getByRole("option", { name: /^Kassenbuch.*noch nicht für dich offen/ }).click();
+  await expect(page.getByText("Ist angefragt. Anna Weber oder Jonas Lindner entscheidet darüber.")).toBeVisible();
+  await expect(line(page)).toHaveValue("");
+  await expect(page.getByText("Bei einem Ja steht die App gleich bei deinen Apps")).toBeVisible();
+  // The yes arrives by itself.
+  await page.evaluate(() => fetch("/mock-open"));
+  await expect(page.getByText("Kassenbuch ist da").first()).toBeVisible();
+  await expect(page.getByText("entscheidet darüber")).toHaveCount(0);
+});
+
+test("an app opened to them arrives by itself, though not while nobody looks", async ({ page }) => {
+  const look = (state: "visible" | "hidden") => page.evaluate((v) => (Object.defineProperty(document, "visibilityState", { value: v, configurable: true }), document.dispatchEvent(new Event("visibilitychange"))), state);
+  await page.goto("/?scene=normal");
+  await expect(page.getByText("Hallo, Lena.").or(page.getByText(/^Guten (Morgen|Abend), Lena\.$/)).first()).toBeVisible();
+  await look("hidden");
+  let reads = 0;
+  page.on("request", (r) => r.url().includes("/v0/me/") && reads++);
+  await page.evaluate(() => fetch("/mock-open"));
+  await page.waitForTimeout(2500);
+  expect(reads).toBe(0);
+  await look("visible");
+  const hint = page.getByRole("button", { name: "Neu für dich: Kassenbuch." });
+  await expect(hint).toBeVisible();
+  await expect(page.locator('[data-app="actual"]').first()).toBeVisible();
+  await hint.click();
+  await expect(page).toHaveURL(/mock-app\/actual/);
+});
+
 test("asks, gets an answer, says yes to a proposal", async ({ page }) => {
   await page.goto("/?scene=normal");
   await line(page).fill("Lösche alte Aufgaben");
