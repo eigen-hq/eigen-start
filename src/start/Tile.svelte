@@ -17,8 +17,8 @@
 </script>
 
 <a class="ap {app.state}" class:landed style:--i={i} href={app.url ?? "#"} data-app={app.name} title={wide ? undefined : [app.product, more].filter(Boolean).filter((x, n, l) => l.indexOf(x) === n).join(" | ")}
-  role={app.state ? "button" : undefined} draggable={!!app.url}
+  role={app.state ? "button" : undefined} aria-haspopup={app.state ? "menu" : undefined} draggable={!!app.url}
   onclick={(e) => (held ? (e.preventDefault(), (held = false)) : ui.tap(e, app))}
   oncontextmenu={(e) => (e.preventDefault(), ui.showMenu(app, e.currentTarget))} ontouchstart={touch} ontouchend={lift} ontouchmove={lift} ontouchcancel={lift}>
-  <AppIcon title={app.label} mark={app.mark} class={app.state} size="var(--ai)" /><span>{app.label}{#if wide && more}<small>{more}</small>{/if}</span>
+  <AppIcon title={app.label} mark={app.mark} class={app.state} size="var(--ai)" /><span>{app.label}{#if wide && more}<small>{more}</small>{:else if app.note}<span class="vh">, {app.note}</span>{/if}</span>
 </a>

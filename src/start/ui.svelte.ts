@@ -75,6 +75,9 @@ export class Ui {
     this.w = world;
   }
 
+  /** What the conversation or request that shows is about. */
+  about = $derived.by(() => this.w.talks.find((t) => t.id === this.talk)?.title ?? this.conversation?.first ?? this.pending?.text ?? "");
+
   /* ---- Getting about ---- */
 
   path = $derived.by(() => this.view === "work" && this.talk ? `/ask/${this.talk}` : this.view === "back" && this.dev && this.dev !== this.w.mine?.id ? `/computer/${this.dev}` : PATH[this.view]);

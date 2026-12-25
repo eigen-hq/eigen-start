@@ -18,7 +18,7 @@
 
 {#if ui.mode === "hits"}
   {#if ui.places.length > 1}
-    <h3>{w.hits.in}</h3>
+    <h2>{w.hits.in}</h2>
     <button class="fl" aria-pressed={!ui.only} onclick={() => (ui.only = "")}><Icon name="apps" size={20} /><span>{w.hits.everywhere}</span><em>{ui.docs.length}</em></button>
     {#each ui.places.filter(([p]) => p) as [p, n] (p)}
       {@const a = s.item(p)}
@@ -28,7 +28,7 @@
 {:else}
   {#if ui.mode === "talk" || ui.mode === "read"}<button class="nwq" onclick={ui.fresh}><Icon name="write" size={16} />{w.side.fresh}</button>{/if}
   {#if open.length || s.later.length}
-    <h3>{w.side.running}</h3>
+    <h2>{w.side.running}</h2>
     {#each open as t (t.id)}{@render row(t)}{/each}
     {#each s.later as p (p.id)}
       <div class="th"><button onclick={() => ui.open(p.task)}><b>{p.title}</b><small><Icon name="clock" size={12} />{p.when}</small></button>
@@ -37,7 +37,7 @@
     {/each}
   {/if}
   {#if old.length}
-    <h3>{w.side.talks}</h3>
+    <h2>{w.side.talks}</h2>
     {#each all ? old : old.slice(0, 6) as t (t.id)}{@render row(t)}{/each}
     {#if old.length > 6 && !all}<button class="nwq" onclick={() => (all = true)}>{w.talk.more}</button>{/if}
   {/if}

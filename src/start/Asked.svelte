@@ -2,6 +2,7 @@
   // A request to the people who look after the IT, as a conversation: what
   // was asked, where it stands, and what one can do about it.
   import AppIcon from "@cell/ui/AppIcon.svelte";
+  import { say } from "@cell/ui/keyboard";
   import { ago } from "../lib/dates.ts";
   import { w } from "../lib/words/index.ts";
   import { coming, item, type Request } from "./shelf.ts";
@@ -11,18 +12,28 @@
   const app = $derived((r.app && ui.w.item(r.app.name)) ?? coming(r) ?? (r.app ? item({ name: r.app.name, title: r.app.title, url: r.app.url, capabilities: [] }) : undefined));
   const title = $derived(app?.label ?? r.title);
   const says = $derived(r.state === "ready" ? w.request.ready(title) : w.request[r.state]);
+  // What came while one looks at it is said.
+  let seen = "";
+  $effect(() => {
+    const last = r.messages.at(-1), now = `${r.state}|${r.messages.length}`;
+    if (seen && seen !== now) say(last?.from !== "you" && !seen.endsWith(`|${r.messages.length}`) && last ? `${last.name}: ${last.text}` : says);
+    seen = now;
+  });
   const letters = (n: string) => n.split(/[\s._-]+/).map((x) => x[0]).slice(0, 2).join("").toUpperCase();
 </script>
 
 <div class="tk">
-  <div class="tk-th" aria-live="polite">
-    <div class="tk-q">{asked(r)}</div>
+  <h1 class="vh">{ui.about || title}</h1>
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+  <div class="tk-th" role="region" aria-label={w.talk.here} tabindex="0">
+    <div class="tk-q"><h2 class="vh">{w.talk.you}</h2>{asked(r)}</div>
     {#each r.messages as m, i (i)}
-      {#if m.from === "you"}<div class="tk-q">{m.text}</div>
-      {:else}<div class="tk-an"><span class="av">{letters(m.name)}</span><div><small>{m.name} | {ago(m.at)}</small><p>{m.text}</p></div></div>{/if}
+      {#if m.from === "you"}<div class="tk-q"><h2 class="vh">{w.talk.you}</h2>{m.text}</div>
+      {:else}<div class="tk-an"><span class="av" data-i={letters(m.name)}></span><div><small>{m.name} | {ago(m.at)}</small><p>{m.text}</p></div></div>{/if}
     {/each}
     <div class="tk-a came">
-      {#if r.state === "declined" && r.why}<div class="tk-an"><span class="av">{letters(ui.w.place.admins[0] ?? "IT")}</span><div><small>{ago(r.changedAt)}</small><p>{r.why}</p></div></div>{/if}
+      <h2 class="vh">{w.talk.answer}</h2>
+      {#if r.state === "declined" && r.why}<div class="tk-an"><span class="av" data-i={letters(ui.w.place.admins[0] ?? "IT")}></span><div><small>{ago(r.changedAt)}</small><p>{r.why}</p></div></div>{/if}
       <p>{says}</p>
       {#if app && r.state !== "withdrawn" && r.state !== "declined"}
         {#if app.url}

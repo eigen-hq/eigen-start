@@ -2,15 +2,17 @@
 // makes from the made-up bakery in cell.ts and signs the person in with a
 // token that is no token, once per tab: who signs out gets to a made-up
 // sign-in. ?scene=first shows another day (cell.ts, scenes); every load with
-// it starts that day anew, signed in.
+// it starts that day anew, signed in. Each browser has a bakery of its own.
+import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Plugin } from "vite";
 import { run } from "./agent.ts";
 import { blank, cell, joined, ME, newRequest, scenes, type Cell, type S, type Scene, type Talk } from "./cell.ts";
 
-const day = new Map<Scene, Cell>();
+const day = new Map<string, Cell>();
 const events = new Set<ServerResponse>(), streams = new Map<string, Set<ServerResponse>>();
 const sceneOf = (req: IncomingMessage) => (/(?:^|; )scene=(\w+)/.exec(req.headers.cookie ?? "")?.[1] ?? "normal") as Scene;
+const whose = (req: IncomingMessage) => `${/(?:^|; )day=([\w-]+)/.exec(req.headers.cookie ?? "")?.[1] ?? ""} ${sceneOf(req)}`;
 const sse = (res: ServerResponse, e: object) => res.write(`data: ${JSON.stringify(e)}\n\n`);
 
 const idToken = (name: string) => `mock.${Buffer.from(JSON.stringify({ name })).toString("base64url")}.mock`;
@@ -136,8 +138,8 @@ export function mock(): Plugin {
     name: "mock",
     transformIndexHtml(_, ctx) {
       const asked = new URL(ctx.originalUrl ?? "/", "http://mock").searchParams.get("scene") as Scene | null;
-      if (asked && scenes.includes(asked)) day.delete(asked);
-      const set = asked && scenes.includes(asked) ? `document.cookie = "scene=${asked}; path=/"; sessionStorage.removeItem("mock.in");` : "";
+      const anew = `document.cookie = "day=${randomUUID()}; path=/";`;
+      const set = asked && scenes.includes(asked) ? `document.cookie = "scene=${asked}; path=/"; ${anew} sessionStorage.removeItem("mock.in");` : `if (!document.cookie.includes("day=")) ${anew}`;
       return [{ tag: "script", children: `${set} if (!sessionStorage.getItem("mock.in")) { sessionStorage.setItem("mock.in", "1"); sessionStorage.setItem("start.tokens", JSON.stringify(document.cookie.includes("scene=guest") ? ${tokens("Carla Neumann")} : ${tokens("Lena Krämer")})); }`, injectTo: "head-prepend" }];
     },
     configureServer(server) {
@@ -162,8 +164,9 @@ export function mock(): Plugin {
           res.setHeader("Content-Type", "application/json");
           return void res.end(JSON.stringify({ access_token: "mock", id_token: idToken(sceneOf(r) === "guest" ? "Carla Neumann" : "Lena Krämer"), expires_in: 86_400 }));
         }
-        const c = day.get(sceneOf(r)) ?? cell(sceneOf(r), Date.now(), url.origin);
-        day.set(c.scene, c);
+        const c = day.get(whose(r)) ?? cell(sceneOf(r), Date.now(), url.origin);
+        day.set(whose(r), c);
+        if (day.size > 200) day.delete(day.keys().next().value!);
         if (p.startsWith("/mock-file/")) {
           c.joins = 1;
           res.setHeader("Content-Disposition", `attachment; filename="${p.slice(11)}"`);

@@ -1,0 +1,47 @@
+// Everybody can use the page: every place, in the situations of the bakery
+// that show something of their own there, is held against WCAG 2.2 AA by the
+// audit all our interfaces share, at a desk and on a phone.
+import { expect, test, devices, type Page } from "@playwright/test";
+import { audit } from "@cell/ui/a11y";
+
+type Stop = { scene: string; path: string; what?: string; open?: (page: Page) => Promise<unknown>; scope?: string; desk?: boolean };
+const line = (page: Page) => page.locator(".say input");
+const ask = (text: string, till: (page: Page) => Promise<unknown>) => async (page: Page) => {
+  await line(page).fill(text);
+  await line(page).press("Enter");
+  await till(page);
+};
+const stops: Stop[] = [
+  ...["/", "/apps", "/ask", "/me", "/computer", "/computer/new"].map((path) => ({ scene: "normal", path })),
+  { scene: "normal", path: "/phone", desk: true },
+  { scene: "first", path: "/" },
+  { scene: "many", path: "/" },
+  { scene: "many", path: "/apps" },
+  { scene: "many", path: "/me" },
+  { scene: "two", path: "/computer" },
+  { scene: "broken", path: "/" },
+  { scene: "empty", path: "/" },
+  { scene: "noai", path: "/ask" },
+  { scene: "guest", path: "/" },
+  { scene: "normal", path: "/", what: "a menu", scope: "[role=menu]", open: (p) => p.locator("[data-app]").first().click({ button: "right" }) },
+  { scene: "normal", path: "/", what: "what the line finds", scope: ".s-lap", open: async (p) => (await line(p).fill("Ofen 2"), p.getByRole("option", { name: /heizt nicht/ }).waitFor()) },
+  { scene: "normal", path: "/", what: "a proposal", scope: ".s-lap", open: ask("Lösche alte Aufgaben", (p) => p.getByRole("button", { name: "Ja, mach das" }).waitFor({ timeout: 15_000 })) },
+  { scene: "normal", path: "/", what: "an answer", scope: ".s-lap", open: ask("Wann arbeite ich nächste Woche?", (p) => p.locator(".acts").waitFor({ timeout: 15_000 })) },
+];
+
+for (const phone of [false, true])
+  test.describe(phone ? "on a phone" : "at a desk", () => {
+    if (phone) {
+      const { defaultBrowserType: _, ...pixel } = devices["Pixel 7"];
+      test.use({ ...pixel, viewport: { width: 390, height: 844 } });
+    }
+    for (const { scene, path, what = "", open, scope, desk } of stops) {
+      if (phone && desk) continue;
+      const name = [scene, path, what].filter(Boolean).join(" ");
+      test(name, async ({ page }) => {
+        await page.goto(`/?scene=${scene}`);
+        await page.locator(".lt.done").waitFor();
+        expect(await audit(page, { name, path, ready: ".lt.done" }, { phone, lang: "de", ...(open && { open, scope }) })).toEqual([]);
+      });
+    }
+  });

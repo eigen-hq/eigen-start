@@ -139,6 +139,7 @@ export const en: Words = {
     in: "Found in",
     everywhere: "Everywhere",
     list: "Results",
+    count: (n: number) => (n === 1 ? "1 result" : `${n} results`),
     askWhy: "I do it for you or find out",
     ask: "Ask",
     request: "Ask for it",
@@ -157,6 +158,9 @@ export const en: Words = {
   state: { run: "I am at it", wait: "I need you for a moment", failed: "Did not work", stopped: "Stopped", mine: "Just now" },
   talk: {
     thinking: "I am thinking",
+    you: "You",
+    answer: "Answer",
+    here: "Conversation",
     reading: "I am reading what you wrote",
     how: "This is how I went about it",
     sources: "Read on the web",

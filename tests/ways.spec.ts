@@ -67,3 +67,32 @@ test("a guest sees their apps and nothing else", async ({ page }) => {
   await expect(line(page)).toHaveCount(0);
   expect([...new Set(calls)].sort()).toEqual(["/v0/me/apps", "/v0/whoami"]);
 });
+
+test("goes without a pull, without sight and with the keyboard alone", async ({ page }) => {
+  await page.goto("/?scene=normal");
+  const said = page.locator("[role=status].vh");
+  // Every page has a name, said when it turns.
+  await page.getByRole("button", { name: /umdrehen/i }).press("Enter");
+  await expect(page).toHaveTitle(/^Lenas Laptop \|/);
+  await expect(said).toHaveText("Lenas Laptop");
+  // Two taps do what sliding does; a double tap is one.
+  const latch = page.locator(".latch button");
+  await latch.dblclick();
+  await expect(said).toHaveText("Noch einmal, dann ist er gesperrt");
+  await page.waitForTimeout(700);
+  await latch.click();
+  await expect(page.getByText("Du bist jetzt überall abgemeldet")).toBeVisible();
+  // One of several is one stop for Tab, and the arrows choose.
+  await page.goto("/?scene=normal");
+  await page.getByRole("button", { name: "Du und deine Einstellungen" }).press("Enter");
+  await page.getByRole("radio", { name: "Normal" }).press("ArrowRight");
+  await expect(page.getByRole("radio", { name: "Ausführlich" })).toBeFocused();
+  await expect(page.getByRole("radio", { name: "Ausführlich" })).toBeChecked();
+  // The menu gives the keyboard back to the app it was about.
+  await page.keyboard.press("Escape");
+  const app = page.getByRole("button", { name: /^Penpot/ });
+  await app.press("Enter");
+  await expect(page.getByRole("menuitem").first()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(app).toBeFocused();
+});
