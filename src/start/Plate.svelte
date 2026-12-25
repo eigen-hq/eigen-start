@@ -4,6 +4,7 @@
   // rest lies below it.
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
+  import { say } from "@cell/ui/keyboard";
   import Mark from "@cell/ui/Mark.svelte";
   import { onDay } from "../lib/dates.ts";
   import { w } from "../lib/words/index.ts";
@@ -47,13 +48,14 @@
   async function copy() {
     await navigator.clipboard.writeText(s.code!.command);
     copied = true;
+    say(w.talk.copied);
     setTimeout(() => (copied = false), 2000);
   }
 </script>
 
 {#if part !== "rest"}<div class="logo" aria-hidden="true"><Mark size={ui.phone ? 64 : 150} /></div>{/if}
 {#if part !== "lid"}
-  <div class="ph0"><h2>{plate.h}</h2><p><i class="dot {{ lost: 'bad', todo: 'warn', quiet: 'none', none: 'none', good: '' }[k as 'good']}"></i>{plate.p}</p>{#if d && !ui.phone}<small>{w.computer.since(onDay(d.joined))}</small>{/if}</div>
+  <div class="ph0"><h1>{plate.h}</h1><p><i class="dot {{ lost: 'bad', todo: 'warn', quiet: 'none', none: 'none', good: '' }[k as 'good']}"></i>{plate.p}</p>{#if d && !ui.phone}<small>{w.computer.since(onDay(d.joined))}</small>{/if}</div>
   <ul class="stk">
     {#each plate.l as x, i (x.a)}<li class={x.tone} style:--i={i}>{#if x.no}<b class="no">{x.no}</b>{:else if x.icon}<Icon name={x.icon} size={22} />{/if}<span><b>{x.a}</b><small>{x.b}</small></span></li>{/each}
   </ul>

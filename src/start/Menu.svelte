@@ -3,6 +3,7 @@
   import AppIcon from "@cell/ui/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
+  import { menu } from "@cell/ui/keyboard";
   import { w } from "../lib/words/index.ts";
   import type { Ui } from "./ui.svelte.ts";
   let { ui }: { ui: Ui } = $props();
@@ -24,27 +25,20 @@
   });
 
   let el = $state<HTMLElement>(), left = $state(0), top = $state(0);
-  const width = 264;
-  $effect(() => {
+  function place() {
     if (!el) return;
-    const W = ui.root.offsetWidth, H = ui.root.offsetHeight, h = el.offsetHeight, below = m.at.y + m.at.h + 10;
+    const W = ui.root.offsetWidth, H = ui.root.offsetHeight, h = el.offsetHeight, width = el.offsetWidth, below = m.at.y + m.at.h + 10;
     left = Math.max(12, Math.min(W - width - 12, m.at.x + m.at.w / 2 - width / 2));
     top = below + h < H - 10 ? below : Math.max(10, m.at.y - h - 10);
-    const back = document.activeElement as HTMLElement | null;
-    el.querySelector<HTMLElement>("[role=menuitem]")?.focus({ preventScroll: true });
-    return () => back?.isConnected && back.focus({ preventScroll: true });
-  });
-  function keys(e: KeyboardEvent) {
-    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    e.preventDefault();
-    const l = [...el!.querySelectorAll<HTMLElement>("[role=menuitem]")], i = l.indexOf(document.activeElement as HTMLElement);
-    l[(i + (e.key === "ArrowDown" ? 1 : -1) + l.length) % l.length]?.focus();
   }
+  $effect(place);
   const run = (d: Do) => ((ui.menu = null), d.run());
 </script>
 
-<div class="pop" role="menu" tabindex="-1" aria-label={a.label} bind:this={el} style:left="{left}px" style:top="{top}px" style:width="{width}px" onkeydown={keys}>
-  <div class="pt"><AppIcon title={a.label} mark={a.mark} class={a.state} size={40} /><span><b>{a.label}</b><small>{a.note || a.product || a.use}</small></span></div>
+<svelte:window onresize={place} />
+
+<div class="pop" role="menu" tabindex="-1" aria-label={a.label} bind:this={el} style:left="{left}px" style:top="{top}px" use:menu={() => (ui.menu = null)} aria-describedby="pop-why">
+  <div class="pt" aria-hidden="true"><AppIcon title={a.label} mark={a.mark} class={a.state} size={40} /><span><b>{a.label}</b><small id="pop-why">{a.note || a.product || a.use}</small></span></div>
   {#each todo as d (d.label)}
     {#if d.href}<a role="menuitem" href={d.href} target="_blank" rel="noopener" onclick={() => run(d)}><Icon name={d.icon} size={18} />{d.label}</a>
     {:else}<button role="menuitem" onclick={() => run(d)}><Icon name={d.icon} size={18} />{d.label}</button>{/if}

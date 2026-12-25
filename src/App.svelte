@@ -45,6 +45,7 @@
   <div class="scr s-lap" data-tone={look.tone} data-k="off" data-view="home">
     <div class="room" aria-hidden="true"><i></i><i></i></div>
     <header class="hd"><span class="brand"><Mark size={24} /><b>{BRAND.product}</b></span></header>
+    <main tabindex="-1">
     <div class="lt">
       <div class="turn"><div class="lid"><div class="frame" aria-hidden="true"><div class="wall"></div></div></div><div class="strip" aria-hidden="true"><span></span><i class="led"></i><span></span></div></div>
     </div>
@@ -56,5 +57,6 @@
         {#if failed.raw}<details class="how"><summary>{w.fail.details}<Icon name="caret" size={12} /></summary><pre>{failed.raw}</pre></details>{/if}
       </div>
     {/if}
+    </main>
   </div>
 {/if}

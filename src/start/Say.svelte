@@ -51,6 +51,7 @@
     }
   }
 
+  const offers = $derived(ui.view === "work" && ui.hits.length > 0);
   function keys(e: KeyboardEvent) {
     if (e.isComposing || (e.key !== "ArrowDown" && e.key !== "ArrowUp") || ui.view !== "work" || !ui.hits.length) return;
     e.preventDefault();
@@ -67,9 +68,9 @@
 <form class="say" class:off={hidden} class:auto={shows && !ui.q} class:rec={!!mic && !ui.q} inert={hidden} autocomplete="off" onsubmit={(e) => (e.preventDefault(), mic?.cancel(), ui.submit())}>
   <span class="lead"><Icon name={s.ai ? "ai" : "search"} size={18} /></span>
   <input type="text" bind:this={ui.input} bind:value={ui.q} oninput={ui.typed} onfocus={enter} onkeydown={keys} placeholder={shows ? " " : place} aria-label={place} autocomplete="off" enterkeyhint="send" maxlength="4000"
-    role="combobox" aria-expanded={ui.mode === "hits" && ui.hits.length > 0} aria-controls="hits" aria-activedescendant={ui.mode === "hits" && ui.sel >= 0 ? `hit-${ui.sel}` : undefined} />
+    role="combobox" aria-autocomplete="list" aria-expanded={offers} aria-controls="hits" aria-activedescendant={offers && ui.sel >= 0 ? `hit-${ui.sel}` : undefined} />
   <span class="ph" aria-hidden="true">{#if shows}{#key n}<b>{l[n % l.length]}</b>{/key}{/if}</span>
   <span class="wv" aria-hidden="true">{#each Array(18) as _, i (i)}<i></i>{/each}</span>
   {#if s.ai && s.place.voice && canSpeak}<button type="button" class="mic" class:on={!!mic} aria-pressed={!!mic} aria-label={mic ? w.line.stop : w.line.speak} onclick={speak}><Icon name={mic ? "stop" : "mic"} size={18} /></button>{/if}
-  <button class="go" aria-label={w.line.send}><Icon name="up" size={18} /></button>
+  <button class="go" aria-label={w.line.send} aria-disabled={!ui.q.trim()}><Icon name="up" size={18} /></button>
 </form>

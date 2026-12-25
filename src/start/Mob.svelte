@@ -15,12 +15,12 @@
   const phone = $derived(s.signIn?.phones.at(-1));
 </script>
 
-<div class="tx"><h2>{w.phone.h}</h2><p>{s.ai ? w.phone.pAi : w.phone.p}</p></div>
+<div class="tx"><h1>{w.phone.h}</h1><p>{s.ai ? w.phone.pAi : w.phone.p}</p></div>
 <div class="tel big"><div class="qr">{#if s.ai}<Mascot mood="happy" size={74} />{:else}<Mark size={40} />{/if}
   {#if code}<svg viewBox="-2 -2 {code.length + 4} {code.length + 4}" role="img" aria-label={w.phone.qr} shape-rendering="crispEdges"><path d={path} /></svg>{/if}<small>{w.hello(new Date().getHours(), s.name)}</small></div></div>
 <div class="tx two">
   {#if s.signIn}
-    <h3>{w.phone.codes}</h3><p>{#if phone}<b>{phone.name}</b>, {w.phone.since(onDay(phone.added))}{:else}{w.phone.noCodes}{/if}</p>
+    <h2>{w.phone.codes}</h2><p>{#if phone}<b>{phone.name}</b>, {w.phone.since(onDay(phone.added))}{:else}{w.phone.noCodes}{/if}</p>
     <div class="bts"><a class="b" href="/me?change=phone">{phone ? w.phone.new : w.phone.add}</a>{#if phone && s.ai}<button class="b" onclick={() => ui.ask(w.phone.lostAsk)}>{w.phone.lost}</button>{/if}</div>
   {/if}
 </div>

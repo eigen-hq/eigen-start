@@ -11,11 +11,11 @@
 </script>
 
 <div class="scroll">
-  <div class="top"><h2>{w.all.title}</h2><p>{w.all.sub(ui.w.apps.length)}</p></div>
+  <div class="top"><h1>{w.all.title}</h1><p>{w.all.sub(ui.w.apps.length)}</p></div>
   <div class="secs">
     {#each parts as { g, l }, n (g)}
       {@const last = n === parts.length - 1}
-      <section style:--n={l.length + (last ? 1 : 0)}><h3>{w.groups[g]}</h3><div class="grid">{#each l as app, i (app.name)}<Tile {ui} {app} {i} />{/each}{#if last}<Plus {ui} i={l.length} />{/if}</div></section>
+      <section style:--n={l.length + (last ? 1 : 0)}><h2>{w.groups[g]}</h2><div class="grid">{#each l as app, i (app.name)}<Tile {ui} {app} {i} />{/each}{#if last}<Plus {ui} i={l.length} />{/if}</div></section>
     {/each}
   </div>
 </div>

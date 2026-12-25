@@ -1,56 +1,59 @@
 /* What real life adds to the page: proposals, to-dos, choices, sources, failures, forms. Same sizes and tones as laptop.css. */
-html, body, #app { height: 100%; } body { overflow: hidden; background: var(--bg-page); overscroll-behavior: none; }
-#app > .scr { height: 100dvh; }
-.s-lap .src a { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border-radius: 16px; background: var(--shade); transition: background var(--d2), transform var(--d2) var(--ease); }
+html, body, #app { height: 100%; } body { overflow: hidden auto; background: var(--bg-page); overscroll-behavior: none; }
+#app > .scr { height: 100dvh; min-height: 30rem; }
+/* Too little height, such as a phone held sideways or a page made four times as large: it scrolls instead of squeezing. */
+#app > .scr[data-device="phone"] { min-height: 35rem; } #app > .scr[data-device="phone"].near { min-height: 20rem; }
+main { outline: 0; }
+.s-lap .src a { display: grid; grid-template-columns: 2.125rem minmax(0, 1fr); align-items: center; gap: 0.75rem; padding: 0.625rem 0.875rem 0.625rem 0.625rem; border-radius: 1rem; background: var(--shade); transition: background var(--d2), transform var(--d2) var(--ease); }
 .s-lap .src a:hover { background: var(--shade-h); transform: translateY(-1px); }
 .s-lap a.crd:hover { background: var(--shade-h); }
-.s-lap :is(.now, .how) .no { display: grid; place-items: center; width: 20px; height: 20px; color: var(--mute); }
-.s-lap .how pre { margin: 8px 0 0; max-height: 160px; overflow: auto; font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.s-lap :is(.now, .how) .no { display: grid; place-items: center; width: 1.25rem; height: 1.25rem; color: var(--mute); }
+.s-lap .how pre { margin: 0.5rem 0 0; max-height: 10rem; overflow: auto; font-size: 0.75rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 .s-lap .tk-q { white-space: pre-line; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 .s-lap .tk-a { min-width: 0; }
 .s-lap .tk-a > * { max-width: 100%; }
-.s-lap .tk-n { align-self: center; font-size: 13px; color: var(--mute); text-align: center; }
+.s-lap .tk-n { align-self: center; font-size: 0.8125rem; color: var(--mute); text-align: center; }
 .s-lap .mute { color: var(--t2); }
-.s-lap .wait { display: flex; align-items: center; gap: 16px; font-size: 13px; }
-.s-lap .bts.more { margin-top: -6px; }
+.s-lap .wait { display: flex; align-items: center; gap: 1rem; font-size: 0.8125rem; }
+.s-lap .bts.more { margin-top: -0.375rem; }
 .s-lap .bts .b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 
-.s-lap .web { display: grid; gap: 4px; font-size: 13px; }
-.s-lap .web small { font-size: 12px; color: var(--mute); }
-.s-lap .job { display: grid; gap: 10px; width: 100%; padding: 16px 18px; border-radius: 18px; background: var(--shade); }
+.s-lap .web { display: grid; gap: 4px; font-size: 0.8125rem; }
+.s-lap .web small { font-size: 0.75rem; color: var(--mute); }
+.s-lap .job { display: grid; gap: 0.625rem; width: 100%; padding: 1rem 1.125rem; border-radius: 1.125rem; background: var(--shade); }
 .s-lap .job > p { color: var(--t2); }
-.s-lap .job ol { display: grid; gap: 6px; padding-left: 1.3em; list-style: decimal; font-size: 14px; }
-.s-lap .job small { display: block; font-size: 13px; color: var(--mute); }
-.s-lap .job label { display: grid; gap: 6px; font-size: 13px; font-weight: 500; }
-.s-lap .opt { display: grid; gap: 8px; width: 100%; }
-.s-lap .opt button { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 16px; border-radius: 16px; background: var(--shade); transition: background var(--d2); }
+.s-lap .job ol { display: grid; gap: 0.375rem; padding-left: 1.3em; list-style: decimal; font-size: 0.875rem; }
+.s-lap .job small { display: block; font-size: 0.8125rem; color: var(--mute); }
+.s-lap .job label { display: grid; gap: 0.375rem; font-size: 0.8125rem; font-weight: 500; }
+.s-lap .opt { display: grid; gap: 0.5rem; width: 100%; }
+.s-lap .opt button { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 1rem; border-radius: 1rem; background: var(--shade); transition: background var(--d2); }
 .s-lap .opt button:hover { background: var(--shade-h); }
-.s-lap .opt b { display: block; font-size: 14px; } .s-lap .opt small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--t2); }
-.s-lap .opt em { flex: none; font-size: 12px; font-weight: 500; font-style: normal; color: var(--ok); }
-.s-lap .acts { display: flex; align-items: center; gap: 2px; margin: -4px 0 0 -6px; }
+.s-lap .opt b { display: block; font-size: 0.875rem; } .s-lap .opt small { display: block; margin-top: 2px; font-size: 0.8125rem; line-height: 1.4; color: var(--t2); }
+.s-lap .opt em { flex: none; font-size: 0.75rem; font-weight: 500; font-style: normal; color: var(--ok); }
+.s-lap .acts { display: flex; align-items: center; gap: 2px; margin: -4px 0 0 -0.375rem; }
 .s-lap .acts .stp { color: var(--mute); } .s-lap .acts .stp:is(:hover, [aria-pressed="true"]) { color: var(--ink); } .s-lap .acts .stp[aria-pressed="true"] { background: var(--shade-h); }
-.s-lap .acts small { margin-left: 8px; font-size: 12px; color: var(--mute); }
+.s-lap .acts small { margin-left: 0.5rem; font-size: 0.75rem; color: var(--mute); }
 
 /* Something to type into, outside the line. */
-.s-lap :is(.in, .why) { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
-.s-lap :is(.in, .why, .job) input { flex: 1 1 180px; min-width: 0; height: 36px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--bg-page); box-shadow: inset 0 0 0 1px var(--hl3); font-size: 14px; user-select: text; -webkit-user-select: text; }
-.s-lap .in input[inputmode] { flex: 0 1 120px; letter-spacing: 0.2em; font-variant-numeric: tabular-nums; }
+.s-lap :is(.in, .why) { display: flex; flex-wrap: wrap; gap: 0.5rem; width: 100%; }
+.s-lap :is(.in, .why, .job) input { flex: 1 1 11.25rem; min-width: 0; height: 2.25rem; padding: 0 0.875rem; border: 0; border-radius: 0.75rem; background: var(--bg-page); box-shadow: inset 0 0 0 1px var(--edge); font-size: 0.875rem; user-select: text; -webkit-user-select: text; }
+.s-lap .in input[inputmode] { flex: 0 1 7.5rem; letter-spacing: 0.2em; font-variant-numeric: tabular-nums; }
 .s-lap .bad { color: var(--bad); }
-.s-lap .rw label { font-size: 14px; }
-.s-lap .rw.addr { justify-content: flex-start; } .s-lap .addr code { font: inherit; font-size: 14px; font-weight: 500; user-select: all; -webkit-user-select: all; overflow-wrap: anywhere; }
+.s-lap .rw label { font-size: 0.875rem; }
+.s-lap .rw.addr { justify-content: flex-start; } .s-lap .addr code { font: inherit; font-size: 0.875rem; font-weight: 500; user-select: all; -webkit-user-select: all; overflow-wrap: anywhere; }
 .s-lap .rw > span:not(.ais) { min-width: 0; overflow-wrap: anywhere; }
-.s-lap .miss { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 18px; padding: 14px 18px; border-radius: 18px; background: var(--shade); font-size: 14px; }
+.s-lap .miss { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.125rem; padding: 0.875rem 1.125rem; border-radius: 1.125rem; background: var(--shade); font-size: 0.875rem; }
 
 /* An entry that has no page of its own opens right here. */
-.s-lap .ct[data-mode="read"] { overflow-y: auto; scrollbar-width: none; padding-top: clamp(20px, 5cqh, 44px); }
-.s-lap .read { display: grid; gap: 16px; font-size: 15px; line-height: 1.6; padding-bottom: 16px; user-select: text; -webkit-user-select: text; }
-.s-lap .read h2 { font-size: clamp(24px, 2.6cqw, 30px); font-weight: 700; letter-spacing: var(--tr-d); line-height: 1.15; text-wrap: balance; }
-.s-lap .by { display: flex; align-items: center; gap: 8px; margin-top: -8px; font-size: 13px; color: var(--mute); }
-.s-lap .lookup { padding: 14px 4px; font-size: 13px; color: var(--mute); animation: fade 0.4s 0.5s both; }
+.s-lap .ct[data-mode="read"] { overflow-y: auto; scrollbar-width: none; padding-top: clamp(1.25rem, 5cqh, 2.75rem); }
+.s-lap .read { display: grid; gap: 1rem; font-size: 0.9375rem; line-height: 1.6; padding-bottom: 1rem; user-select: text; -webkit-user-select: text; }
+.s-lap .read h1 { font-size: clamp(1.5rem, 2.6cqw, 1.875rem); font-weight: 700; letter-spacing: var(--tr-d); line-height: 1.15; text-wrap: balance; }
+.s-lap .by { display: flex; align-items: center; gap: 0.5rem; margin-top: -0.5rem; font-size: 0.8125rem; color: var(--mute); }
+.s-lap .lookup { padding: 0.875rem 4px; font-size: 0.8125rem; color: var(--mute); animation: fade 0.4s 0.5s both; }
 
-.s-lap .toast { min-height: 48px; } .s-lap .toast small { display: block; margin-top: 1px; font-weight: 400; opacity: 0.78; line-height: 1.4; } .s-lap .toast button { flex: none; }
+.s-lap .toast { min-height: 3rem; } .s-lap .toast small { display: block; margin-top: 1px; font-weight: 400; opacity: 0.78; line-height: 1.4; } .s-lap .toast button { flex: none; }
 .s-lap .say .mic.on { background: var(--ink); color: var(--bg-page); }
-.s-lap .ways { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; font-size: 13px; } .s-lap .ways small { flex-basis: 100%; }
+.s-lap .ways { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 1.125rem; font-size: 0.8125rem; } .s-lap .ways small { flex-basis: 100%; }
 .s-lap .strip[data-st="quiet"] { --led: transparent; } .s-lap[data-k="quiet"] { --led: transparent; }
 .s-lap .plate[data-st="quiet"] { --led: var(--al3); }
 .s-lap .strip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -58,12 +61,12 @@ html, body, #app { height: 100%; } body { overflow: hidden; background: var(--bg
 .s-lap .aps:not(.few) .ap { padding: 0 4px; }
 
 /* Before one is in, and when the way in is closed. */
-.s-lap .stop { position: absolute; z-index: 8; inset: 0; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; background: color-mix(in oklch, var(--bg-page) 82%, transparent); animation: fade 0.4s both; }
-.s-lap .stop h1 { font-size: clamp(26px, 4cqw, 40px); } .s-lap .stop p { max-width: 46ch; font-size: 16px; color: var(--t2); text-wrap: balance; }
-.s-lap .stop .b { margin-top: 8px; }
+.s-lap .stop { position: absolute; z-index: 8; inset: 0; display: grid; align-content: center; justify-items: center; gap: 0.875rem; padding: 1.5rem; text-align: center; background: color-mix(in oklch, var(--bg-page) 82%, transparent); animation: fade 0.4s both; }
+.s-lap .stop h1 { font-size: clamp(1.625rem, 4cqw, 2.5rem); } .s-lap .stop p { max-width: 46ch; font-size: 1rem; color: var(--t2); text-wrap: balance; }
+.s-lap .stop .b { margin-top: 0.5rem; }
 
 .s-lap[data-device="phone"] .th > .stp.on { background: var(--shade); }
-.s-lap[data-device="phone"] .ct[data-mode="read"] { padding-top: 14px; }
-.s-lap[data-device="phone"] :is(.in, .why, .job) input { height: 44px; font-size: 16px; }
-.s-lap[data-device="phone"] .toast { width: calc(100% - 32px); }
-.s-lap:not([data-device="phone"]) .tk-th { -webkit-mask: linear-gradient(transparent, #000 40px); mask: linear-gradient(transparent, #000 40px); }
+.s-lap[data-device="phone"] .ct[data-mode="read"] { padding-top: 0.875rem; }
+.s-lap[data-device="phone"] :is(.in, .why, .job) input { height: 2.75rem; font-size: 1rem; }
+.s-lap[data-device="phone"] .toast { width: calc(100% - 2rem); }
+.s-lap:not([data-device="phone"]) .tk-th { -webkit-mask: linear-gradient(transparent, #000 2.5rem); mask: linear-gradient(transparent, #000 2.5rem); }
