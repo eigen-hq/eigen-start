@@ -2,6 +2,7 @@
   // The page: a laptop. Its screen holds the apps and the answers, its edge
   // says how the computer is, its back what to do about it, and one line
   // takes everything.
+  import { untrack } from "svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { lends, say, turned } from "@cell/ui/keyboard";
   import Mark from "@cell/ui/Mark.svelte";
@@ -71,10 +72,13 @@
     // Somebody tapped what this device told them while the page is open.
     const tapped = (e: MessageEvent<{ to?: string }>) => e.data?.to && (history.pushState(null, "", e.data.to), ui.arrive());
     navigator.serviceWorker?.addEventListener("message", tapped);
-    ui.arrive();
-    // Put on the home screen and opened there for the first time: that is why they did it.
-    if (ui.phone && ui.view === "home" && installed() && s.offers && !s.wasSeen("tell")) void ui.go("tell");
-    ui.goOn();
+    // This happens once, whatever changes later of what it reads.
+    untrack(() => {
+      ui.arrive();
+      // Put on the home screen and opened there for the first time: that is why they did it.
+      if (ui.phone && ui.view === "home" && installed() && s.offers && !s.wasSeen("tell")) void ui.go("tell");
+      ui.goOn();
+    });
     const c = justChanged();
     if (c) ui.tell(c === "password" ? w.me.changedPassword : w.me.changedPhone);
     void open();
