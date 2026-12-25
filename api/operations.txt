@@ -16,6 +16,7 @@ snoozeInbox
 callAppTool
 # what is written in them
 searchContext
+searchEverything
 getContextEntry
 # the agent
 listTasks
@@ -51,3 +52,10 @@ getMyMailAddress
 setMyMailAddress
 getAssistants
 signOutAssistant
+# what is kept about them
+createMyData
+# how what waits reaches them while no page is open
+getMyNotices
+connectMyNotices
+disconnectMyNotices
+tryMyNotices

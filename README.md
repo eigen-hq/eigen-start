@@ -11,14 +11,18 @@ The name is a working title. It stands in one place, `src/brand.ts`.
 
 - **Apps.** Every app the person may open, by what it is for. One they asked for shows how far it is
   and who decides; one that is new to them arrives on the open page by itself.
-- **One line.** Opens an app, finds what is written in the apps, answers questions, takes on a task.
+- **One line.** Opens an app, finds what is in all of them at once, answers questions, takes on a task.
 - **What waits for them.** One list out of every app and the platform itself, most urgent first, answered
   right there. The number stands on the first page, on the app's tile and in the tab.
+- **A word on their phone.** Whoever connects a phone or browser hears there what waits while no page is
+  open: once in the morning, and at once what cannot wait. A phone puts the page on its home screen.
 - **Their computer.** How it is, what to do about it, and locking it when it is gone.
-- **Themselves.** Sign-in, where and how the agent writes them, what it remembers, their own AI.
+- **Themselves.** Sign-in, where and how the agent writes them, what it remembers, their own AI, and all
+  that is kept about them in one file.
 
 It only shows what the platform's API gives this person. There is no server of its own, no database
-and no key: static files that the platform hands out on `start.<domain>`.
+and no key: static files that the platform hands out on `start.<domain>`. `public/sw.js` only shows what
+the platform sends to a phone or browser; it keeps no page and no answer.
 
 ## Work on it
 

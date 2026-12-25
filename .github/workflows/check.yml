@@ -19,7 +19,7 @@ jobs:
           node-version: 26
       - run: npm ci --no-audit --no-fund
       - run: npm run build
-      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npx playwright install --with-deps --no-shell chromium
       - run: npm run e2e -- --trace off
       # The platform builds this file into its image, by its checksum.
       - name: Release this version if it is new

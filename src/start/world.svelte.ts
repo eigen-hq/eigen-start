@@ -7,6 +7,7 @@ import { called } from "../lib/api/auth.ts";
 import { fault, help } from "../lib/fault.ts";
 import { keep } from "../lib/keep.ts";
 import { follow } from "../lib/live.ts";
+import { can, device, drop, known, mine, moved, remember, subscribe } from "../lib/notices.ts";
 import { coalesce } from "@cell/ui/newest";
 import { speak, w } from "../lib/words/index.ts";
 import { onDay } from "../lib/dates.ts";
@@ -17,7 +18,7 @@ import { refusal, tomorrow, waits, type Answer, type Inbox, type Wait } from "./
 
 type S = Schemas;
 /** key: what it is about, several with spaces between; once seen it stays away. */
-export type News = { key: string; text: string; go: { to: "talk" | "computer" | "app" | "apps" | "ask" | "waits"; id?: string }; mood: "happy" | "ask" | "worry" | "hello" };
+export type News = { key: string; text: string; go: { to: "talk" | "computer" | "app" | "apps" | "ask" | "waits" | "tell"; id?: string }; mood: "happy" | "ask" | "worry" | "hello" };
 
 /** What became of an answer given in the list: about to be sent, on its way, done, put off, not taken; gone once nothing of it shows any more. */
 export type Given = { st: "soon" | "going" | "done" | "later" | "failed" | "gone"; label: string; why?: string; answer?: Answer; row: Wait; at: number };
@@ -56,6 +57,10 @@ export class World {
   signIn = $state.raw<S["MySignIn"] | null>(null);
   mail = $state.raw<S["MyMailAddress"] | null>(null);
   assistants = $state.raw<S["Assistant"][]>([]);
+  /** How what waits reaches them while no page is open (E-1140); null where the platform does not say. */
+  notices = $state.raw<S["MyNotices"] | null>(null);
+  /** The number of this browser among those it reaches; "" while it is none. */
+  tells = $state("");
 
   private seen = $state<string[]>(seen.get());
   private opened = $state.raw(opened.get());
@@ -118,6 +123,8 @@ export class World {
     this.ready = true;
     // Their apps are asked for it, and nobody waits for the slowest of them.
     void this.readWaits().catch(() => undefined);
+    // Who was connected here may be somebody else, or have taken this device away on another one.
+    if (known()) void this.readNotices().catch(() => undefined);
     this.keepCurrent();
   }
   stop() {
@@ -160,6 +167,8 @@ export class World {
       api.GET("/v0/me/mail-address").then((r) => (this.mail = must(r))),
       api.GET("/v0/me/preferences").then((r) => (this.prefs = must(r))),
     ];
+    // Without a word from here the page has all the rest.
+    if (!this.guest) void this.readNotices().catch(() => (this.notices = null));
     if (!this.guest) own.push(api.GET("/v0/me/notes").then((r) => (this.notes = must(r).filter((n) => !n.retiredAt))) as never, api.GET("/v0/me/assistants").then((r) => (this.assistants = must(r))) as never);
     await Promise.all(own);
   };
@@ -325,6 +334,7 @@ export class World {
     this.seen = [...this.seen, ...more].slice(-300);
     seen.set(this.seen);
   }
+  wasSeen = (key: string) => this.seen.includes(key);
   /** An app that was opened to them lately and that they have not been in. */
   isNew = (app: string, within = 3 * DAY) => !this.opened[app] && (this.met[app] ?? 0) > Date.now() - within;
   /** The one thing worth a word over the lid; what waits for the person first. */
@@ -352,9 +362,69 @@ export class World {
     if (fresh.length) l.push({ key: fresh.map((i) => `new:${i.name}`).join(" "), text: w.news.fresh(fresh.map((i) => i.label)), go: fresh.length > 1 ? { to: "apps" } : { to: "app", id: fresh[0]!.name }, mood: "happy" });
     const m = this.mine;
     if (m && kind(m) === "todo") l.push({ key: `${m.id}:${m.issues.map((i) => i.key).join()}`, text: w.news.device(title(m)), go: { to: "computer", id: m.id }, mood: "worry" });
+    // Once, and only where nothing else is new: what waits can come to this phone by itself.
+    if (this.offers && this.open.length) l.push({ key: "tell", text: w.news.tell, go: { to: "tell" }, mood: "ask" });
     if (this.first && this.ai) l.push({ key: "hello", text: w.news.hello(this.name), go: { to: "ask" }, mood: "hello" });
     return l.find((n) => !this.seen.includes(n.key)) ?? null;
   });
+
+  /** This phone could say what waits and does not yet. */
+  get offers() {
+    return !this.guest && !this.tells && !known() && onPhone() && ["ask", "install"].includes(can());
+  }
+  readNotices = async () => {
+    if (this.guest) return void (await drop());
+    const me = this.who.username, on = must(await api.GET("/v0/me/notices")), what = await moved(me, on);
+    if (what === "drop") await drop();
+    this.notices = on;
+    this.tells = mine(me);
+    if (what === "again") await this.connect();
+  };
+  /** Has this browser say what waits; false when the person, or the browser, said no. Follows a press at once. */
+  connect = async (): Promise<boolean> => {
+    const got = await subscribe(this.notices!.key);
+    if (!got) return false;
+    try {
+      const b = must(await api.POST("/v0/me/notices", { body: { ...(got.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } }), name: await device() } }));
+      remember(this.who.username, b.id, got);
+      this.tells = b.id;
+      const { morning, browsers } = this.notices!;
+      this.notices = { ...this.notices!, morning: morning === "off" ? morning : "browsers", browsers: [...browsers.filter((x) => x.id !== b.id), b] };
+      return true;
+    } catch (e) {
+      await drop();
+      throw e;
+    }
+  };
+  /** Shows on one of them how it looks. One whose browser took its yes back is out of the list then. */
+  tryOut = async (id: string) => {
+    try {
+      must(await api.POST("/v0/me/notices/{id}/try", { params: { path: { id } } }));
+    } catch (e) {
+      await this.readNotices().catch(() => undefined);
+      throw e;
+    }
+  };
+  /** Everything the platform keeps about them, into their downloads; says the file's name. */
+  takeData = async () => {
+    const r = await api.POST("/v0/me/data", { parseAs: "blob" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(must(r) as unknown as Blob);
+    a.download = /filename="([^"]+)"/.exec(r.response.headers.get("Content-Disposition") ?? "")?.[1] ?? "data.zip";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+    return a.download;
+  };
+  /** Before they sign out: nobody else who takes up this device reads what waits for them. */
+  leave = async () => {
+    if (this.tells) await this.disconnect(this.tells);
+    else if (known()) await drop();
+  };
+  disconnect = async (id: string) => {
+    if (id === this.tells) await drop();
+    must(await api.DELETE("/v0/me/notices/{id}", { params: { path: { id } } }));
+    await this.readNotices();
+  };
 
   /* ---- Apps ---- */
 
@@ -459,11 +529,13 @@ export class World {
   /* ---- The person ---- */
 
   setPrefs = async (p: Partial<S["Preferences"]>) => {
-    const { length, words, quietFrom, quietUntil, emergency } = this.prefs!;
-    const before = this.prefs!;
+    const before = this.prefs ?? must(await api.GET("/v0/me/preferences"));
+    const { length, words, quietFrom, quietUntil, emergency } = before;
     this.prefs = { ...before, ...p };
     try {
       this.prefs = must(await api.PUT("/v0/me/preferences", { body: { length, words, quietFrom, quietUntil, emergency, ...p } }));
+      // When it comes, and which way, follows from it.
+      if (this.notices && ("morning" in p || "quietFrom" in p)) await this.readNotices();
     } catch (e) {
       this.prefs = before;
       throw e;

@@ -7,7 +7,7 @@
   import { w } from "../lib/words/index.ts";
   import type { Ui } from "./ui.svelte.ts";
   let { ui }: { ui: Ui } = $props();
-  const s = $derived(ui.w), code = qr(location.origin + "/");
+  const s = $derived(ui.w), code = qr(location.origin + "/phone");
   const path = code?.map((row, y) => row.map((on, x) => (on ? `M${x} ${y}h1v1h-1z` : "")).join("")).join("") ?? "";
   $effect(() => {
     if (!s.signIn) void s.readMe().catch(ui.oops);

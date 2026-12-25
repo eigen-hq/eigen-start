@@ -4,7 +4,7 @@
 import { expect, test, devices, type Page } from "@playwright/test";
 import { audit } from "@cell/ui/a11y";
 
-type Stop = { scene: string; path: string; what?: string; open?: (page: Page) => Promise<unknown>; scope?: string; desk?: boolean };
+type Stop = { scene: string; path: string; what?: string; open?: (page: Page) => Promise<unknown>; scope?: string; phone?: boolean };
 const line = (page: Page) => page.locator(".say input");
 const ask = (text: string, till: (page: Page) => Promise<unknown>) => async (page: Page) => {
   await line(page).fill(text);
@@ -31,7 +31,8 @@ const answers = async (page: Page) => {
 };
 const stops: Stop[] = [
   ...["/", "/apps", "/waiting", "/ask", "/me", "/computer", "/computer/new"].map((path) => ({ scene: "normal", path })),
-  { scene: "normal", path: "/phone", desk: true },
+  { scene: "normal", path: "/phone" },
+  { scene: "many", path: "/phone", what: "a phone that was turned down", scope: ".s-lap", phone: true, open: async (p) => (await p.getByRole("button", { name: "Ja, auf diesem Handy" }).click(), p.getByRole("button", { name: "Ist erlaubt" }).waitFor()) },
   { scene: "first", path: "/" },
   { scene: "many", path: "/" },
   { scene: "many", path: "/apps" },
@@ -47,7 +48,7 @@ const stops: Stop[] = [
   { scene: "noai", path: "/ask" },
   { scene: "guest", path: "/" },
   { scene: "normal", path: "/", what: "a menu", scope: "[role=menu]", open: (p) => p.locator("[data-app]").first().click({ button: "right" }) },
-  { scene: "normal", path: "/", what: "what the line finds", scope: ".s-lap", open: async (p) => (await line(p).fill("Ofen 2"), p.getByRole("option", { name: /heizt nicht/ }).waitFor()) },
+  { scene: "many", path: "/", what: "what the line finds", scope: ".s-lap", open: async (p) => (await line(p).fill("Hartmann"), p.getByText("antwortet gerade nicht").waitFor()) },
   { scene: "noai", path: "/", what: "a guess", scope: ".s-lap", open: async (p) => (await line(p).fill("Torten"), p.getByRole("option", { name: /Krume macht/ }).waitFor()) },
   { scene: "normal", path: "/", what: "an app that is new", scope: ".s-lap", open: async (p) => (await p.evaluate(() => fetch("/mock-open")), p.getByRole("button", { name: "Neu für dich: Kassenbuch." }).waitFor()) },
   { scene: "normal", path: "/", what: "an account that was closed", scope: ".s-lap", open: closes("Dein Konto hier ist geschlossen.") },
@@ -66,8 +67,8 @@ for (const phone of [false, true])
       const { defaultBrowserType: _, ...pixel } = devices["Pixel 7"];
       test.use({ ...pixel, viewport: { width: 390, height: 844 } });
     } else test.use({ viewport: { width: 1280, height: 800 } }); // a small laptop: the least room there is at a desk
-    for (const { scene, path, what = "", open, scope, desk } of stops) {
-      if (phone && desk) continue;
+    for (const { scene, path, what = "", open, scope, phone: only } of stops) {
+      if (!phone && only) continue;
       const name = [scene, path, what].filter(Boolean).join(" ");
       test(name, async ({ page }) => {
         await page.goto(`/?scene=${scene}`);

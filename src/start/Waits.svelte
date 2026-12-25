@@ -77,5 +77,6 @@
       {/each}
     </ul>
   {/if}
+  {#if s.offers && s.inbox}<div class="wo"><span>{w.tell.offer}</span><button class="b" onclick={() => ui.go("tell")}>{w.tell.offerYes}</button></div>{/if}
 </div>
 {#if !ui.phone}<button class="xx" aria-label={w.close} onclick={ui.home}><Icon name="x" size={18} /></button>{/if}

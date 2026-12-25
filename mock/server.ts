@@ -45,6 +45,10 @@ const inbox = (c: Cell): S["Inbox"] => {
   return { count: items.length, items, later: c.waits.filter(off).map((i) => ({ ...i, later: c.later[i.id] })), unreached: c.unreached };
 };
 
+/** Which way the word in the morning takes, as the platform works it out. */
+const notices = (c: Cell): S["MyNotices"] => ({ ...c.notices, morning: c.prefs.morning === "off" ? "off" : c.notices.browsers.length ? "browsers" : "mail", hour: c.prefs.quietFrom === c.prefs.quietUntil ? 7 : Math.max(7, c.prefs.quietUntil) });
+const told = ({ c, id }: Call) => c.notices.browsers.find((b) => b.id === id) ?? (() => { throw gone(); })();
+
 const routes: Record<string, (x: Call) => unknown> = {
   "GET whoami": ({ c }) => c.caller,
   "GET me/workplace": ({ c }) => c.place,
@@ -82,6 +86,11 @@ const routes: Record<string, (x: Call) => unknown> = {
     const f = fold(q.get("q") ?? "").split(/\s+/).filter((w) => w.length > 1);
     const has = (e: S["ContextEntry"]) => f.filter((w) => fold(`${e.title} ${e.body}`).includes(w)).length;
     return c.entries.filter(has).sort((a, b) => has(b) - has(a)).map((e) => ({ ...e, body: undefined, snippet: e.body?.split("\n")[0], ...(has(e) < f.length && { similar: true }) }));
+  },
+  "GET me/search": ({ c, q }) => {
+    const f = fold(q.get("q") ?? "").split(/\s+/), on = c.apps.filter((a) => c.inside[a.name]);
+    const apps = on.map((a) => ({ app: a.name, title: a.title, url: a.url, found: c.inside[a.name]!.filter((h) => f.every((w) => fold(`${h.title} ${h.text}`).includes(w))) }));
+    return { apps: apps.filter((a) => a.found.length), known: [], unreached: c.unreached } satisfies S["Search"];
   },
   "GET context/*": ({ c, id }) => c.entries.find((e) => e.id === id) ?? (() => { throw gone(); })(),
   "GET tasks": ({ c }) => c.tasks.map(view),
@@ -130,6 +139,10 @@ const routes: Record<string, (x: Call) => unknown> = {
   "DELETE me/devices/*": ({ c, id }) => void (c.devices.devices = c.devices.devices.filter((d) => d.id !== id)),
   "GET me/preferences": ({ c }) => c.prefs,
   "PUT me/preferences": ({ c, body }) => ((c.caller.language = (body as S["Preferences"]).language ?? c.caller.language), Object.assign(c.prefs, body)),
+  "GET me/notices": ({ c }) => notices(c),
+  "POST me/notices": ({ c, body }) => (c.notices.browsers.push({ id: String(Date.now()), name: String(body.name), since: now() }), c.notices.browsers.at(-1)),
+  "DELETE me/notices/*": (x) => void (x.c.notices.browsers = x.c.notices.browsers.filter((b) => b !== told(x))),
+  "POST me/notices/*/try": (x) => void Object.assign(told(x), { lastAt: now() }),
   "GET me/notes": ({ c }) => c.notes,
   "DELETE me/notes/*": ({ c, id }) => void Object.assign(c.notes.find((n) => n.id === id)!, { retiredAt: now() }),
   "POST me/notes/*/restore": ({ c, id }) => Object.assign(c.notes.find((n) => n.id === id)!, { retiredAt: undefined }),
@@ -230,6 +243,11 @@ export function mock(): Plugin {
           const set = p === "/v0/events" ? events : (streams.get(parts[1]!) ?? streams.set(parts[1]!, new Set()).get(parts[1]!)!);
           set.add(res);
           return void r.on("close", () => set.delete(res));
+        }
+        // What is kept about them: here an archive with nothing in it.
+        if (p === "/v0/me/data" && r.method === "POST") {
+          res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${c.caller.username}-data.zip"` });
+          return void res.end(Buffer.from([0x50, 0x4b, 5, 6, ...Array<number>(18).fill(0)]));
         }
         const keys = [parts.join("/"), parts.map((x, i) => (i === (parts[0] === "me" ? (parts[1] === "sign-in" ? 3 : 2) : 1) || ((parts[2] === "ratings" || parts[2] === "tools") && i === 3) ? "*" : x)).join("/")];
         const f = keys.map((k) => routes[`${r.method} ${k}`]).find(Boolean);

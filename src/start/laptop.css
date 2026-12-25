@@ -130,7 +130,7 @@
 .s-lap[data-tone="dark"] .say { background: #1b1c1f; }
 /* On the colors of its screen it takes a stronger line to stand out, most of all on the first page. */
 .s-lap[data-view="home"]:not([data-device="phone"]) .say { border-color: color-mix(in oklch, var(--edge) 50%, var(--ink)); }
-.s-lap.near:not([data-device="phone"]) .say { border-color: color-mix(in oklch, var(--edge) 85%, var(--ink)); }
+.s-lap.near .say { border-color: color-mix(in oklch, var(--edge) 85%, var(--ink)); }
 .s-lap .say.say:focus-within { border-color: transparent; background: linear-gradient(var(--bg-page), var(--bg-page)) padding-box, var(--grad) border-box; box-shadow: -20px 14px 40px -22px var(--g1), 20px 14px 40px -22px var(--g2); }
 .s-lap[data-tone="dark"] .say:focus-within { background: linear-gradient(#1b1c1f, #1b1c1f) padding-box, var(--grad) border-box; }
 .s-lap .say.off { opacity: 0; pointer-events: none; }
