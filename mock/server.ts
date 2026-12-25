@@ -181,12 +181,24 @@ export function mock(): Plugin {
           tell("requests");
           return void res.end("Open.");
         }
+        // Anna closes their account, or locks it with ?as=locked; a guest's day comes.
+        if (p === "/mock-close") {
+          c.over = url.searchParams.get("as") === "locked" ? "account-locked" : c.scene === "guest" ? "guest-closed" : "account-closed";
+          tell("apps");
+          return void res.end("Closed.");
+        }
         if (p.startsWith("/mock-file/")) {
           c.joins = 1;
           res.setHeader("Content-Disposition", `attachment; filename="${p.slice(11)}"`);
           return void res.end("A made-up file of the mock.");
         }
         if (!p.startsWith("/v0/")) return next();
+        if (c.over) {
+          res.statusCode = 401;
+          res.setHeader("Content-Type", "application/json");
+          const people = c.scene === "guest" ? [c.caller.outside!.invitedBy!] : c.place.admins;
+          return void res.end(JSON.stringify({ error: "Your account here is closed", code: c.over, next: [{ text: `Ask ${people.join(" or ")}.`, people }] } satisfies S["Error"]));
+        }
         const parts = p.slice(4).split("/").map(decodeURIComponent);
         if (p === "/v0/events" || p.endsWith("/stream")) {
           res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });

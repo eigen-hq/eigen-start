@@ -441,6 +441,20 @@ export const en: Words = {
     title: "I cannot get any further here right now.",
     again: "Sign in again",
   },
+  over: {
+    "account-closed": {
+      title: "Your account here is closed.",
+      why: (company, who) => `The apps of ${company} no longer open for you. Is that a mistake? ${who.length ? or(who) : "Your IT"} can open your account again.`,
+    },
+    "account-locked": {
+      title: "Your account is locked for now.",
+      why: (_, who) => `Nothing opens here until it is unlocked. Nothing is deleted. ${who.length ? or(who) : "Your IT"} can unlock it.`,
+    },
+    "guest-closed": {
+      title: "Your time as a guest is over.",
+      why: (company, who, host) => `The apps of ${company} no longer open for you. Do you still need them? ${host ? `${who[0]} invited you and` : who.length ? or(who.slice(0, 3)) : "Whoever invited you"} can let you in again.`,
+    },
+  },
   fail: {
     title: "That did not work.",
     offline: "I get no answer right now.",

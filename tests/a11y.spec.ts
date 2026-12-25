@@ -16,6 +16,11 @@ const wants = (decides: string) => async (page: Page) => {
   await page.getByRole("option", { name: /noch nicht für dich offen/ }).click();
   await page.getByText(decides).waitFor();
 };
+const closes = (says: string) => async (page: Page) => {
+  await page.evaluate(() => fetch("/mock-close"));
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); // looked at again: it reads at once
+  await page.getByRole("heading", { name: says }).waitFor();
+};
 const stops: Stop[] = [
   ...["/", "/apps", "/ask", "/me", "/computer", "/computer/new"].map((path) => ({ scene: "normal", path })),
   { scene: "normal", path: "/phone", desk: true },
@@ -33,6 +38,8 @@ const stops: Stop[] = [
   { scene: "normal", path: "/", what: "what the line finds", scope: ".s-lap", open: async (p) => (await line(p).fill("Ofen 2"), p.getByRole("option", { name: /heizt nicht/ }).waitFor()) },
   { scene: "noai", path: "/", what: "a guess", scope: ".s-lap", open: async (p) => (await line(p).fill("Torten"), p.getByRole("option", { name: /Krume macht/ }).waitFor()) },
   { scene: "normal", path: "/", what: "an app that is new", scope: ".s-lap", open: async (p) => (await p.evaluate(() => fetch("/mock-open")), p.getByRole("button", { name: "Neu für dich: Kassenbuch." }).waitFor()) },
+  { scene: "normal", path: "/", what: "an account that was closed", scope: ".s-lap", open: closes("Dein Konto hier ist geschlossen.") },
+  { scene: "guest", path: "/", what: "a guest whose day has come", scope: ".s-lap", open: closes("Deine Zeit als Gast ist vorbei.") },
   { scene: "normal", path: "/", what: "who decides about a request", scope: ".s-lap", open: wants("Anna Weber oder Jonas Lindner entscheidet darüber.") },
   { scene: "many", path: "/", what: "a request an admin decides about", scope: ".s-lap", open: wants("Du bist Admin") },
   { scene: "normal", path: "/", what: "a proposal", scope: ".s-lap", open: ask("Lösche alte Aufgaben", (p) => p.getByRole("button", { name: "Ja, mach das" }).waitFor({ timeout: 15_000 })) },

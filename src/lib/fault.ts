@@ -7,6 +7,12 @@ import { lang, w } from "./words/index.ts";
 
 export type Fault = { title: string; why: string; /** What the platform said, for the people who look after it. */ raw: string; /** It answers again by itself. */ passing: boolean };
 
+/** The person's account signs in no more. Who can change that comes from the platform, by name. */
+export function over(e: ApiError, at: { company: string; invitedBy?: string }): Fault {
+  const p = e.problem, who = (p.next ?? []).flatMap((n) => n.people ?? []), says = w.over[p.code as keyof typeof w.over] ?? w.over["account-closed"];
+  return { title: says.title, why: says.why(w.company(at.company), who, !!who[0] && who[0] === at.invitedBy), raw: "", passing: false };
+}
+
 const sentence = (s: string) => (/[.?!:…][“”"]?$/.test(s) ? s : `${s}.`);
 
 export function fault(e: unknown): Fault {

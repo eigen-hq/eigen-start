@@ -4,7 +4,7 @@
 // the page speaks, so the platform answers in it.
 import createClient, { type Middleware } from "openapi-fetch";
 import type { components, paths } from "./schema";
-import { fresh, justSignedIn, LoginError, signIn } from "./auth.ts";
+import { fresh, justSignedIn, last, LoginError, refused, signIn } from "./auth.ts";
 import { patient } from "./patient.ts";
 import { lang, w } from "../words/index.ts";
 
@@ -23,12 +23,21 @@ export class ApiError extends Error {
   }
 }
 
-/** While the person was signed out everywhere (a lost computer), nothing leaves on its own: they read what happened first. */
+/** While the person was signed out everywhere (a lost computer) or their account is closed, nothing leaves on its own: they read what happened first. */
 export const held = { on: false };
+
+// An account that signs in no more: closed, locked, or a guest's day has come.
+// Another login would only refuse the person, so the page ends here and says it.
+const OVER = new Set(["account-closed", "account-locked", "guest-closed"]);
+let over: (e: ApiError) => void = () => {};
+/** Hears that the person's account signs in no more. */
+export const onOver = (f: typeof over) => (over = f);
 
 const auth: Middleware = {
   async onRequest({ request }) {
-    const t = await fresh();
+    // A session that ended while the page was open: the platform still knows
+    // whose the last token was, and says whether the account is closed.
+    const t = (await fresh()) ?? (refused ? last() : undefined);
     if (held.on) return new Promise<never>(() => {});
     if (!t) return signIn();
     request.headers.set("Authorization", `Bearer ${t}`);
@@ -39,6 +48,12 @@ const auth: Middleware = {
   async onResponse({ response }) {
     if (response.status !== 401) return undefined;
     if (held.on) return new Promise<never>(() => {});
+    const p = (await response.clone().json().catch(() => ({}))) as Partial<Problem>;
+    if (p.code && OVER.has(p.code)) {
+      held.on = true;
+      over(new ApiError({ ...p, error: p.error ?? "", code: p.code }, "en"));
+      return new Promise<never>(() => {});
+    }
     if (justSignedIn()) throw new LoginError(w.login.unknown);
     return signIn();
   },

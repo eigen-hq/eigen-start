@@ -64,6 +64,8 @@ main { outline: 0; }
 .s-lap .stop { position: absolute; z-index: 8; inset: 0; display: grid; align-content: center; justify-items: center; gap: 0.875rem; padding: 1.5rem; text-align: center; background: color-mix(in oklch, var(--bg-page) 82%, transparent); animation: fade 0.4s both; }
 .s-lap .stop h1 { font-size: clamp(1.625rem, 4cqw, 2.5rem); } .s-lap .stop p { max-width: 46ch; font-size: 1rem; color: var(--t2); text-wrap: balance; }
 .s-lap .stop .b { margin-top: 0.5rem; }
+/* On a phone the edge of the closed laptop would run behind the text and the button. */
+@media (max-width: 40rem) { .s-lap:has(.stop) .turn { opacity: 0; } }
 
 .s-lap[data-device="phone"] .th > .stp.on { background: var(--shade); }
 .s-lap[data-device="phone"] .ct[data-mode="read"] { padding-top: 0.875rem; }

@@ -182,3 +182,28 @@ test("says what became of it, and the keyboard stays there", async ({ page }) =>
   await expect(page.getByRole("heading", { name: "Language" })).toBeVisible();
   await expect(page.getByRole("radio", { name: "English" })).toBeFocused();
 });
+
+test("a closed account ends the page and says who opens it again, instead of a sign-in that refuses them", async ({ page }) => {
+  const close = async (as = "") => {
+    await page.evaluate((q) => fetch(`/mock-close${q}`), as);
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  };
+  for (const [scene, as, title, why] of [
+    ["normal", "", "Dein Konto hier ist geschlossen.", "Ist das ein Irrtum? Anna Weber oder Jonas Lindner kann dein Konto wieder öffnen."],
+    ["normal", "?as=locked", "Dein Konto ist gerade gesperrt.", "Anna Weber oder Jonas Lindner kann die Sperre aufheben."],
+    ["guest", "", "Deine Zeit als Gast ist vorbei.", "Anna Weber hat dich eingeladen und kann dich wieder hereinlassen."],
+  ] as const) {
+    await page.goto(`/?scene=${scene}`);
+    await page.locator(".lt.done").waitFor();
+    await close(as);
+    await expect(page.getByRole("alert")).toContainText(title);
+    await expect(page.getByRole("alert")).toContainText(why);
+    // Nothing of theirs is left on the screen, and a page loaded again says the same.
+    await expect(page.locator("[data-app]")).toHaveCount(0);
+    await page.goto("/"); // without the scene, which would start the day anew
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  }
+  // The refused calls are what this is about; nothing else went wrong.
+  expect(errors.filter((e) => !/401/.test(e))).toEqual([]);
+  errors.length = 0;
+});

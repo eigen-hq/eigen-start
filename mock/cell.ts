@@ -16,6 +16,8 @@ const iso = (t: number) => new Date(t).toISOString();
 export type Talk = S["Task"] & { items: S["TranscriptEntry"][] };
 export type Cell = {
   scene: Scene;
+  /** Their account was closed, with the code the platform answers from then on (/mock-close). */
+  over?: string;
   caller: S["Caller"];
   place: S["MyWorkplace"];
   apps: S["MyApp"][];

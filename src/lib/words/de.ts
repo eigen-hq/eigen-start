@@ -465,6 +465,21 @@ export const de = {
     title: "Hier komme ich gerade nicht weiter.",
     again: "Noch einmal anmelden",
   },
+  // Das Konto meldet sich nicht mehr an; host: die Genannte hat den Gast selbst eingeladen.
+  over: {
+    "account-closed": {
+      title: "Dein Konto hier ist geschlossen.",
+      why: (company, who) => `Die Apps von ${company} gehen für dich nicht mehr auf. Ist das ein Irrtum? ${who.length ? or(who) : "Deine IT"} kann dein Konto wieder öffnen.`,
+    },
+    "account-locked": {
+      title: "Dein Konto ist gerade gesperrt.",
+      why: (_, who) => `Solange geht hier nichts auf, gelöscht ist aber nichts. ${who.length ? or(who) : "Deine IT"} kann die Sperre aufheben.`,
+    },
+    "guest-closed": {
+      title: "Deine Zeit als Gast ist vorbei.",
+      why: (company, who, host) => `Die Apps von ${company} gehen für dich nicht mehr auf. Brauchst du sie noch? ${host ? `${who[0]} hat dich eingeladen und` : who.length ? or(who.slice(0, 3)) : "Wer dich eingeladen hat,"} kann dich wieder hereinlassen.`,
+    },
+  } as Record<"account-closed" | "account-locked" | "guest-closed", { title: string; why: (company: string, who: string[], host: boolean) => string }>,
   fail: {
     title: "Das hat nicht geklappt.",
     offline: "Ich bekomme gerade keine Antwort.",

@@ -76,6 +76,11 @@ export function called(): string {
   }
 }
 
+/** The last token, also one that ended: whose it was is all it still says. */
+export const last = (): string | undefined => load<Tokens>(TOKENS)?.access;
+/** The identity ended the session while the page was open: it may be that the account is closed. */
+export let refused = false;
+
 // What renews the token. Only in this page's memory, never in the storage: it
 // outlives the token, and a page loaded again gets its own with its next login.
 let renewal: string | undefined;
@@ -97,6 +102,7 @@ async function renew(mine: string): Promise<string | undefined> {
   if (renewal !== mine) return undefined; // signed out meanwhile
   if (res.status === 400 || res.status === 401) {
     renewal = undefined; // the session ended: the identity decides whether to ask
+    refused = true;
     return undefined;
   }
   if (!res.ok || !body.access_token) throw new LoginError(w.login.ended);
