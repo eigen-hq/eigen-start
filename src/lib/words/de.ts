@@ -499,8 +499,8 @@ export const de = {
     off: "Zuhören kann ich hier noch nicht. Schreib es mir einfach.",
   },
   login: {
-    away: "Die Anmeldung antwortet gerade nicht. Versuch es in einer Minute noch einmal.",
-    ended: "Du warst eine Weile weg. Melde dich bitte noch einmal an.",
+    awayTitle: "Die Anmeldung ist gerade kurz weg.",
+    away: "Meist ist sie in einer Minute zurück. Dann geht es hier von selbst weiter, und von dir geht nichts verloren.",
     old: "Diese Anmeldung ist zu alt, vielleicht aus einem anderen Fenster. Melde dich bitte noch einmal an.",
     refused: "Die Anmeldung hat nicht geklappt. Versuch es bitte noch einmal.",
     unknown: "Du bist angemeldet, aber diese Seite lässt dich noch nicht herein. Versuch es in einer Minute noch einmal. Klappt es dann nicht, sag der Person Bescheid, die dich eingeladen hat.",

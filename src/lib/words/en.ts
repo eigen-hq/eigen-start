@@ -473,8 +473,8 @@ export const en: Words = {
     off: "I cannot listen here yet. Just write it to me.",
   },
   login: {
-    away: "The sign-in does not answer right now. Try again in a minute.",
-    ended: "You were away for a while. Please sign in again.",
+    awayTitle: "The sign-in is away for a moment.",
+    away: "It is usually back within a minute. Then I go on by myself, and nothing of yours is lost.",
     old: "This sign-in is too old, perhaps from another window. Please sign in again.",
     refused: "The sign-in did not work. Please try again.",
     unknown: "You are signed in, but this page does not let you in yet. Try again in a minute. If it still does not work, tell the person who invited you.",
