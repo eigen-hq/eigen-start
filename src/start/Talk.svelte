@@ -34,13 +34,13 @@
   });
   const scrolled = () => box && (low = box.scrollHeight - box.scrollTop - box.clientHeight < 80);
 
-  // Said while one is here: that it thinks, and what came of it.
+  // Said while one is here: that it thinks, and what came of it; for one that is opened, what it is about and where it stands.
   let was = { id: "", busy: false, words: "" };
   $effect(() => {
     const busy = (!!ui.pending && !ui.pending.error) || !!c?.busy, now = { id: ui.talk, busy, words: busy ? "" : (c?.words ?? "") };
     if (busy && !was.busy) say(w.talk.thinking);
     else if (ui.pending?.error) say(fault(ui.pending.error).title);
-    else if (!busy && t && (was.busy || (was.words && was.words !== now.words)) && (!was.id || was.id === now.id)) say([t.stopped ? w.talk.stopped : t.phase === "Failed" ? w.talk.failed : short(plain(c!.words), 600), waits ? w.talk.propose : ""].filter(Boolean).join(" "));
+    else if (!busy && t && (was.busy ? !was.id || was.id === now.id : was.id !== now.id || (was.words && was.words !== now.words))) say([was.busy || was.id === now.id ? "" : `${ui.about}.`, t.stopped ? w.talk.stopped : t.phase === "Failed" ? w.talk.failed : short(plain(c!.words), 600), waits ? w.talk.propose : ""].filter(Boolean).join(" "));
     if (busy || t) was = now;
   });
 

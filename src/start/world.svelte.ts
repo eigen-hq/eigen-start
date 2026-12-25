@@ -284,8 +284,9 @@ export class World {
   };
   restore = async (id: string) => {
     must(await api.POST("/v0/me/promises/{id}/restore", { params: { path: { id } } }));
-    this.released = this.released.filter((x) => x !== id);
+    // First what is, then the mark: the line never goes while the answer is on its way.
     await this.readTalks();
+    this.released = this.released.filter((x) => x !== id);
   };
 
   /* ---- Computers ---- */

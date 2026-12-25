@@ -7,7 +7,10 @@
   import { w } from "../lib/words/index.ts";
   import type { Ui } from "./ui.svelte.ts";
   let { ui }: { ui: Ui } = $props();
-  const m = $derived(ui.menu!), a = $derived(m.app), s = $derived(ui.w);
+  // Each menu is drawn anew for its app. What it does comes after it closed, so it holds on to the app itself.
+  // svelte-ignore state_referenced_locally
+  const m = ui.menu!, a = m.app;
+  const s = $derived(ui.w);
   type Do = { icon: IconName; label: string; run: () => void; href?: string };
   const todo = $derived.by((): Do[] => {
     const out: Do[] = [];
