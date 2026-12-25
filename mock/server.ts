@@ -239,6 +239,11 @@ export function mock(): Plugin {
           set.add(res);
           return void r.on("close", () => set.delete(res));
         }
+        // What is kept about them: here an archive with nothing in it.
+        if (p === "/v0/me/data" && r.method === "POST") {
+          res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${c.caller.username}-data.zip"` });
+          return void res.end(Buffer.from([0x50, 0x4b, 5, 6, ...Array<number>(18).fill(0)]));
+        }
         const keys = [parts.join("/"), parts.map((x, i) => (i === (parts[0] === "me" ? (parts[1] === "sign-in" ? 3 : 2) : 1) || ((parts[2] === "ratings" || parts[2] === "tools") && i === 3) ? "*" : x)).join("/")];
         const f = keys.map((k) => routes[`${r.method} ${k}`]).find(Boolean);
         try {

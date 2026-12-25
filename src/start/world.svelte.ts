@@ -405,6 +405,16 @@ export class World {
       throw e;
     }
   };
+  /** Everything the platform keeps about them, into their downloads; says the file's name. */
+  takeData = async () => {
+    const r = await api.POST("/v0/me/data", { parseAs: "blob" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(must(r) as unknown as Blob);
+    a.download = /filename="([^"]+)"/.exec(r.response.headers.get("Content-Disposition") ?? "")?.[1] ?? "data.zip";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+    return a.download;
+  };
   /** Before they sign out: nobody else who takes up this device reads what waits for them. */
   leave = async () => {
     if (this.tells) await this.disconnect(this.tells);

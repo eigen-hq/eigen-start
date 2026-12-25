@@ -64,6 +64,7 @@
     if (!n) return "";
     if (n.morning === "browsers") return v.browsers(h, w.and(n.browsers.map((b) => b.name)));
     if (n.morning === "mail") return v.mail(h, s.mail?.address ?? "");
+    if (n.morning === "assistant") return v.assistant;
     return n.morning === "nothing" ? v.nothing : n.browsers.length ? `${v.off} ${v.urgent}` : v.off;
   });
   let turning = $state(false);
@@ -76,6 +77,20 @@
       ui.oops(e);
     }
     turning = false;
+  }
+  // What is kept about them, in one file (GDPR Art. 15 and 20).
+  let packing = $state(false), packed = $state("");
+  async function take() {
+    packing = true;
+    packed = "";
+    try {
+      packed = await s.takeData();
+      ui.smile();
+      say(w.me.dataDone(packed));
+    } catch (e) {
+      ui.oops(e);
+    }
+    packing = false;
   }
   /** Nobody reads on this device any more what waits for them; it does not hold up the way out. */
   const leave = async () => (await Promise.race([s.leave().catch(() => undefined), wait(2000)]), signOut());
@@ -170,6 +185,9 @@
         {#if connect}<div class="rw addr" use:arrived><code>{mcp}</code><button class="b" onclick={copy}>{copied ? w.talk.copied : w.talk.copy}</button></div>{/if}
       </section>
     {/if}
+    <section class="wide"><h2>{w.me.data}</h2>
+      <div class="rw"><span><b>{w.me.dataAll}</b><small>{packed ? w.me.dataDone(packed) : s.guest ? w.me.dataGuest : w.me.dataWhy}</small></span><button class="b" disabled={packing} onclick={take}>{packing ? w.me.dataBusy : w.me.dataTake}</button></div>
+    </section>
     {#if s.place.console}
       <section class="wide"><h2>{w.me.console}</h2><div class="rw"><span><small>{w.me.consoleWhy}</small></span><a class="b" href={s.place.console}>{w.me.consoleOpen}</a></div></section>
     {/if}

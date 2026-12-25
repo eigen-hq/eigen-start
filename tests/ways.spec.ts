@@ -289,6 +289,18 @@ test("says what became of it, and the keyboard stays there", async ({ page }) =>
   await expect(page.getByRole("radio", { name: "English" })).toBeFocused();
 });
 
+test("takes along what is kept about them, a guest too", async ({ page }) => {
+  for (const [scene, who, about] of [["normal", "lena.kraemer", /unsere Gespräche/], ["guest", "carla.neumann", /was du hier getan hast/]] as const) {
+    await page.goto(`/?scene=${scene}`);
+    await page.goto("/me");
+    const row = page.locator("section.wide", { has: page.getByRole("heading", { name: "Was über dich gespeichert ist" }) });
+    await expect(row).toContainText(about);
+    const [file] = await Promise.all([page.waitForEvent("download"), row.getByRole("button", { name: "Herunterladen" }).click()]);
+    expect(file.suggestedFilename()).toBe(`${who}-data.zip`);
+    await expect(row).toContainText(`${who}-data.zip liegt in deinen Downloads.`);
+  }
+});
+
 test("a closed account ends the page and says who opens it again, instead of a sign-in that refuses them", async ({ page }) => {
   const close = async (as = "") => {
     await page.evaluate((q) => fetch(`/mock-close${q}`), as);
