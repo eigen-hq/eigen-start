@@ -11,6 +11,11 @@ const ask = (text: string, till: (page: Page) => Promise<unknown>) => async (pag
   await line(page).press("Enter");
   await till(page);
 };
+const wants = (decides: string) => async (page: Page) => {
+  await line(page).fill("Kassenbuch");
+  await page.getByRole("option", { name: /noch nicht für dich offen/ }).click();
+  await page.getByText(decides).waitFor();
+};
 const stops: Stop[] = [
   ...["/", "/apps", "/ask", "/me", "/computer", "/computer/new"].map((path) => ({ scene: "normal", path })),
   { scene: "normal", path: "/phone", desk: true },
@@ -25,6 +30,10 @@ const stops: Stop[] = [
   { scene: "guest", path: "/" },
   { scene: "normal", path: "/", what: "a menu", scope: "[role=menu]", open: (p) => p.locator("[data-app]").first().click({ button: "right" }) },
   { scene: "normal", path: "/", what: "what the line finds", scope: ".s-lap", open: async (p) => (await line(p).fill("Ofen 2"), p.getByRole("option", { name: /heizt nicht/ }).waitFor()) },
+  { scene: "noai", path: "/", what: "a guess", scope: ".s-lap", open: async (p) => (await line(p).fill("Torten"), p.getByRole("option", { name: /Krume macht/ }).waitFor()) },
+  { scene: "normal", path: "/", what: "an app that is new", scope: ".s-lap", open: async (p) => (await p.evaluate(() => fetch("/mock-open")), p.getByRole("button", { name: "Neu für dich: Kassenbuch." }).waitFor()) },
+  { scene: "normal", path: "/", what: "who decides about a request", scope: ".s-lap", open: wants("Anna Weber oder Jonas Lindner entscheidet darüber.") },
+  { scene: "many", path: "/", what: "a request an admin decides about", scope: ".s-lap", open: wants("Du bist Admin") },
   { scene: "normal", path: "/", what: "a proposal", scope: ".s-lap", open: ask("Lösche alte Aufgaben", (p) => p.getByRole("button", { name: "Ja, mach das" }).waitFor({ timeout: 15_000 })) },
   { scene: "normal", path: "/", what: "an answer", scope: ".s-lap", open: ask("Wann arbeite ich nächste Woche?", (p) => p.locator(".acts").waitFor({ timeout: 15_000 })) },
 ];

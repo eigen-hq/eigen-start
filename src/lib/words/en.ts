@@ -3,6 +3,8 @@
 // technology; every failure says what is, why, and what helps.
 import type { Words } from "./index.ts";
 
+const or = (l: string[]) => (l.length > 3 ? `${l[0]} or somebody else in your IT` : l.length < 2 ? (l[0] ?? "") : `${l.slice(0, -1).join(", ")} or ${l.at(-1)}`);
+
 export const en: Words = {
   hello: (h, name) => `${h < 5 || h > 17 ? "Good evening" : h < 12 ? "Good morning" : "Hello"}, ${name}.`,
   company: (name) => name || "your company",
@@ -46,6 +48,7 @@ export const en: Words = {
 
   app: {
     ask: "Waits for a yes",
+    askOf: (names) => (names.length && names.length < 3 ? `Waits for a yes from ${or(names)}` : "Waits for a yes"),
     new: "Being set up",
     question: "There is a question for you",
     down: "Has a problem right now",
@@ -109,7 +112,6 @@ export const en: Words = {
     monitoring: ["Monitoring", "Is everything running?"],
     backup: ["Backup", "Copies of everything"],
   },
-  usedFor: {},
   groups: { work: "Working together", business: "Customers and money", team: "Team and every day", make: "Design and build", you: "For you", other: "More" },
   all: { title: "All apps", sub: (n) => `${n} are open to you. Just type to find one.` },
 
@@ -190,8 +192,16 @@ export const en: Words = {
     more: "Earlier ones",
   },
   request: {
-    sent: "It is asked for. You hear about it here as soon as there is a yes.",
+    sent: "It is asked for.",
     looking: "Your request is being looked at.",
+    decides: (names) => (names.length ? `${or(names)} decides about it.` : "Your IT decides about it."),
+    then: {
+      app: "With a yes I set up the app. You find it among your apps then, and I let you know.",
+      access: "With a yes the app is among your apps right away, and I let you know.",
+      share: "With a yes everyone can use the app, and I let you know.",
+    },
+    yours: "You are an admin and can decide about it yourself.",
+    decide: "Look at it and decide",
     question: "There is a question for you.",
     approved: "There is a yes. It starts in a moment.",
     setup: "There is a yes. I am setting it up, that takes a few minutes.",
@@ -213,6 +223,7 @@ export const en: Words = {
     ready: (app) => `${app} is there.`,
     question: (app) => `A question about ${app}.`,
     answer: (app) => `There is an answer about ${app}.`,
+    fresh: (apps) => (apps.length > 2 ? `New for you: ${apps.length} apps.` : `New for you: ${apps.join(" and ")}.`),
     device: (name) => `${name} needs you for a moment.`,
     joined: "There it is! From now on it keeps itself up to date.",
     locked: "Locked. Nobody gets at your things.",

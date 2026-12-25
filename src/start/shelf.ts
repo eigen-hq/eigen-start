@@ -1,6 +1,7 @@
-// The person's apps as the start page shows them: by what each is for, in
-// the person's language, with the product's own name below (E-562), and with
-// what they asked for and does not run yet beside them.
+// The person's apps as the start page shows them: by what each is for, as
+// the platform says it in their language (E-1135), with the product's own
+// name below (E-562), and with what they asked for and does not run yet
+// beside them.
 import type { Schemas } from "../lib/api/client.ts";
 import { logo, type Logo } from "@cell/ui/logos";
 import { w } from "../lib/words/index.ts";
@@ -46,8 +47,7 @@ export const fold = (s: string) => s.normalize("NFKD").replace(/\p{M}/gu, "").re
 
 export function item(a: App): Item {
   const job = a.capabilities[0]?.capability, words = job && w.jobs[job];
-  const used = a.usedFor ? (w.usedFor[a.usedFor] ?? a.usedFor) : "";
-  const label = a.personal ? a.title : used || a.title;
+  const label = a.personal ? a.title : a.usedFor || a.title;
   return {
     name: a.name,
     label,
@@ -72,7 +72,7 @@ export function coming(r: Request): Item | undefined {
   const soon = r.state === "approved" || r.state === "setup";
   return {
     name: r.app?.name ?? r.id, label: title, product: "", use: "", group: "other", mark: logo(r.app?.name, title), own: false, request: r.id,
-    state: soon ? "new" : "ask", note: soon ? w.app.new : r.state === "question" ? w.app.question : w.app.ask,
+    state: soon ? "new" : "ask", note: soon ? w.app.new : r.state === "question" ? w.app.question : w.app.askOf(r.deciders ?? []),
   };
 }
 
@@ -94,10 +94,10 @@ export function find(items: Item[], q: string): Item[] {
   return items.map((i) => [score(i), i] as const).filter(([s]) => s).sort((a, b) => b[0] - a[0]).map(([, i]) => i);
 }
 
-/** The apps a small screen has room for: the most opened first, with everything that is still on its way or down in sight. */
-export function front(items: Item[], opened: Record<string, number>, room: number): Item[] {
+/** The apps a small screen has room for: the most opened first, with what is on its way, down or new to them in sight. */
+export function front(items: Item[], opened: Record<string, number>, room: number, isNew: (app: string) => boolean = () => false): Item[] {
   if (items.length <= room + 1) return items;
-  const must = items.filter((i) => i.state).slice(0, 3);
+  const must = [...items.filter((i) => i.state), ...items.filter((i) => !i.state && isNew(i.name))].slice(0, 3);
   const rest = items.filter((i) => !must.includes(i)).map((i, n) => [opened[i.name] ?? 0, -n, i] as const).sort((a, b) => b[0] - a[0] || b[1] - a[1]).slice(0, room - must.length).map((x) => x[2]);
   // In their usual order, so nothing jumps about.
   return items.filter((i) => must.includes(i) || rest.includes(i));

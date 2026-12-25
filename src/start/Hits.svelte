@@ -15,7 +15,7 @@
     if (!ui.looking && q.length > 1) say(ui.hits.length ? w.hits.count(ui.hits.length) : w.hits.none);
   });
   const go = (h: Hit) => (h.kind === "app" ? (h.app.state ? "" : w.open) : h.kind === "doc" ? (h.doc.ref ? w.open : w.hits.read) : h.kind === "ask" ? w.hits.ask : w.hits.request);
-  const sub = (h: Hit & { kind: "doc" }) => [h.doc.app ? (ui.w.label(h.doc.app) || h.doc.app) : h.doc.mine ? w.hits.mine : w.hits.from(h.doc.owner), h.doc.kind ? w.hits.kinds[h.doc.kind] : "", ago(h.doc.updatedAt)].filter(Boolean).join(" | ");
+  const sub = (h: Hit & { kind: "doc" }) => [h.doc.app ? (ui.w.label(h.doc.app) || h.doc.app) : h.doc.mine ? w.hits.mine : w.hits.from(h.doc.ownerName ?? h.doc.owner), h.doc.kind ? w.hits.kinds[h.doc.kind] : "", ago(h.doc.updatedAt)].filter(Boolean).join(" | ");
 </script>
 
 {#snippet hl(text: string)}{#each marked(text, q) as x, i (i)}{#if x.hit}<mark>{x.v}</mark>{:else}{x.v}{/if}{/each}{/snippet}

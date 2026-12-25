@@ -1,6 +1,9 @@
 // Alles, was Menschen auf Deutsch lesen. Regeln: ganze Sätze, wie ein
 // Kollege redet; nie ein Name aus der Technik; jede Störung sagt, was ist,
 // warum, und was hilft.
+/** Wer davon: „Anna Weber oder Jonas Lindner“; bei vielen eine Person und die IT. */
+const or = (l: string[]) => (l.length > 3 ? `${l[0]} oder jemand anderes aus deiner IT` : l.length < 2 ? (l[0] ?? "") : `${l.slice(0, -1).join(", ")} oder ${l.at(-1)}`);
+
 export const de = {
   hello: (h: number, name: string) => `${h < 5 || h > 17 ? "Guten Abend" : h < 11 ? "Guten Morgen" : "Hallo"}, ${name}.`,
   company: (name: string) => name || "deiner Firma",
@@ -44,6 +47,7 @@ export const de = {
 
   app: {
     ask: "Wartet auf ein Ja",
+    askOf: (names: string[]) => (names.length && names.length < 3 ? `Wartet auf ein Ja von ${or(names)}` : "Wartet auf ein Ja"),
     new: "Wird eingerichtet",
     question: "Es gibt eine Frage an dich",
     down: "Gerade gestört",
@@ -108,8 +112,6 @@ export const de = {
     monitoring: ["Überwachung", "Läuft alles?"],
     backup: ["Sicherung", "Kopien von allem"],
   } as Record<string, [string, string]>,
-  // Was der Katalog in einem Wort sagt, wo es kein Name aus der Liste oben ist.
-  usedFor: { Files: "Dateien", Notes: "Notizen", "Shared notes": "Gemeinsame Notizen", "Shared text": "Gemeinsame Texte", Tasks: "Aufgaben", Wiki: "Wiki", Office: "Office", Code: "Code", "Status checks": "Läuft alles?", "Visitor analytics": "Besucher", "AI quality": "KI-Auswertung", Assistant: "Assistent" } as Record<string, string>,
   groups: { work: "Zusammen arbeiten", business: "Kunden und Geld", team: "Team und Alltag", make: "Gestalten und bauen", you: "Für dich", other: "Weitere" },
   all: { title: "Alle Apps", sub: (n: number) => `${n} sind für dich offen. Schreib los, um eine zu finden.` },
 
@@ -212,8 +214,17 @@ export const de = {
   },
   request: {
     // Wo eine Anfrage steht.
-    sent: "Ist angefragt. Du hörst hier davon, sobald es ein Ja gibt.",
+    sent: "Ist angefragt.",
     looking: "Deine Anfrage wird gerade angesehen.",
+    decides: (names: string[]) => (names.length ? `${or(names)} entscheidet darüber.` : "Deine IT entscheidet darüber."),
+    // Was ein Ja bringt, je nach dem, was angefragt ist.
+    then: {
+      app: "Bei einem Ja richte ich die App ein. Sie steht dann bei deinen Apps, und ich sage dir Bescheid.",
+      access: "Bei einem Ja steht die App gleich bei deinen Apps, und ich sage dir Bescheid.",
+      share: "Bei einem Ja können alle die App nutzen, und ich sage dir Bescheid.",
+    },
+    yours: "Du bist Admin und kannst selbst darüber entscheiden.",
+    decide: "Ansehen und entscheiden",
     question: "Es gibt eine Frage an dich.",
     approved: "Es gibt ein Ja. Gleich geht es los.",
     setup: "Es gibt ein Ja. Ich richte es gerade ein, das dauert ein paar Minuten.",
@@ -235,6 +246,7 @@ export const de = {
     ready: (app: string) => `${app} ist da.`,
     question: (app: string) => `Eine Frage zu ${app}.`,
     answer: (app: string) => `Es gibt eine Antwort zu ${app}.`,
+    fresh: (apps: string[]) => (apps.length > 2 ? `Neu für dich: ${apps.length} Apps.` : `Neu für dich: ${apps.join(" und ")}.`),
     device: (name: string) => `${name} braucht dich kurz.`,
     joined: "Da ist er! Ab jetzt hält er sich selbst aktuell.",
     locked: "Gesperrt. An deine Sachen kommt niemand.",
@@ -452,7 +464,7 @@ export const de = {
     away: "Ich bekomme gerade keine Antwort.",
     awayWhy: "Vielleicht läuft gerade ein Update. Deine Apps laufen weiter. Ich versuche es von selbst weiter.",
     again: "Noch einmal versuchen",
-    // Nach dem Code der Plattform, deren Sätze nur Englisch sind.
+    // Nach dem Code der Plattform, wo ihre eigenen Sätze nicht auf Deutsch kommen.
     codes: {
       "rate-limited": "Das war gerade sehr viel auf einmal. Warte einen Moment und versuch es noch einmal.",
       "from-outside": "Das ist nur für Menschen, die hier arbeiten.",

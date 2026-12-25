@@ -56,7 +56,7 @@
     if (e.isComposing || (e.key !== "ArrowDown" && e.key !== "ArrowUp") || ui.view !== "work" || !ui.hits.length) return;
     e.preventDefault();
     const n = ui.hits.length;
-    ui.sel = (ui.sel + (e.key === "ArrowDown" ? 1 : -1) + n) % n;
+    ui.sel = e.key === "ArrowDown" ? (ui.sel + 1) % n : (ui.sel > 0 ? ui.sel : n) - 1;
     const h = ui.hits[ui.sel];
     if (h?.kind === "idea") ui.q = h.text;
     document.getElementById(`hit-${ui.sel}`)?.scrollIntoView({ block: "nearest" });
