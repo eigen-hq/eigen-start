@@ -3,7 +3,7 @@
 // address, so the browser's back button works and a link leads there.
 import { tick } from "svelte";
 import type { Schemas } from "../lib/api/client.ts";
-import { held, must, api } from "../lib/api/client.ts";
+import { api, codeOf, held, must } from "../lib/api/client.ts";
 import { forget, unsent } from "../lib/api/auth.ts";
 import { fault } from "../lib/fault.ts";
 import { newest, STALE } from "@cell/ui/newest";
@@ -573,7 +573,7 @@ export class Ui {
   tell = (text: string, act?: Toast["act"]) => (this.toast = { text, act });
   oops = (e: unknown, again?: () => void) => {
     const f = fault(e);
-    this.smile("sorry");
+    if (codeOf(e) !== "not-confirmed") this.smile("sorry"); // that one is no failure: they left it
     this.toast = { text: f.title, why: f.why, ...(again && { act: { label: w.fail.again, run: again } }) };
   };
 }

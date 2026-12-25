@@ -15,7 +15,7 @@ const sceneOf = (req: IncomingMessage) => (/(?:^|; )scene=(\w+)/.exec(req.header
 const whose = (req: IncomingMessage) => `${/(?:^|; )day=([\w-]+)/.exec(req.headers.cookie ?? "")?.[1] ?? ""} ${sceneOf(req)}`;
 const sse = (res: ServerResponse, e: object) => res.write(`data: ${JSON.stringify(e)}\n\n`);
 
-const idToken = (name: string) => `mock.${Buffer.from(JSON.stringify({ name })).toString("base64url")}.mock`;
+const idToken = (name: string, at = 0) => `mock.${Buffer.from(JSON.stringify({ name, sub: name, auth_time: at })).toString("base64url")}.mock`;
 const tokens = (name: string) => JSON.stringify({ access: "mock", idToken: idToken(name), expires: 8.64e15, obtained: 0 });
 
 class Refusal extends Error {
@@ -198,8 +198,10 @@ export function mock(): Plugin {
           return void res.end(`<!doctype html><meta name="viewport" content="width=device-width"><title>Anmeldung</title><body style="font:16px system-ui;display:grid;place-content:center;min-height:90vh;text-align:center"><p>Hier meldest du dich an.</p><p><a href="${back.origin === url.origin ? (back.pathname + back.search).replace(/&/g, "&amp;").replace(/"/g, "&quot;") : "/"}">Anmelden</a></p>`);
         }
         if (p === "/mock-token") {
+          const known = day.get(whose(r));
+          if (known) known.old = false;
           res.setHeader("Content-Type", "application/json");
-          return void res.end(JSON.stringify({ access_token: "mock", id_token: idToken(sceneOf(r) === "guest" ? "Carla Neumann" : "Lena Krämer"), expires_in: 86_400 }));
+          return void res.end(JSON.stringify({ access_token: "mock", id_token: idToken(sceneOf(r) === "guest" ? "Carla Neumann" : "Lena Krämer", Math.floor(Date.now() / 1000)), expires_in: 86_400 }));
         }
         const c = day.get(whose(r)) ?? cell(sceneOf(r), Date.now(), url.origin);
         day.set(whose(r), c);
@@ -219,6 +221,11 @@ export function mock(): Plugin {
           tell("apps");
           return void res.end("Closed.");
         }
+        // They signed in days ago, and what does lasting harm asks whether it is still them.
+        if (p === "/mock-old") {
+          c.old = true;
+          return void res.end("Old.");
+        }
         // Anna raises the budget for AI, and the AI answers again.
         if (p === "/mock-on") {
           goOn(c);
@@ -235,6 +242,13 @@ export function mock(): Plugin {
           res.setHeader("Content-Type", "application/json");
           const people = c.scene === "guest" ? [c.caller.outside!.invitedBy!] : c.place.admins;
           return void res.end(JSON.stringify({ error: "Your account here is closed", code: c.over, next: [{ text: `Ask ${people.join(" or ")}.`, people }] } satisfies S["Error"]));
+        }
+        if (c.old && r.method !== "GET" && /^\/v0\/(me\/(data|devices\/codes|mail-address|sign-in\/)|tasks\/[^/]+\/proposal\/approve)/.test(p)) {
+          const de = /^de/.test(r.headers["accept-language"] ?? "");
+          res.writeHead(401, { "Content-Type": "application/json", "Content-Language": de ? "de" : "en", "WWW-Authenticate": 'Bearer error="insufficient_user_authentication", max_age="43200"' });
+          return void res.end(JSON.stringify((de
+            ? { error: "Bitte bestätige kurz, dass du es bist", code: "sign-in-again", detail: "Deine Anmeldung ist über zwölf Stunden her. Bevor jemand Rechte bekommt, ein Passwort herausgeht oder sich etwas öffnet, frage ich noch einmal nach, falls gerade jemand anderes an deinem Gerät sitzt.", next: [{ text: "Melde dich einmal neu an, dann geht es weiter." }] }
+            : { error: "Please confirm that it is you", code: "sign-in-again", detail: "You signed in over twelve hours ago. Before somebody gets rights, a password goes out or something opens up, I ask once more, in case somebody else sits at your device.", next: [{ text: "Sign in once more, then it goes on." }] }) satisfies S["Error"]));
         }
         const parts = p.slice(4).split("/").map(decodeURIComponent);
         if (p === "/v0/events" || p.endsWith("/stream")) {

@@ -4,7 +4,7 @@
 // language the page speaks, so the platform answers in it.
 import createClient, { type Middleware } from "openapi-fetch";
 import type { components, paths } from "./schema";
-import { circles, fresh, justSignedIn, last, LoginError, refused, signIn } from "./auth.ts";
+import { circles, fresh, justSignedIn, last, LoginError, refused, signedInFor, signIn, signInAgain } from "./auth.ts";
 import { patient } from "./patient.ts";
 import { lang, w } from "../words/index.ts";
 
@@ -33,10 +33,21 @@ let over: (e: ApiError) => void = () => {};
 /** Hears that the person's account signs in no more. */
 export const onOver = (f: typeof over) => (over = f);
 
+// A step that does lasting harm wants a sign-in from a short while ago (E-1142).
+// The person makes it in place, and the same call goes out once more.
+let asksWho: (why: ApiError, within: number, from: Element | null) => Promise<boolean> = async () => false;
+/** Hears that a step waits for the person to sign in once more; true once they did. */
+export const onWho = (f: typeof asksWho) => (asksWho = f);
+/** What a call is that waits for them, as it was before it went out, and what they pressed for it. */
+const again = new WeakMap<Request, { same: Request; from: Element | null }>();
+/** How old the sign-in may be at most, in seconds (RFC 9470). */
+const within = (r: Response) => Number(/max_age="?(\d+)/.exec(r.headers.get("WWW-Authenticate") ?? "")?.[1]) || 3600;
+
 let taken = false; // the platform took a token of this page
 
 const auth: Middleware = {
   async onRequest({ request }) {
+    const from = document.activeElement;
     // A session that ended while the page was open: the platform still knows
     // whose the last token was, and says whether the account is closed.
     const t = (await fresh()) ?? (refused ? last() : undefined);
@@ -45,9 +56,10 @@ const auth: Middleware = {
     request.headers.set("Authorization", `Bearer ${t}`);
     // The first whoami teaches the platform the person's language, and what their browser reads says it best.
     if (!request.url.endsWith("/v0/whoami")) request.headers.set("Accept-Language", lang);
+    if (request.method !== "GET") again.set(request, { same: request.clone(), from });
     return request;
   },
-  async onResponse({ response }) {
+  async onResponse({ request, response, options }) {
     if (response.status !== 401) {
       taken ||= response.ok;
       return undefined;
@@ -58,6 +70,18 @@ const auth: Middleware = {
       held.on = true;
       over(new ApiError({ ...p, error: p.error ?? "", code: p.code }, "en"));
       return new Promise<never>(() => {});
+    }
+    // Signed in too long ago for this: what a page only reads opens anew with
+    // the sign-in, what the person does waits for it right here.
+    if (p.code === "sign-in-again") {
+      const waits = again.get(request);
+      if (waits) {
+        const { same, from } = waits;
+        if (!(await asksWho(failure(p, response), within(response), from))) throw new ApiError({ error: w.again.left, code: "not-confirmed", detail: w.again.leftWhy }, lang);
+        same.headers.set("Authorization", `Bearer ${await fresh()}`);
+        return options.fetch(same);
+      }
+      if (signedInFor() > 60) return signInAgain(within(response));
     }
     // It never took this new token: another login only brings the same answer. One it took until now has ended.
     if (justSignedIn() && (!taken || circles())) throw new LoginError(w.login.unknown);
@@ -72,11 +96,13 @@ const auth: Middleware = {
 export const api = createClient<paths>({ baseUrl: location.origin, fetch: (r) => patient(r) });
 api.use(auth);
 
+const failure = (p: Partial<Problem>, r: Response) => new ApiError({ ...p, error: p.error ?? "", code: p.code ?? "unknown" }, (r.headers.get("Content-Language") ?? "en").slice(0, 2));
+
 /** Turns an API answer into its data or throws its failure. */
 export function must<T>(r: { data?: T; error?: unknown; response: Response }): T {
   if (r.data !== undefined || r.response.status === 204) return r.data as T;
   const p = r.error as Partial<Problem> | undefined;
-  if (typeof p?.error === "string") throw new ApiError({ ...p, error: p.error, code: p.code ?? "unknown" }, (r.response.headers.get("Content-Language") ?? "en").slice(0, 2));
+  if (typeof p?.error === "string") throw failure(p, r.response);
   // No failure in the API's shape: a proxy in front of it answered, or it restarts.
   throw new ApiError({ error: w.fail.away, code: "away", detail: w.fail.awayWhy, raw: `HTTP ${r.response.status}` }, lang);
 }

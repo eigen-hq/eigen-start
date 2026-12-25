@@ -335,6 +335,40 @@ test("takes along what is kept about them, a guest too", async ({ page }) => {
   }
 });
 
+test("what does lasting harm asks whether it is still them, and goes on by itself", async ({ page, context }) => {
+  await page.goto("/me?scene=normal");
+  const row = page.locator("section.wide", { has: page.getByRole("heading", { name: "Was über dich gespeichert ist" }) }), take = row.getByRole("button", { name: "Herunterladen" });
+  await take.waitFor();
+  await page.evaluate(() => fetch("/mock-old"));
+  // Left alone, nothing happens, and the keyboard is where it was.
+  const asks = page.getByRole("dialog", { name: "Bitte bestätige kurz, dass du es bist." });
+  await take.click();
+  await asks.getByRole("button", { name: "Jetzt nicht" }).click();
+  await expect(asks).toBeHidden();
+  await expect(page.locator(".toast")).toContainText("Es hat sich nichts geändert.");
+  await expect(take).toBeFocused();
+  // The password is the business of the sign-in, in a window of its own. Closed too early, it can be opened again.
+  await take.click();
+  const opens = (name: string) => Promise.all([context.waitForEvent("page"), asks.getByRole("button", { name }).click()]).then(([small]) => small);
+  await (await opens("Noch einmal anmelden")).close();
+  const small = await opens("Noch einmal anmelden"), file = page.waitForEvent("download");
+  await expect(asks).toContainText("Melde dich im kleinen Fenster an.");
+  await small.getByRole("link", { name: "Anmelden" }).click();
+  expect((await file).suggestedFilename()).toBe("lena.kraemer-data.zip");
+  await expect(asks).toBeHidden();
+  await expect.poll(() => small.isClosed()).toBe(true);
+  errors.length = 0; // a refused call is one for the browser
+});
+
+test("an app sends them here to confirm that it is them", async ({ page }) => {
+  await page.goto("/again?scene=normal");
+  await page.getByRole("link", { name: "Anmelden" }).click();
+  await page.getByRole("heading", { name: "Danke, du bist es." }).waitFor();
+  await expect(page).toHaveURL(/\/again/);
+  await page.getByRole("link", { name: "Zu meinen Apps" }).click();
+  await page.locator(".lt.done").waitFor();
+});
+
 test("a closed account ends the page and says who opens it again, instead of a sign-in that refuses them", async ({ page }) => {
   const close = async (as = "") => {
     await page.evaluate((q) => fetch(`/mock-close${q}`), as);
