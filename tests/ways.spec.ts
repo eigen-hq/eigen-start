@@ -34,6 +34,40 @@ test("finds what is written in an app", async ({ page }) => {
   await expect(page).toHaveURL(/mock-app\/bookstack/);
 });
 
+test("the line asks every app at once, and says which one did not answer", async ({ page }) => {
+  // The apps take a moment, as they do; what is written down shows before them and keeps its place.
+  let asked = 0;
+  await page.route("**/v0/me/search?**", async (r) => (asked++, await new Promise((done) => setTimeout(done, 400)), await r.continue()));
+  await page.goto("/?scene=normal");
+  const found = page.getByRole("option"), taken = page.getByRole("option", { selected: true });
+  await line(page).pressSequentially("Hartmann", { delay: 30 });
+  await expect(found).toHaveText([/^\s*Hartmann/, /^\s*Rahmenvertrag/, /^\s*Hartmann will/, /^\s*Neuen Preis/, /^\s*Rechnung/]);
+  await line(page).press("ArrowDown");
+  await line(page).press("ArrowDown");
+  await expect(taken).toContainText("Hartmann will ab Januar");
+  // One of them is written down too and stands there once.
+  await expect(found).toHaveText([/^\s*Hartmann/, /^\s*Rahmenvertrag/, /^\s*Hartmann will/, /^\s*Neuen Preis/, /^\s*Mehl bei Mühle Hartmann nachbestellen.*Jeden zweiten Dienstag/, /^\s*Rechnung/]);
+  await expect(taken).toContainText("Hartmann will ab Januar");
+  expect(asked).toBe(1);
+  // Only what lies in one app, and from there right to it.
+  await page.getByRole("button", { name: /^Aufgaben ?2$/ }).click();
+  await expect(found).toHaveText([/^\s*Neuen Preis/, /^\s*Mehl bei/]);
+  await page.getByRole("option", { name: /Mehl bei/ }).click();
+  await expect(page).toHaveURL(/mock-app\/vikunja\/mehl-bei/);
+  // One that is silent is named: nobody takes that for "nothing there".
+  await page.goto("/?scene=many");
+  await line(page).fill("Hartmann");
+  await expect(page.getByText("Termine antwortet gerade nicht. Was dort liegt, fehlt hier.")).toBeVisible();
+  // Without an agent, asking for an app is the last resort: only once every app was asked.
+  await page.goto("/?scene=noai");
+  await line(page).fill("Hoff");
+  await expect(taken).toHaveText(/^\s*Greta HoffSchichtplan/);
+  await line(page).fill("Zeppelin");
+  await expect(page.getByText("Ich schaue in euren Apps nach")).toBeVisible();
+  await expect(found).toHaveCount(0);
+  await expect(found).toHaveText([/^Nach einer App für „Zeppelin“ fragen/]);
+});
+
 test("what helps comes first, and Enter never takes a guess", async ({ page }) => {
   const found = page.getByRole("option"), taken = page.getByRole("option", { selected: true });
   // An app is found by the platform's word for it in the person's language, and by its name.

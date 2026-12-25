@@ -3,6 +3,7 @@
 // technology; every failure says what is, why, and what helps.
 import type { Words } from "./index.ts";
 
+const and = (l: string[]) => (l.length < 2 ? (l[0] ?? "") : `${l.slice(0, -1).join(", ")} and ${l.at(-1)}`);
 const or = (l: string[]) => (l.length > 3 ? `${l[0]} or somebody else with admin rights` : l.length < 2 ? (l[0] ?? "") : `${l.slice(0, -1).join(", ")} or ${l.at(-1)}`);
 
 const cares = "whoever looks after your IT";
@@ -19,7 +20,7 @@ export const en: Words = {
   cancel: "Never mind",
   yes: "Yes",
   no: "No",
-  and: (l) => (l.length < 2 ? (l[0] ?? "") : `${l.slice(0, -1).join(", ")} and ${l.at(-1)}`),
+  and,
 
   head: { home: "To the first page", past: "Our conversations", me: "You and your settings", ask: "Ask me something", find: "Find something", hush: "Hide" },
 
@@ -158,6 +159,7 @@ export const en: Words = {
     request: "Ask for it",
     closed: "It is here, but not open to you yet",
     looking: "I am looking through your apps",
+    silent: (apps) => `${and(apps)} ${apps.length === 1 ? "does" : "do"} not answer right now. What is there is missing here.`,
     none: "I find nothing about that.",
     noneWhy: "Try another word.",
     noneNew: "Is an app missing for that? Then ask for it right away.",

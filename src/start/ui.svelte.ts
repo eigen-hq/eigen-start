@@ -23,6 +23,7 @@ export type Hit =
   | { kind: "app"; key: string; app: Item }
   | { kind: "closed"; key: string; app: Item }
   | { kind: "doc"; key: string; doc: Entry }
+  | { kind: "inside"; key: string; app: Pick<Item, "name" | "label" | "mark">; title: string; text: string; url: string }
   | { kind: "ask" | "new"; key: string; text: string }
   | { kind: "idea"; key: string; text: string };
 export type Toast = { text: string; why?: string; act?: { label: string; run: () => void }; stays?: boolean };
@@ -34,6 +35,8 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)");
 export const still = () => calm.matches;
 export const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
+/** Every word they typed stands in it. */
+const holds = (text: string, q: string) => fold(q).split(/\s+/).every((x) => fold(text).includes(x));
 /** Found by its meaning, not by the words: it may be about something else. */
 const vague = (h: Hit) => h.kind === "doc" && !!h.doc.similar;
 
@@ -147,8 +150,15 @@ export class Ui {
   docs = $state.raw<Entry[]>([]);
   closed = $state.raw<Item[]>([]);
   looking = $state(false);
+  /** What their apps have right now, each asked with its own search. */
+  inside = $state.raw<(Hit & { kind: "inside" })[]>([]);
+  asking = $state(false);
+  /** Apps that did not answer in time, as people call them. */
+  silent = $state.raw<string[]>([]);
   private search = newest();
+  private inquire = newest();
   private soon: ReturnType<typeof setTimeout> | undefined;
+  private then: ReturnType<typeof setTimeout> | undefined;
 
   typed = () => {
     if (this.view === "work" && this.mode === "talk") return;
@@ -161,10 +171,32 @@ export class Ui {
     } else this.mode = mode;
     this.at = null;
     clearTimeout(this.soon);
+    clearTimeout(this.then);
+    this.silent = [];
+    this.inside = this.inside.filter((h) => holds(`${h.title} ${h.text}`, q));
+    this.asking = q.length > 2;
+    if (this.asking) this.then = setTimeout(() => void this.lookInside(q), 500);
+    else this.inside = [];
     if (q.length < 2) return void ((this.docs = []), (this.closed = []), (this.looking = false));
     this.looking = true;
     this.soon = setTimeout(() => void this.lookUp(q), 180);
   };
+  /** Every app is asked anew, which takes a moment: so only once they stop typing, and what is there meanwhile stays where it is. */
+  private async lookInside(q: string) {
+    try {
+      const got = await this.inquire(api.GET("/v0/me/search", { params: { query: { q: q.slice(0, 200) } } }).then(must));
+      if (got === STALE || this.q.trim() !== q) return;
+      const on = this.at === null ? undefined : this.hits[this.at]?.key;
+      this.inside = got.apps
+        .flatMap((a) => a.found.map((f) => ({ kind: "inside" as const, key: `i:${a.app}:${f.url ?? ""}:${f.title ?? ""}`, app: this.w.item(a.app) ?? { name: a.app, label: a.title }, title: f.title ?? a.title, text: f.text ?? "", url: f.url ?? a.url ?? "" })))
+        .filter((h) => h.url);
+      this.silent = got.unreached.map((a) => this.w.label(a.app) || a.title);
+      if (on) this.at = Math.max(0, this.hits.findIndex((h) => h.key === on));
+    } catch {
+      // What is written down still shows; the next letter tries again.
+    }
+    this.asking = false;
+  }
   private async lookUp(q: string) {
     try {
       const got = await this.search(
@@ -194,15 +226,21 @@ export class Ui {
     const apps: Hit[] = this.only ? [] : find(this.w.items, q).slice(0, 4).map((app) => ({ kind: "app", key: `a:${app.name}`, app }));
     const docs: Hit[] = this.docs.filter((d) => !this.only || (d.app ?? "") === this.only).slice(0, 7).map((doc) => ({ kind: "doc", key: `d:${doc.id}`, doc }));
     const closed: Hit[] = this.only ? [] : this.closed.slice(0, 2).map((app) => ({ kind: "closed", key: `c:${app.name}`, app }));
-    const ask: Hit[] = this.only ? [] : ai ? [{ kind: "ask", key: "ask", text: q }] : !apps.length && !this.looking ? [{ kind: "new", key: "new", text: q }] : [];
+    // Of each app a few, unless they look at one alone.
+    const inside: Hit[] = this.there.filter((h) => !this.only || h.app.name === this.only).filter((h, i, all) => this.only || all.slice(0, i).filter((x) => x.app.name === h.app.name).length < 3).slice(0, 12);
+    const ask: Hit[] = this.only ? [] : ai ? [{ kind: "ask", key: "ask", text: q }] : !apps.length && !this.looking && !this.asking && !inside.length ? [{ kind: "new", key: "new", text: q }] : [];
     const about = docs.filter((h) => !vague(h)), like = docs.filter(vague);
     if (!ai) {
       // Without an agent all I can do is ask for an app: what is called like that goes first, what only mentions it after.
-      const called = about.filter((h) => h.kind === "doc" && fold(q).split(/\s+/).every((x) => fold(h.doc.title).includes(x)));
-      return [...apps, ...closed, ...called, ...ask, ...about.filter((h) => !called.includes(h)), ...like];
+      const called = about.filter((h) => h.kind === "doc" && holds(h.doc.title, q));
+      return [...apps, ...closed, ...called, ...inside, ...ask, ...about.filter((h) => !called.includes(h)), ...like];
     }
-    return sentence ? [...ask, ...about, ...apps, ...closed, ...like] : [...apps, ...closed, ...ask, ...about, ...like];
+    // What the apps answer comes a moment later: the first few stay where they are.
+    const found = [...about.slice(0, 3), ...inside, ...about.slice(3)];
+    return sentence ? [...ask, ...found, ...apps, ...closed, ...like] : [...apps, ...closed, ...ask, ...found, ...like];
   });
+  /** What the apps have, without what already stands there because it is written down too. */
+  private there = $derived(this.inside.filter((h) => !this.docs.some((d) => d.app === h.app.name && fold(d.title) === fold(h.title))));
   /** What Enter takes: what they moved to, else the first. Not a guess, and no request to a colleague while something they may mean is there. */
   get sel() {
     const h = this.mode === "hits" ? this.hits[0] : undefined;
@@ -219,7 +257,7 @@ export class Ui {
   /** Where hits lie, and how many. */
   places = $derived.by(() => {
     const by = new Map<string, number>();
-    for (const d of this.docs) by.set(d.app ?? "", (by.get(d.app ?? "") ?? 0) + 1);
+    for (const app of [...this.docs.map((d) => d.app ?? ""), ...this.there.map((h) => h.app.name)]) by.set(app, (by.get(app) ?? 0) + 1);
     return [...by];
   });
   /** What one could ask, as far as there is an app for it. */
@@ -243,6 +281,7 @@ export class Ui {
   take = (h: Hit, el?: Element | null) => {
     if (h.kind === "app") return h.app.state ? this.showMenu(h.app, el ?? this.root.querySelector(`[data-key="${CSS.escape(h.key)}"]`)) : this.enter(h.app, el);
     if (h.kind === "doc") return this.read(h.doc, el);
+    if (h.kind === "inside") return this.enter({ name: h.app.name, label: h.title, product: "", mark: h.app.mark, url: h.url }, el, h.app.label);
     if (h.kind === "closed") return void this.access(h.app);
     if (h.kind === "new") return void this.need(h.text);
     void this.ask(h.text);

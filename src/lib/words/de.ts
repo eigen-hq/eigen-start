@@ -2,6 +2,7 @@
 // Kollege redet; nie ein Name aus der Technik; jede Störung sagt, was ist,
 // warum, und was hilft.
 /** Wer davon: „Anna Weber oder Jonas Lindner“; bei vielen eine Person und die anderen. */
+const und = (l: string[]) => (l.length < 2 ? (l[0] ?? "") : `${l.slice(0, -1).join(", ")} und ${l.at(-1)}`);
 const or = (l: string[]) => (l.length > 3 ? `${l[0]} oder jemand anderes mit Admin-Rechten` : l.length < 2 ? (l[0] ?? "") : `${l.slice(0, -1).join(", ")} oder ${l.at(-1)}`);
 
 /** Wer hilft, wo kein Name bekannt ist. Kleine Firmen haben keine IT, aber jemanden, der sich darum kümmert. */
@@ -19,7 +20,7 @@ export const de = {
   cancel: "Doch nicht",
   yes: "Ja",
   no: "Nein",
-  and: (l: string[]) => (l.length < 2 ? (l[0] ?? "") : `${l.slice(0, -1).join(", ")} und ${l.at(-1)}`),
+  and: und,
 
   head: { home: "Zur ersten Seite", past: "Unsere Gespräche", me: "Du und deine Einstellungen", ask: "Mich etwas fragen", find: "Etwas finden", hush: "Ausblenden" },
 
@@ -171,6 +172,7 @@ export const de = {
     request: "Anfragen",
     closed: "Gibt es hier, ist aber noch nicht für dich offen",
     looking: "Ich schaue in euren Apps nach",
+    silent: (apps: string[]) => `${und(apps)} ${apps.length === 1 ? "antwortet" : "antworten"} gerade nicht. Was dort liegt, fehlt hier.`,
     none: "Dazu finde ich nichts.",
     noneWhy: "Versuch es mit einem anderen Wort.",
     noneNew: "Fehlt dir eine App dafür? Dann frag gleich danach.",

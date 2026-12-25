@@ -87,6 +87,11 @@ const routes: Record<string, (x: Call) => unknown> = {
     const has = (e: S["ContextEntry"]) => f.filter((w) => fold(`${e.title} ${e.body}`).includes(w)).length;
     return c.entries.filter(has).sort((a, b) => has(b) - has(a)).map((e) => ({ ...e, body: undefined, snippet: e.body?.split("\n")[0], ...(has(e) < f.length && { similar: true }) }));
   },
+  "GET me/search": ({ c, q }) => {
+    const f = fold(q.get("q") ?? "").split(/\s+/), on = c.apps.filter((a) => c.inside[a.name]);
+    const apps = on.map((a) => ({ app: a.name, title: a.title, url: a.url, found: c.inside[a.name]!.filter((h) => f.every((w) => fold(`${h.title} ${h.text}`).includes(w))) }));
+    return { apps: apps.filter((a) => a.found.length), known: [], unreached: c.unreached } satisfies S["Search"];
+  },
   "GET context/*": ({ c, id }) => c.entries.find((e) => e.id === id) ?? (() => { throw gone(); })(),
   "GET tasks": ({ c }) => c.tasks.map(view),
   "POST tasks": ({ c, body }) => {

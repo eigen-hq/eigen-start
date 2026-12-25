@@ -12,9 +12,9 @@
   let { ui }: { ui: Ui } = $props();
   const q = $derived(ui.q.trim());
   $effect(() => {
-    if (!ui.looking && q.length > 1) say(ui.hits.length ? w.hits.count(ui.hits.length) : w.hits.none);
+    if (!ui.looking && !ui.asking && q.length > 1) say(ui.hits.length ? w.hits.count(ui.hits.length) : w.hits.none);
   });
-  const go = (h: Hit) => (h.kind === "app" ? (h.app.state ? "" : w.open) : h.kind === "doc" ? (h.doc.ref ? w.open : w.hits.read) : h.kind === "ask" ? w.hits.ask : w.hits.request);
+  const go = (h: Hit) => (h.kind === "app" ? (h.app.state ? "" : w.open) : h.kind === "inside" ? w.open : h.kind === "doc" ? (h.doc.ref ? w.open : w.hits.read) : h.kind === "ask" ? w.hits.ask : w.hits.request);
   const sub = (h: Hit & { kind: "doc" }) => [h.doc.app ? (ui.w.label(h.doc.app) || h.doc.app) : h.doc.mine ? w.hits.mine : w.hits.from(h.doc.ownerName ?? h.doc.owner), h.doc.kind ? w.hits.kinds[h.doc.kind] : "", ago(h.doc.updatedAt)].filter(Boolean).join(" | ");
 </script>
 
@@ -29,6 +29,7 @@
         {:else if h.kind === "doc"}
           {@const a = h.doc.app ? ui.w.item(h.doc.app) : undefined}
           {#if h.doc.app}<AppIcon title={a?.label ?? h.doc.app} mark={a?.mark} size={40} />{:else}<span class="ic0"><Icon name="write" size={20} /></span>{/if}<span><b>{@render hl(h.doc.title)}</b><small>{sub(h)}</small>{#if h.doc.snippet}<small class="x">{@render hl(h.doc.snippet)}</small>{/if}</span>
+        {:else if h.kind === "inside"}<AppIcon title={h.app.label} mark={h.app.mark} size={40} /><span><b>{@render hl(h.title)}</b><small>{@render hl([h.app.label, h.text].filter(Boolean).join(" | "))}</small></span>
         {:else if h.kind === "ask"}<span class="ic0"><Mascot size={26} /></span><span><b>{h.text}</b><small>{w.hits.askWhy}</small></span>
         {:else}<span class="ic0"><Icon name="plus" size={20} /></span><span><b>{w.hits.new(h.text)}</b><small>{w.hits.noneNew}</small></span>{/if}
         {#if go(h)}<em>{go(h)}{#if !ui.phone}<kbd aria-hidden="true">↵</kbd>{/if}</em>{/if}
@@ -36,5 +37,6 @@
     {/each}
   </div>
 {/if}
-{#if ui.looking}<p class="lookup">{w.hits.looking}</p>
+{#if ui.looking || ui.asking}<p class="lookup">{w.hits.looking}</p>
+{:else if ui.silent.length}<p class="lookup">{w.hits.silent(ui.silent)}</p>
 {:else if !ui.hits.length}<div class="st0"><h2>{w.hits.none}</h2><p>{w.hits.noneWhy}</p></div>{/if}

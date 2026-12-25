@@ -35,6 +35,8 @@ export type Cell = {
   mail: S["MyMailAddress"];
   assistants: S["Assistant"][];
   entries: S["ContextEntry"][];
+  /** What their apps have right now, by app. */
+  inside: Record<string, S["Search"]["apps"][number]["found"]>;
   /** What waits for them, in their apps and on the platform. */
   waits: S["InboxItem"][];
   /** Until when they put something off, by its id. */
@@ -98,6 +100,21 @@ function entries(now: number, host: string): S["ContextEntry"][] {
     e("firma", "", "Was Bäckerei Krume macht", "Wir backen in der dritten Generation: Brot, Brötchen und Torten für zwei Läden und 40 Cafés.", "anna.weber", 30, { app: undefined, ref: undefined }),
     e("milchhof", "", "Milchhof Arens", "Milch, Butter und Sahne. Ansprechpartner ist Herr Arens, erreichbar bis 11 Uhr.\n\n- Bestellung bis Mittwoch, 12 Uhr\n- Lieferung am Donnerstag ab 5 Uhr\n- Leergut nimmt er mit", ME, 9, { app: undefined, ref: undefined }),
   ];
+}
+
+/** What the apps of the bakery find when somebody searches in them. */
+function inside(host: string): Cell["inside"] {
+  const at = (app: string, title: string, text: string) => ({ title, text, url: `${host}/mock-app/${app}/${encodeURIComponent(title.toLowerCase().replace(/\W+/g, "-"))}` });
+  return {
+    vikunja: [
+      at("vikunja", "80 Törtchen für Familie Brandt", "Bis heute Abend zusagen, bei Lena"),
+      at("vikunja", "Neuen Preis mit Mühle Hartmann aushandeln", "Bei Anna, offen"),
+      at("vikunja", "Mehl bei Mühle Hartmann nachbestellen", "Jeden zweiten Dienstag, bei Murat"),
+    ],
+    nextcloud: [at("nextcloud", "Hochzeit Brandt, Angebot.docx", "In „Aufträge 2027“, gestern geändert"), at("nextcloud", "Brandt, Skizze der Torte.jpg", "In „Aufträge 2027“")],
+    element: [at("element", "Backstube", "Murat: Für Brandt halte ich Ofen 1 am 9. frei")],
+    schichtplan: [at("schichtplan", "Greta Hoff", "Filiale am Markt, heute bis 14 Uhr")],
+  };
 }
 
 /** Next Sunday at 18:00 in Berlin's winter. */
@@ -191,6 +208,7 @@ export function cell(scene: Scene, now: number, host: string): Cell {
     mail: { address: guest ? "carla@steuer-neumann.example" : "lena@krume.example", mailbox: guest ? undefined : "lena.kraemer@krume.example", sendsMail: true, makesMailboxes: true },
     assistants: scene === "many" ? [{ id: "a1", name: "Claude", since: iso(now - 12 * DAY) }] : [],
     entries: guest ? [] : entries(now, host).filter((e) => !e.app || shelf.some((x) => x.name === e.app)),
+    inside: guest ? {} : inside(host),
     waits: waits(now, host, scene),
     later: {},
     unreached: scene === "many" ? [{ app: "cal", title: "Cal.com" }] : [],

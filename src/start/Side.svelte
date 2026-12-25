@@ -20,7 +20,7 @@
 {#if ui.mode === "hits"}
   {#if ui.places.length > 1}
     <h2>{w.hits.in}</h2>
-    <button class="fl" aria-pressed={!ui.only} onclick={() => ui.within("")}><Icon name="apps" size={20} /><span>{w.hits.everywhere}</span><em>{ui.docs.length}</em></button>
+    <button class="fl" aria-pressed={!ui.only} onclick={() => ui.within("")}><Icon name="apps" size={20} /><span>{w.hits.everywhere}</span><em>{ui.places.reduce((n, [, m]) => n + m, 0)}</em></button>
     {#each ui.places.filter(([p]) => p) as [p, n] (p)}
       {@const a = s.item(p)}
       <button class="fl" aria-pressed={ui.only === p} onclick={() => ui.within(p)}><AppIcon title={a?.label ?? p} mark={a?.mark} size={22} /><span>{a?.label ?? p}</span><em>{n}</em></button>

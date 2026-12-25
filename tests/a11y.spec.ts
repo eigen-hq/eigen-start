@@ -48,7 +48,7 @@ const stops: Stop[] = [
   { scene: "noai", path: "/ask" },
   { scene: "guest", path: "/" },
   { scene: "normal", path: "/", what: "a menu", scope: "[role=menu]", open: (p) => p.locator("[data-app]").first().click({ button: "right" }) },
-  { scene: "normal", path: "/", what: "what the line finds", scope: ".s-lap", open: async (p) => (await line(p).fill("Ofen 2"), p.getByRole("option", { name: /heizt nicht/ }).waitFor()) },
+  { scene: "many", path: "/", what: "what the line finds", scope: ".s-lap", open: async (p) => (await line(p).fill("Hartmann"), p.getByText("antwortet gerade nicht").waitFor()) },
   { scene: "noai", path: "/", what: "a guess", scope: ".s-lap", open: async (p) => (await line(p).fill("Torten"), p.getByRole("option", { name: /Krume macht/ }).waitFor()) },
   { scene: "normal", path: "/", what: "an app that is new", scope: ".s-lap", open: async (p) => (await p.evaluate(() => fetch("/mock-open")), p.getByRole("button", { name: "Neu für dich: Kassenbuch." }).waitFor()) },
   { scene: "normal", path: "/", what: "an account that was closed", scope: ".s-lap", open: closes("Dein Konto hier ist geschlossen.") },

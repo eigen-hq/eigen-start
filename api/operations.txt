@@ -16,6 +16,7 @@ snoozeInbox
 callAppTool
 # what is written in them
 searchContext
+searchEverything
 getContextEntry
 # the agent
 listTasks
