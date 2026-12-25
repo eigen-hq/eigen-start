@@ -92,7 +92,7 @@
 .s-lap .lt > .news { bottom: auto; top: -3.375rem; }
 .s-lap .nw { padding: 0.6875rem 0.375rem 0.6875rem 1.125rem; font-size: 0.875rem; font-weight: 500; }
 .s-lap .nw:hover { text-decoration: underline; text-underline-offset: 3px; }
-.s-lap .nx { display: grid; place-items: center; width: 2rem; height: 2.5rem; opacity: 0.6; }
+.s-lap .nx { flex: none; display: grid; place-items: center; width: 2rem; height: 2.5rem; opacity: 0.6; }
 .s-lap .nx:hover { opacity: 1; }
 
 /* ---- On the screen ---- */
