@@ -571,6 +571,28 @@ export const en: Words = {
     title: "I cannot get any further here right now.",
     again: "Sign in again",
   },
+  // Before what does lasting harm (E-1142).
+  again: {
+    title: "Please confirm that it is you.",
+    why: "You signed in a while ago. Before something like this I ask once more, in case somebody else has your phone or computer in their hands.",
+    go: "Sign in once more",
+    no: "Not now",
+    small: "A small window opens for it. This page stays as it is.",
+    whole: "Your sign-in opens and brings you back here. Then do it once more.",
+    open: "Sign in in the small window. Then it closes, and this goes on by itself.",
+    show: "Show the window",
+    failed: "That did not work, and nothing has changed. Try it once more.",
+    left: "Nothing has changed.",
+    leftWhy: "You did not sign in once more.",
+    back: "Thanks, it is you. Now do it once more.",
+    // An app sent them here.
+    thanks: "Thanks, it is you.",
+    thanksWhy: "Go back to the app and do it there once more. You can close this page.",
+    // The small window, where it stays open.
+    handed: "You are signed in.",
+    handedWhy: (waited) => (waited ? "Close this window. What you started goes on in the other one." : "The page you came from is not open any more, and nothing has changed there."),
+    home: "To my apps",
+  },
   over: {
     "account-closed": {
       title: "Your account here is closed.",

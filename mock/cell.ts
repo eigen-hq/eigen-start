@@ -18,6 +18,8 @@ export type Cell = {
   scene: Scene;
   /** Their account was closed, with the code the platform answers from then on (/mock-close). */
   over?: string;
+  /** They signed in a while ago: what does lasting harm wants it once more. */
+  old?: boolean;
   caller: S["Caller"];
   place: S["MyWorkplace"];
   apps: S["MyApp"][];

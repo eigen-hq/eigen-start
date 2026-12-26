@@ -8,7 +8,7 @@
   import Mark from "@cell/ui/Mark.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
   import { BRAND } from "../brand.ts";
-  import { justChanged } from "../lib/api/auth.ts";
+  import { confirmed, justChanged } from "../lib/api/auth.ts";
   import { look } from "../lib/look.svelte.ts";
   import { installed, seen } from "../lib/notices.ts";
   import { w } from "../lib/words/index.ts";
@@ -81,6 +81,7 @@
     });
     const c = justChanged();
     if (c) ui.tell(c === "password" ? w.me.changedPassword : w.me.changedPhone);
+    else if (confirmed()) ui.tell(w.again.back);
     void open();
     return () => {
       narrow.removeEventListener("change", change);

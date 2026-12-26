@@ -335,6 +335,40 @@ test("takes along what is kept about them, a guest too", async ({ page }) => {
   }
 });
 
+test("what does lasting harm asks whether it is still them, and goes on by itself", async ({ page, context }) => {
+  await page.goto("/me?scene=normal");
+  const row = page.locator("section.wide", { has: page.getByRole("heading", { name: "Was über dich gespeichert ist" }) }), take = row.getByRole("button", { name: "Herunterladen" });
+  await take.waitFor();
+  await page.evaluate(() => fetch("/mock-old"));
+  // Left alone, nothing happens, and the keyboard is where it was.
+  const asks = page.getByRole("dialog", { name: "Bitte bestätige kurz, dass du es bist." });
+  await take.click();
+  await asks.getByRole("button", { name: "Jetzt nicht" }).click();
+  await expect(asks).toBeHidden();
+  await expect(page.locator(".toast")).toContainText("Es hat sich nichts geändert.");
+  await expect(take).toBeFocused();
+  // The password is the business of the sign-in, in a window of its own. Closed too early, it can be opened again.
+  await take.click();
+  const opens = (name: string) => Promise.all([context.waitForEvent("page"), asks.getByRole("button", { name }).click()]).then(([small]) => small);
+  await (await opens("Noch einmal anmelden")).close();
+  const small = await opens("Noch einmal anmelden"), file = page.waitForEvent("download");
+  await expect(asks).toContainText("Melde dich im kleinen Fenster an.");
+  await small.getByRole("link", { name: "Anmelden" }).click();
+  expect((await file).suggestedFilename()).toBe("lena.kraemer-data.zip");
+  await expect(asks).toBeHidden();
+  await expect.poll(() => small.isClosed()).toBe(true);
+  errors.length = 0; // a refused call is one for the browser
+});
+
+test("an app sends them here to confirm that it is them", async ({ page }) => {
+  await page.goto("/again?scene=normal");
+  await page.getByRole("link", { name: "Anmelden" }).click();
+  await page.getByRole("heading", { name: "Danke, du bist es." }).waitFor();
+  await expect(page).toHaveURL(/\/again/);
+  await page.getByRole("link", { name: "Zu meinen Apps" }).click();
+  await page.locator(".lt.done").waitFor();
+});
+
 test("a closed account ends the page and says who opens it again, instead of a sign-in that refuses them", async ({ page }) => {
   const close = async (as = "") => {
     await page.evaluate((q) => fetch(`/mock-close${q}`), as);
@@ -398,11 +432,18 @@ test.describe("on a phone", () => {
     const cdp = await context.newCDPSession(page), id = new Promise<string>((r) => cdp.on("ServiceWorker.workerRegistrationUpdated", (e) => e.registrations[0] && r(e.registrations[0].registrationId)));
     await cdp.send("ServiceWorker.enable");
     const notification = { title: "3 Dinge warten auf dich", body: "Familie Brandt will heute wissen, ob 80 Törtchen klappen", lang: "de", tag: "waiting", navigate: "http://localhost:5220/waiting", app_badge: "3" };
+    // A browser that is asked what it shows while a message comes up forgets that message, so the worker says when it stands.
+    const worker = context.serviceWorkers()[0]!;
+    await worker.evaluate(() => {
+      const w = globalThis as unknown as { registration: ServiceWorkerRegistration; stands: Promise<void> }, show = w.registration.showNotification.bind(w.registration);
+      w.stands = new Promise((r) => (w.registration.showNotification = (...what) => show(...what).then(r)));
+    });
     await cdp.send("ServiceWorker.deliverPushMessage", { origin: "http://localhost:5220", registrationId: await id, data: JSON.stringify({ web_push: 8030, notification }) });
+    await worker.evaluate(() => (globalThis as unknown as { stands: Promise<void> }).stands);
     const shows = () => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => `${n.title}: ${n.body}`));
     await expect.poll(shows).toEqual([`${notification.title}: ${notification.body}`]);
     // A tap goes on in the page that is open, and what was read there no longer stands in the phone's list.
-    await context.serviceWorkers()[0]!.evaluate(async () => {
+    await worker.evaluate(async () => {
       const w = globalThis as unknown as { registration: ServiceWorkerRegistration; dispatchEvent(e: Event): void; NotificationEvent: new (t: string, o: object) => Event };
       w.dispatchEvent(new w.NotificationEvent("notificationclick", { notification: (await w.registration.getNotifications())[0] }));
     });

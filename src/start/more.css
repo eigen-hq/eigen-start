@@ -68,6 +68,14 @@ main { outline: 0; }
 .s-lap .stop { position: absolute; z-index: 8; inset: 0; display: grid; align-content: center; justify-items: center; gap: 0.875rem; padding: 1.5rem; text-align: center; background: color-mix(in oklch, var(--bg-page) 82%, transparent); animation: fade 0.4s both; }
 .s-lap .stop h1 { font-size: clamp(1.625rem, 4cqw, 2.5rem); } .s-lap .stop p { max-width: 46ch; font-size: 1rem; color: var(--t2); text-wrap: balance; }
 .s-lap .stop .b { margin-top: 0.5rem; }
+/* The question whether it is really them lies over everything, the page still to be seen behind it. */
+.again { position: fixed; z-index: 90; inset: 0; display: grid; place-items: center; padding: 1rem; overflow: auto; background: color-mix(in oklch, var(--bg-page) 62%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); outline: 0; animation: fade 0.25s both; }
+.again .ask { display: grid; justify-items: center; gap: 0.875rem; width: min(27rem, 100%); padding: 2rem 1.5rem 1.5rem; border-radius: var(--r-screen); background: var(--surface); box-shadow: var(--shadow-lg); text-align: center; }
+.again h2 { font-size: 1.25rem; font-weight: 650; line-height: 1.25; text-wrap: balance; outline: 0; }
+.again p { color: var(--t2); line-height: 1.5; text-wrap: pretty; } .again .no { color: var(--ink); font-weight: 550; }
+.again .bts { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 0.25rem; }
+.again small { font-size: 0.875rem; color: var(--mute); text-wrap: balance; }
+
 /* On a phone the edge of the closed laptop would run behind the text and the button. */
 @media (max-width: 40rem) { .s-lap:has(.stop) .turn { opacity: 0; } }
 

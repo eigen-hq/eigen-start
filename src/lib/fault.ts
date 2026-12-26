@@ -26,6 +26,8 @@ export function fault(e: unknown): Fault {
   }
   const p = e.problem, raw = [p.error, p.detail, p.raw].filter(Boolean).join("\n"), ours = e.language === lang;
   if (p.code === "offline" || p.code === "away") return { title: p.error, why: p.detail ?? "", raw: "", passing: true };
+  // They left it, and nothing happened: that is no failure.
+  if (p.code === "not-confirmed") return { title: p.error, why: p.detail ?? "", raw: "", passing: false };
   if (ours && p.detail) return { title: sentence(p.error), why: [p.detail, p.next?.[0]?.text ?? ""].filter(Boolean).map(sentence).join(" "), raw: p.raw ?? "", passing: false };
   return { title: ours && !w.fail.codes[p.code] ? sentence(p.error) : w.fail.title, why: w.fail.codes[p.code] ?? w.fail.other(help.who), raw, passing: false };
 }

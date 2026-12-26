@@ -600,6 +600,28 @@ export const de = {
     title: "Hier komme ich gerade nicht weiter.",
     again: "Noch einmal anmelden",
   },
+  // Vor dem, was bleibenden Schaden anrichten kann (E-1142).
+  again: {
+    title: "Bitte bestätige kurz, dass du es bist.",
+    why: "Deine Anmeldung ist schon eine Weile her. Vor so etwas frage ich noch einmal nach, falls gerade jemand anderes dein Handy oder deinen Computer in der Hand hat.",
+    go: "Noch einmal anmelden",
+    no: "Jetzt nicht",
+    small: "Dafür öffnet sich ein kleines Fenster. Diese Seite bleibt, wie sie ist.",
+    whole: "Die Anmeldung öffnet sich und bringt dich hierher zurück. Dann mach es hier noch einmal.",
+    open: "Melde dich im kleinen Fenster an. Dann schließt es sich, und hier geht es von selbst weiter.",
+    show: "Fenster zeigen",
+    failed: "Das hat nicht geklappt, und es hat sich nichts geändert. Versuch es noch einmal.",
+    left: "Es hat sich nichts geändert.",
+    leftWhy: "Du hast dich nicht noch einmal angemeldet.",
+    back: "Danke, du bist es. Jetzt mach es bitte noch einmal.",
+    // Eine App hat sie hergeschickt.
+    thanks: "Danke, du bist es.",
+    thanksWhy: "Geh zurück in die App und mach es dort noch einmal. Diese Seite kannst du schließen.",
+    // Das kleine Fenster, wo es offen bleibt.
+    handed: "Du bist angemeldet.",
+    handedWhy: (waited: boolean): string => (waited ? "Schließ dieses Fenster. Was du angefangen hast, geht im anderen weiter." : "Die Seite, von der du kommst, ist nicht mehr offen, und dort hat sich nichts geändert."),
+    home: "Zu meinen Apps",
+  },
   // Das Konto meldet sich nicht mehr an; host: die Genannte hat den Gast selbst eingeladen.
   over: {
     "account-closed": {
