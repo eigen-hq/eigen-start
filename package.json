@@ -1,6 +1,6 @@
 {
   "name": "eigen-start",
-  "version": "0.1.23",
+  "version": "0.1.25",
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -14,7 +14,7 @@
     "pack": "scripts/pack.sh"
   },
   "dependencies": {
-    "@cell/ui": "https://github.com/eigen-hq/eigen-ui/releases/download/v0.4.26/cell-ui-0.4.26.tgz",
+    "@cell/ui": "https://github.com/eigen-hq/eigen-ui/releases/download/v0.4.27/cell-ui-0.4.27.tgz",
     "openapi-fetch": "0.17.0",
     "svelte": "5.59.1"
   },
