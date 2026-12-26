@@ -19,7 +19,9 @@
   let { ui }: { ui: Ui } = $props();
   const s = $derived(ui.w);
   let failed = $state<unknown>(null);
-  const read = () => s.readMe().then(() => (failed = null), (e: unknown) => (failed = e));
+  // The parts come together: one after another they would push each other down.
+  let whole = $state(false);
+  const read = () => s.readMe().then(() => (failed = null), (e: unknown) => (failed = e)).finally(() => (whole = true));
   $effect(() => void read());
   const doing = (p: Promise<unknown>) => p.catch((e: unknown) => ui.oops(e));
 
@@ -114,7 +116,7 @@
   {#if failed}
     <div class="miss"><p><b>{fault(failed).title}</b> {fault(failed).why}</p><button class="b p" onclick={read}>{w.fail.again}</button></div>
   {/if}
-  <div class="cols">
+  {#if whole}<div class="cols">
     {#if s.signIn}
       <section><h2>{w.me.signIn}</h2>
         <div class="rw"><span><b>{w.me.password}</b><small>{s.signIn.passwordSet ? w.me.passwordSet(onDay(s.signIn.passwordSet)) : w.me.passwordNone}</small></span><button class="b" onclick={() => signIn("password")}>{w.me.change}<span class="vh">: {w.me.password}</span></button></div>
@@ -191,6 +193,6 @@
     {#if s.place.console}
       <section class="wide"><h2>{w.me.console}</h2><div class="rw"><span><small>{w.me.consoleWhy}</small></span><a class="b" href={s.place.console}>{w.me.consoleOpen}</a></div></section>
     {/if}
-  </div>
+  </div>{:else}<p class="lookup">{w.me.reading}</p>{/if}
 </div>
 {#if !ui.phone}<button class="xx" aria-label={w.close} onclick={ui.home}><Icon name="x" size={18} /></button>{/if}

@@ -466,6 +466,7 @@ export const en: Words = {
   },
 
   me: {
+    reading: "I am getting what is set up for you.",
     guest: (company, until) => `A guest at ${company}${until ? ` until ${until}` : ""}`,
     out: "Sign out",
     signIn: "How you sign in",

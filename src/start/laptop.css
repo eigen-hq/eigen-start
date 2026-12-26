@@ -99,7 +99,8 @@
 .s-lap .pn.on { opacity: 1; pointer-events: auto; transform: none; transition: opacity 0.4s 0.14s var(--ease), transform 0.5s 0.1s var(--ease); }
 .s-lap .home { display: flex; flex-direction: column; align-items: center; justify-content: safe center; overflow-y: auto; scrollbar-width: none; scroll-padding-bottom: calc(3.5rem + 6cqh); gap: clamp(1rem, 6.4cqh - 2 * var(--more), 2.875rem); padding: 3cqh 5cqw calc(3.5rem + 6cqh); }
 .s-lap :is(.gr, .stop) h1 { font-size: clamp(1.875rem, 4.7cqw, 3.125rem); font-weight: 700; letter-spacing: var(--tr-d); line-height: 1.08; text-align: center; }
-.s-lap .gr p { margin-top: 0.625rem; font-size: 1rem; text-align: center; color: var(--t2); text-wrap: balance; }
+/* As high as what takes its place once something waits (.wpill), so the apps below stay where they are. */
+.s-lap .gr p { min-height: 2.625rem; align-content: center; margin-top: 0.625rem; font-size: 1rem; text-align: center; color: var(--t2); text-wrap: balance; }
 .s-lap .aps { --ai: clamp(52px, 13cqh - var(--more), 4.875rem); display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(0.75rem, 4.4cqh - var(--more), 1.875rem) 0; width: 100%; max-width: 900px; }
 .s-lap .ap { display: grid; justify-items: center; align-content: start; gap: 0.625rem; min-width: 0; font-size: 0.875rem; font-weight: 500; line-height: 1.25; text-align: center; border-radius: 1rem; animation: rise 0.45s var(--ease) both; animation-delay: calc(var(--i) * 26ms + 0.5s); outline-offset: 6px; }
 .s-lap .done .ap { animation: none; }

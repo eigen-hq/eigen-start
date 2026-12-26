@@ -494,6 +494,7 @@ export const de = {
   },
 
   me: {
+    reading: "Ich hole, was für dich eingestellt ist.",
     guest: (company: string, until: string) => `Zu Gast bei ${company}${until ? ` bis ${until}` : ""}`,
     out: "Abmelden",
     signIn: "So meldest du dich an",
