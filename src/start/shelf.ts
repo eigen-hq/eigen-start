@@ -1,7 +1,7 @@
 // The person's apps as the start page shows them: by what each is for, as
 // the platform says it in their language (E-1135), with the product's own
 // name below (E-562), and with what they asked for and does not run yet
-// beside them.
+// beside them. One the company gave a name is called by that (E-1250).
 import type { Schemas } from "../lib/api/client.ts";
 import { logo, type Logo } from "@cell/ui/logos";
 import { w } from "../lib/words/index.ts";
@@ -18,7 +18,7 @@ export type Item = {
   name: string;
   /** What it is for, in a word: Dateien. */
   label: string;
-  /** The product: Nextcloud; "" when the label says it already. */
+  /** The product: Nextcloud, or what one the company named is for; "" when the label says it already. */
   product: string;
   /** What one does with it, in a few words. */
   use: string;
@@ -51,11 +51,11 @@ export const fold = (s: string) => s.normalize("NFKD").replace(/\p{M}/gu, "").re
 
 export function item(a: App): Item {
   const job = a.capabilities[0]?.capability, words = job && w.jobs[job];
-  const label = a.personal ? a.title : a.usedFor || a.title;
+  const label = a.personal || a.named ? a.title : a.usedFor || a.title, below = a.named ? (a.usedFor ?? "") : a.title;
   return {
     name: a.name,
     label,
-    product: label === a.title ? "" : a.title,
+    product: label === below ? "" : below,
     use: words ? words[1] : "",
     group: a.personal ? "you" : ((job && groupOf.get(job)) ?? "other"),
     mark: logo(a.logo, a.name, a.title),

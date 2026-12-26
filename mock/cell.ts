@@ -72,7 +72,7 @@ function apps(host: string) {
     ],
     many: [
       a("cal", "Cal.com", "Termine", "booking"), a("odoo", "Odoo", "Kunden", "crm"), a("erpnext", "ERPNext", "Rechnungen", "invoices"), a("woocommerce", "WooCommerce", "Webshop", "shop"),
-      a("listmonk", "listmonk", "Newsletter", "newsletter"), a("plausible", "Plausible", "Visitor analytics", "analytics"), a("mealie", "Mealie", "Rezepte", "wiki"), a("zeiten", "Arbeitszeiten", "", "time-tracking", { usedFor: undefined }),
+      a("listmonk", "listmonk", "Newsletter", "newsletter"), a("plausible", "Plausible", "Visitor analytics", "analytics"), a("mealie", "Omas Kochbuch", "Rezepte", "wiki", { named: true }), a("zeiten", "Arbeitszeiten", "", "time-tracking", { usedFor: undefined }),
       a("moodle", "Moodle", "Lernen", "training"), a("excalidraw", "Excalidraw", "Skizzen", "whiteboard"), a("wordpress", "WordPress", "Webseite", "website"), a("memos", "Memos", "Notes", "notes"),
       a("flyer", "Mein Flyerbau", "", "design", { usedFor: undefined, personal: true }),
     ],
