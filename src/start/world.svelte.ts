@@ -57,6 +57,8 @@ export class World {
   signIn = $state.raw<S["MySignIn"] | null>(null);
   mail = $state.raw<S["MyMailAddress"] | null>(null);
   assistants = $state.raw<S["Assistant"][]>([]);
+  /** This company and the others they switch to (E-1420); null where the platform does not say. */
+  companies = $state.raw<S["MyCompanies"] | null>(null);
   /** How what waits reaches them while no page is open (E-1140); null where the platform does not say. */
   notices = $state.raw<S["MyNotices"] | null>(null);
   /** The number of this browser among those it reaches; "" while it is none. */
@@ -166,6 +168,7 @@ export class World {
       api.GET("/v0/me/sign-in").then((r) => (this.signIn = must(r))),
       api.GET("/v0/me/mail-address").then((r) => (this.mail = must(r))),
       api.GET("/v0/me/preferences").then((r) => (this.prefs = must(r))),
+      api.GET("/v0/me/companies").then((r) => (this.companies = must(r))).catch(() => (this.companies = null)),
     ];
     // Without a word from here the page has all the rest.
     if (!this.guest) own.push(this.readNotices().catch(() => (this.notices = null)) as never, api.GET("/v0/me/notes").then((r) => (this.notes = must(r).filter((n) => !n.retiredAt))) as never, api.GET("/v0/me/assistants").then((r) => (this.assistants = must(r))) as never);
@@ -550,6 +553,13 @@ export class World {
   };
   removePhone = async (id: string) => void (this.signIn = must(await api.DELETE("/v0/me/sign-in/phones/{id}", { params: { path: { id } } })));
   setMail = async (address: string, code?: string) => void (this.mail = must(await api.PUT("/v0/me/mail-address", { body: { address, ...(code && { code }) } })));
+  /** Answers the one that is new; undefined when it was on the list already. */
+  addCompany = async (address: string) => {
+    const before = this.companies?.items.map((c) => c.domain) ?? [];
+    this.companies = must(await api.POST("/v0/me/companies", { body: { address } }));
+    return this.companies.items.find((c) => !before.includes(c.domain));
+  };
+  dropCompany = async (domain: string) => void (this.companies = must(await api.DELETE("/v0/me/companies/{domain}", { params: { path: { domain } } })));
   signOutAssistant = async (id: string) => {
     must(await api.DELETE("/v0/me/assistants/{id}", { params: { path: { id } } }));
     this.assistants = this.assistants.filter((a) => a.id !== id);

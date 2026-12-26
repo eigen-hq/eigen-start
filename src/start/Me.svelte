@@ -59,6 +59,26 @@
     if (code.length === 6) void mail(waiting!.address, code);
   };
 
+  // The other companies they work at: each has a sign-in of its own, a press goes there.
+  let adding = $state(false), where = $state(""), looking = $state(false), notThat = $state("");
+  async function join(at: string) {
+    looking = true;
+    notThat = "";
+    try {
+      const c = await s.addCompany(at);
+      adding = false;
+      where = "";
+      ui.smile();
+      ui.tell(c ? w.me.companyAdded(c.name) : w.me.companyThere);
+    } catch (e) {
+      const f = fault(e);
+      if (adding && codeOf(e) in w.fail.codes) notThat = f.title === w.fail.title ? f.why : `${f.title} ${f.why}`;
+      else ui.oops(e);
+    }
+    looking = false;
+  }
+  const part = (c: { name: string; domain: string }) => doing(s.dropCompany(c.domain).then(() => ui.tell(w.me.companyGone(c.name), { label: w.undo, run: () => void join(c.domain) })));
+
   // What waits for them while no page is open: once in the morning, on what they connected or by mail.
   const told = $derived(s.notices?.browsers ?? []);
   const way = $derived.by(() => {
@@ -123,6 +143,23 @@
         {#each s.signIn.phones as p, i (p.id)}
           <div class="rw"><span><b>{p.name || w.computer.phone}</b><small>{w.me.phoneCodes(onDay(p.added))}</small></span>{#if s.signIn.phones.length > 1 && i < s.signIn.phones.length - 1}<button class="b" onclick={() => doing(s.removePhone(p.id))}>{w.me.remove}<span class="vh">: {p.name || w.computer.phone}</span></button>{:else}<button class="b" onclick={() => signIn("phone")}>{w.phone.new}</button>{/if}</div>
         {:else}<div class="rw"><span><b>{w.phone.codes}</b><small>{w.phone.noCodes}</small></span><button class="b" onclick={() => signIn("phone")}>{w.phone.add}</button></div>{/each}
+      </section>
+    {/if}
+    {#if s.companies}{@const here = s.companies.here}
+      <section><h2>{w.me.companies}</h2>
+        <div class="rw"><span><b>{here.name}</b>{#if here.name !== here.domain}<small>{here.domain}</small>{/if}</span><small>{w.me.companyHere}</small></div>
+        {#each s.companies.items as c (c.domain)}
+          <div class="rw"><span><b>{c.name}</b>{#if c.name !== c.domain}<small>{c.domain}</small>{/if}</span><span class="two"><a class="b" href={c.start}>{w.me.companyGo}<span class="vh">: {c.name}</span></a><button class="stp on" aria-label="{w.me.companyOff}: {c.name}" title={w.me.companyOff} onclick={() => part(c)}><Icon name="x" size={14} /></button></span></div>
+        {/each}
+        {#if adding}
+          <div class="rw col">
+            <label for="company">{w.me.companyWhere}</label>
+            <form class="in" onsubmit={(e) => (e.preventDefault(), where.trim() && !looking && void join(where))}><input id="company" use:arrived type="text" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="start.example.com" bind:value={where} aria-invalid={!!notThat} aria-describedby={notThat ? "company-wrong" : undefined} /><button class="b p" disabled={looking || !where.trim()}>{looking ? w.me.companyLooking : w.me.companyAdd}</button><button type="button" class="b" onclick={() => ((adding = false), (notThat = ""))}>{w.cancel}</button></form>
+            {#if notThat}<small class="bad" id="company-wrong" role="alert">{notThat}</small>{/if}
+          </div>
+        {:else}
+          <div class="rw"><span><small>{s.companies.items.length ? w.me.companyWhy : w.me.companyElse}</small></span><button class="b" onclick={() => (adding = true)}>{w.me.companyNew}</button></div>
+        {/if}
       </section>
     {/if}
     {#if s.mail}

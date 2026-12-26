@@ -52,6 +52,10 @@ getMyMailAddress
 setMyMailAddress
 getAssistants
 signOutAssistant
+# the other companies they work at
+listMyCompanies
+addMyCompany
+removeMyCompany
 # what is kept about them
 createMyData
 # how what waits reaches them while no page is open

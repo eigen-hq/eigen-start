@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Plugin } from "vite";
 import { goOn, run } from "./agent.ts";
-import { blank, cell, GERMAN, joined, ME, newRequest, scenes, type Cell, type S, type Scene, type Talk } from "./cell.ts";
+import { blank, cell, company, GERMAN, joined, ME, newRequest, scenes, type Cell, type S, type Scene, type Talk } from "./cell.ts";
 
 const day = new Map<string, Cell>();
 const events = new Set<ServerResponse>(), streams = new Map<string, Set<ServerResponse>>();
@@ -47,6 +47,7 @@ const inbox = (c: Cell): S["Inbox"] => {
 
 /** Which way the word in the morning takes, as the platform works it out. */
 const notices = (c: Cell): S["MyNotices"] => ({ ...c.notices, morning: c.prefs.morning === "off" ? "off" : c.notices.browsers.length ? "browsers" : "mail", hour: c.prefs.quietFrom === c.prefs.quietUntil ? 7 : Math.max(7, c.prefs.quietUntil) });
+const companies = (c: Cell): S["MyCompanies"] => ({ here: company(c.caller.outside?.company ?? c.place.company, "krume.example"), items: c.companies });
 const told = ({ c, id }: Call) => c.notices.browsers.find((b) => b.id === id) ?? (() => { throw gone(); })();
 
 const routes: Record<string, (x: Call) => unknown> = {
@@ -156,6 +157,17 @@ const routes: Record<string, (x: Call) => unknown> = {
     if (body.code) throw new Refusal(400, "wrong-code", "The code is not right");
     return Object.assign(c.mail, { waiting: { address: to, until: new Date(Date.now() + 900_000).toISOString() } });
   },
+  "GET me/companies": ({ c }) => companies(c),
+  "POST me/companies": ({ c, body }) => {
+    const at = String(body.address).trim().toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/[/?#:].*$/, "").replace(/^(start|console)\./, "");
+    if (!/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(at)) throw new Refusal(400, "no-company-address", "That does not look like an address");
+    if (at === "krume.example") throw new Refusal(409, "own-company", "That is the company you are in");
+    if (at.startsWith("shop")) throw new Refusal(422, "no-company-there", "There is no platform like this one there");
+    if (at.startsWith("typo")) throw new Refusal(422, "company-away", "I do not reach it");
+    if (!c.companies.some((x) => x.domain === at)) c.companies.push(company(at.includes("roesterei") ? "Rösterei Nord" : at, at));
+    return companies(c);
+  },
+  "DELETE me/companies/*": ({ c, id }) => ((c.companies = c.companies.filter((x) => x.domain !== id)), companies(c)),
   "GET me/assistants": ({ c }) => c.assistants,
   "DELETE me/assistants/*": ({ c, id }) => void (c.assistants = c.assistants.filter((a) => a.id !== id)),
 };
