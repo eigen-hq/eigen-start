@@ -4,7 +4,7 @@ import type { Cell, S, Talk } from "./cell.ts";
 import { HOUR, ME } from "./cell.ts";
 
 type Call = [name: string, args: object];
-type Play = { calls: Call[]; says?: string; ask?: { question: string; options: string[] }; answer?: S["TaskAnswer"]; proposal?: { says: string; why?: string; done: string }; fails?: boolean; waits?: S["Task"]["waits"]; after?: (c: Cell) => void };
+type Play = { calls: Call[]; says?: string; ask?: { question: string; options: string[] }; answer?: S["TaskAnswer"]; proposal?: { says: string; why?: string; with?: { name: string; value: unknown }[]; done: string }; fails?: boolean; waits?: S["Task"]["waits"]; after?: (c: Cell) => void };
 
 function play(text: string, c: Cell): Play {
   const t = text.toLowerCase(), first = c.scene === "first" || c.scene === "empty";
@@ -31,7 +31,7 @@ function play(text: string, c: Cell): Play {
       calls: [["getAppLogs", { app: "nextcloud" }], ["reportProblem", { app: "nextcloud" }]],
       answer: { summary: "Ich habe es weitergegeben, jemand kümmert sich gerade darum. Du musst nichts tun: Sobald es wieder läuft, schreibe ich dir.\n\nDeine Dateien sind sicher.", followUps: ["Wie komme ich so lange an meine Dateien?"] },
     };
-  if (/lösch|räum|delete/.test(t)) return { calls: [["queryAppData", { app: "vikunja" }]], says: "In deiner Liste liegen 14 Aufgaben, die seit über einem Jahr erledigt sind.", proposal: { says: "14 erledigte Aufgaben löschen", why: "Sie sind danach endgültig weg.", done: "Erledigt. Die 14 alten Aufgaben sind weg, alle offenen sind noch da." } };
+  if (/lösch|räum|delete/.test(t)) return { calls: [["queryAppData", { app: "vikunja" }]], says: "In deiner Liste liegen 14 Aufgaben, die seit über einem Jahr erledigt sind.", proposal: { says: "14 erledigte Aufgaben löschen", why: "Sie sind danach endgültig weg.", with: [{ name: "Erledigt vor", value: "dem 1. Januar 2026" }, { name: "Mit Anhängen", value: true }], done: "Erledigt. Die 14 alten Aufgaben sind weg, alle offenen sind noch da." } };
   if (/mehl|hartmann/.test(t))
     return {
       calls: [["searchContext", { q: "Weizenmehl Preis" }], ["queryAppData", { app: "nextcloud" }], ["queryAppData", { app: "element" }]],
@@ -81,7 +81,7 @@ export function run(c: Cell, t: Talk, text: string, moved: () => void, hear: Hea
     t.phase = p.ask || p.proposal ? "WaitingForInput" : "Succeeded";
     t.result = said;
     t.answer = p.answer ?? null;
-    t.proposal = p.proposal ? { operation: "deleteTasks", values: { steps: [{ says: p.proposal.says, why: p.proposal.why }], done: p.proposal.done }, credentials: [], step: t.stepCount, at: new Date().toISOString() } : null;
+    t.proposal = p.proposal ? { operation: "deleteTasks", values: { steps: [{ says: p.proposal.says, why: p.proposal.why, with: p.proposal.with }], done: p.proposal.done }, credentials: [], step: t.stepCount, at: new Date().toISOString() } : null;
     t.finishedAt = new Date().toISOString();
     p.after?.(c);
   };

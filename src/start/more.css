@@ -24,6 +24,10 @@ main { outline: 0; }
 .s-lap .job > p { color: var(--t2); }
 .s-lap .job ol { display: grid; gap: 0.375rem; padding-left: 1.3em; list-style: decimal; font-size: 0.875rem; }
 .s-lap .job small { display: block; font-size: 0.8125rem; color: var(--mute); }
+.s-lap .job small.mn { color: var(--ink); }
+.s-lap .job .ex { margin-top: 0.375rem; padding-left: 0.75rem; border-left: 1.5px solid var(--edge); font-size: 0.8125rem; white-space: pre-line; overflow-wrap: anywhere; color: var(--t2); }
+.s-lap .job dl { display: grid; grid-template-columns: minmax(5rem, 32%) minmax(0, 1fr); gap: 2px 0.5rem; margin-top: 0.375rem; font-size: 0.8125rem; }
+.s-lap .job dt { color: var(--mute); } .s-lap .job dd { color: var(--t2); white-space: pre-line; overflow-wrap: anywhere; }
 .s-lap .job label { display: grid; gap: 0.375rem; font-size: 0.8125rem; font-weight: 500; }
 .s-lap .opt { display: grid; gap: 0.5rem; width: 100%; }
 .s-lap .opt button { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 1rem; border-radius: 1rem; background: var(--shade); transition: background var(--d2); }
