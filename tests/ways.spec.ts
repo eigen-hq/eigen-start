@@ -25,6 +25,10 @@ test("every day of the bakery shows its first page", async ({ page }) => {
     await page.goto(`/?scene=${scene}`);
     await expect(page.getByText(text).first()).toBeVisible();
   }
+  // What the company named is called so, and still found by what it is for.
+  await page.goto("/?scene=many");
+  await line(page).fill("Rezepte");
+  await expect(page.getByRole("option", { name: /^Omas Kochbuch\s*Rezepte/ })).toBeVisible();
 });
 
 test("finds what is written in an app", async ({ page }) => {
