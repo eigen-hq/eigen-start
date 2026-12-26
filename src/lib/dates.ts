@@ -12,6 +12,12 @@ export function atTime(at: string | number | Date): string {
   if (lang === "de") return `${d.getMinutes() ? t : d.getHours()} Uhr`;
   return t.replace(/:00(?=\s?[ap]m)/i, "");
 }
+/** The platform's texts name moments in UTC, "2026-12-08 15:04 UTC": here they stand in the person's own time. */
+export const localTimes = (text: string) =>
+  text.replace(/\b(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) UTC\b/g, (_, day: string, time: string) => {
+    const at = new Date(`${day}T${time}:00Z`);
+    return `${onDay(at)}, ${atTime(at)}`;
+  });
 /** An hour of the day, as the clock says it: "7 Uhr", "7 AM". */
 export const oClock = (hour: number) => atTime(new Date(2026, 0, 1, hour));
 const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();

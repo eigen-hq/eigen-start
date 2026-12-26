@@ -75,7 +75,10 @@
   }
 </script>
 
-{#snippet q(text: string)}<div class="tk-q"><h2 class="vh">{w.talk.you}</h2>{said(text).text}</div>{/snippet}
+{#snippet q(text: string, platform = false)}
+  {@const x = said(text, platform)}
+  {#if x.tap}<p class="tk-n">{x.text}</p>{:else}<div class="tk-q"><h2 class="vh">{w.talk.you}</h2>{x.text}</div>{/if}
+{/snippet}
 {#snippet dots()}<span class="tk-dots" role="img" aria-label={w.talk.thinking}><i></i><i></i><i></i></span>{/snippet}
 {#snippet step(x: Seen, i: number, now = false)}
   {@const app = x.app ? ui.w.item(x.app) : undefined}
@@ -95,10 +98,10 @@
       {#if ui.pending.error}{@const text = ui.pending.text}{@render error(ui.pending.error, () => ui.ask(text))}{:else}<div class="tk-a">{@render dots()}</div>{/if}
     {:else if c && t}
       {#each c.past as turn, i (i)}
-        {#if turn.from}{#if turn.from.news}<p class="tk-n">{news(turn.from.text)}</p>{:else}{@render q(turn.from.first ? t.input : turn.from.text)}{/if}{/if}
+        {#if turn.from}{#if turn.from.news}<p class="tk-n">{news(turn.from.text)}</p>{:else}{@render q(turn.from.first ? t.input : turn.from.text, turn.from.platform)}{/if}{/if}
         {#if turn.outcome}<div class="tk-a"><h2 class="vh">{w.talk.answer}</h2><Prose text={turn.outcome.text} leads={ui.w.leads} /></div>{/if}
       {/each}
-      {#if c.now?.from}{#if c.now.from.news}<p class="tk-n">{news(c.now.from.text)}</p>{:else}{@render q(c.now.from.first ? t.input : c.now.from.text)}{/if}
+      {#if c.now?.from}{#if c.now.from.news}<p class="tk-n">{news(c.now.from.text)}</p>{:else}{@render q(c.now.from.first ? t.input : c.now.from.text, c.now.from.platform)}{/if}
       {:else if !c.past.length}{@render q(t.input)}{/if}
       {#each [...c.next, ...c.sent.filter((s) => !c.next.includes(s))] as text, i (i)}{@render q(text)}{/each}
 
