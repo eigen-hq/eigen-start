@@ -168,8 +168,7 @@ export class World {
       api.GET("/v0/me/preferences").then((r) => (this.prefs = must(r))),
     ];
     // Without a word from here the page has all the rest.
-    if (!this.guest) void this.readNotices().catch(() => (this.notices = null));
-    if (!this.guest) own.push(api.GET("/v0/me/notes").then((r) => (this.notes = must(r).filter((n) => !n.retiredAt))) as never, api.GET("/v0/me/assistants").then((r) => (this.assistants = must(r))) as never);
+    if (!this.guest) own.push(this.readNotices().catch(() => (this.notices = null)) as never, api.GET("/v0/me/notes").then((r) => (this.notes = must(r).filter((n) => !n.retiredAt))) as never, api.GET("/v0/me/assistants").then((r) => (this.assistants = must(r))) as never);
     await Promise.all(own);
   };
 

@@ -86,7 +86,7 @@ main { outline: 0; }
 .s-lap:not([data-device="phone"]) .tk-th { -webkit-mask: linear-gradient(transparent, #000 2.5rem); mask: linear-gradient(transparent, #000 2.5rem); }
 
 /* What waits for the person: a word below the greeting, a number on the app, and the list. */
-.s-lap .wpill { display: inline-flex; align-items: center; max-width: 100%; gap: 0.625rem; min-height: 2.5rem; margin: 0.75rem auto 0; padding: 0.4375rem 1rem 0.4375rem 0.5rem; border-radius: 999px; background: var(--bg-page); color: var(--ink); box-shadow: 0 0 0 1px var(--hl), 0 14px 26px -18px color-mix(in oklch, var(--g2) 70%, transparent); font-size: 0.9375rem; font-weight: 600; transition: transform var(--d2) var(--ease), box-shadow var(--d2) var(--ease); animation: rise 0.45s var(--ease) both; }
+.s-lap .wpill { display: inline-flex; vertical-align: top; align-items: center; max-width: 100%; gap: 0.625rem; min-height: 2.5rem; margin: 0.75rem auto 0; padding: 0.4375rem 1rem 0.4375rem 0.5rem; border-radius: 999px; background: var(--bg-page); color: var(--ink); box-shadow: 0 0 0 1px var(--hl), 0 14px 26px -18px color-mix(in oklch, var(--g2) 70%, transparent); font-size: 0.9375rem; font-weight: 600; transition: transform var(--d2) var(--ease), box-shadow var(--d2) var(--ease); animation: rise 0.45s var(--ease) both; }
 .s-lap .wpill > span:not(.tile) { min-width: 0; line-height: 1.25; text-align: center; text-wrap: balance; }
 .s-lap .wpill .tile + .tile { margin-left: -0.8125rem; box-shadow: 0 0 0 2px var(--bg-page) !important; }
 .s-lap .wpill > span:not(.tile):first-child { padding-left: 0.625rem; }
