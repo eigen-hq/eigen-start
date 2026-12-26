@@ -99,7 +99,7 @@ test("asks for an app and reads who decides and what comes then", async ({ page 
   await page.goto("/?scene=normal");
   await line(page).fill("Kassenbuch");
   await page.getByRole("option", { name: /^Kassenbuch.*noch nicht für dich offen/ }).click();
-  await expect(page.getByText("Ist angefragt. Anna Weber oder Jonas Lindner entscheidet darüber.")).toBeVisible();
+  await expect(page.getByText("Ist angefragt. Anna Weber oder Jonas Lindner entscheidet darüber.", { exact: true })).toBeVisible();
   await expect(line(page)).toHaveValue("");
   await expect(page.getByText("Bei einem Ja steht die App gleich bei deinen Apps")).toBeVisible();
   // The yes arrives by itself.
