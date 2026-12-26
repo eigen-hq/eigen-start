@@ -36,6 +36,8 @@ export type Cell = {
   signIn: S["MySignIn"];
   mail: S["MyMailAddress"];
   assistants: S["Assistant"][];
+  /** The other companies they switch to. */
+  companies: S["MyCompany"][];
   entries: S["ContextEntry"][];
   /** What their apps have right now, by app. */
   inside: Record<string, S["Search"]["apps"][number]["found"]>;
@@ -48,6 +50,8 @@ export type Cell = {
 
 /** What the platform's catalog says in German; another word is the company's own, the same in every language. */
 export const GERMAN: Record<string, string> = { Files: "Dateien", Passwords: "Passwörter", Tasks: "Aufgaben", "Letters and receipts": "Briefe und Belege", "Visitor analytics": "Besucherzahlen", Notes: "Notizen" };
+
+export const company = (name: string, domain: string): S["MyCompany"] => ({ name, domain, start: `https://start.${domain}/`, console: `https://console.${domain}/` });
 
 const app = (host: string) => (name: string, title: string, usedFor: string, cap: Cap, more: Partial<S["MyApp"]> = {}): S["MyApp"] => ({
   name, title, usedFor, url: `${host}/mock-app/${name}`, capabilities: [{ capability: cap, title: usedFor }], ...more,
@@ -209,6 +213,7 @@ export function cell(scene: Scene, now: number, host: string): Cell {
     signIn: { username: guest ? "carla.neumann" : ME, passwordSet: iso(now - (first ? 0 : 90 * DAY)), passwordLength: 12, phones: guest || first ? [] : [{ id: "p1", name: "Lenas Handy", added: iso(now - 88 * DAY) }], phoneRequired: false, changePassword: "", addPhone: "", forgotten: "mail" },
     mail: { address: guest ? "carla@steuer-neumann.example" : "lena@krume.example", mailbox: guest ? undefined : "lena.kraemer@krume.example", sendsMail: true, makesMailboxes: true },
     assistants: scene === "many" ? [{ id: "a1", name: "Claude", since: iso(now - 12 * DAY) }] : [],
+    companies: scene === "many" ? [company("Rösterei Nord", "roesterei-nord.example")] : [],
     entries: guest ? [] : entries(now, host).filter((e) => !e.app || shelf.some((x) => x.name === e.app)),
     inside: guest ? {} : inside(host),
     waits: waits(now, host, scene),

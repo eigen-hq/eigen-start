@@ -327,6 +327,28 @@ test("says what became of it, and the keyboard stays there", async ({ page }) =>
   await expect(page.getByRole("radio", { name: "English" })).toBeFocused();
 });
 
+test("adds another company by its address, goes there and takes it off", async ({ page }) => {
+  await page.goto("/me?scene=guest");
+  const mine = page.locator(".cols section", { has: page.getByRole("heading", { name: "Deine Firmen" }) });
+  await mine.getByRole("button", { name: "Firma hinzufügen" }).click();
+  const field = mine.getByLabel(/^Die Adresse/);
+  await expect(field).toBeFocused();
+  await field.fill("Bäckerei");
+  await page.keyboard.press("Enter");
+  await expect(mine.getByRole("alert")).toContainText("Das sieht nicht nach einer Adresse aus.");
+  expect(errors.filter((e) => !/400/.test(e))).toEqual([]);
+  errors.length = 0;
+  await field.fill("https://start.roesterei-nord.example/me");
+  await page.keyboard.press("Enter");
+  // The name is that company's own word, so its address stands with it.
+  await expect(mine.locator(".rw", { hasText: "Rösterei Nord" })).toContainText("roesterei-nord.example");
+  await expect(mine.getByRole("link", { name: /^Wechseln ?: Rösterei Nord/ })).toHaveAttribute("href", "https://start.roesterei-nord.example/");
+  await mine.getByRole("button", { name: "Aus der Liste nehmen: Rösterei Nord" }).click();
+  await expect(mine.getByRole("link")).toHaveCount(0);
+  await page.getByRole("button", { name: "Rückgängig" }).click();
+  await expect(mine.getByRole("link")).toHaveCount(1);
+});
+
 test("takes along what is kept about them, a guest too", async ({ page }) => {
   for (const [scene, who, about] of [["normal", "lena.kraemer", /unsere Gespräche/], ["guest", "carla.neumann", /was du hier getan hast/]] as const) {
     await page.goto(`/?scene=${scene}`);
