@@ -58,6 +58,9 @@ function depart(where: () => Promise<{ url: URL; keep?: () => void }>, force = f
 }
 
 async function login(): Promise<Login> {
+  // The platform writes it into the page when the identity answered (E-1465): good for the moments in which the page opens.
+  const told = performance.now() < 10_000 ? globalThis.document?.getElementById?.("cell-login") : null;
+  if (told) return JSON.parse(told.textContent) as Login;
   const res = await fetch("/v0/login").catch(() => undefined);
   if (!res?.ok) throw new SignInAway(w.login.away);
   return (await res.json()) as Login;

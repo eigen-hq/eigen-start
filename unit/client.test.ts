@@ -43,3 +43,30 @@ test("a sign-in that ended leads to the login and back with what was typed; one 
   const next = (await import(`../src/lib/api/auth.ts${"?next"}`)) as typeof auth;
   assert.equal(next.circles(), true);
 });
+
+test("what a page will read is asked for once, before it knows who is there; a no is heard where it is read", async () => {
+  const store = new Map<string, string>(), asked: string[] = [];
+  let no = new Set<string>();
+  Object.assign(globalThis, {
+    sessionStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) },
+    location: { origin: "https://start.example", pathname: "/", search: "" },
+    fetch: async (call: Request) => {
+      const p = new URL(call.url).pathname;
+      asked.push(`${p} ${call.headers.get("Authorization")}`);
+      return no.has(p) ? Response.json({ error: "Not for guests", code: "forbidden" }, { status: 403 }) : Response.json({ of: p });
+    },
+  });
+  const { api, early, late } = await import("../src/lib/api/client.ts");
+  early(["/v0/me/apps"]);
+  assert.deepEqual(asked, [], "nobody is signed in yet");
+  store.set("start.tokens", JSON.stringify({ access: "a", idToken: "", expires: Date.now() + 300_000, obtained: Date.now() }));
+  no = new Set(["/v0/me/devices"]);
+  early(["/v0/me/apps", "/v0/me/devices", "/v0/tasks"]);
+  assert.deepEqual((await api.GET("/v0/me/apps")).data, { of: "/v0/me/apps" });
+  assert.equal((await api.GET("/v0/me/devices")).response.status, 403);
+  late();
+  await api.GET("/v0/me/apps");
+  await api.GET("/v0/tasks");
+  assert.deepEqual(asked.map((a) => a.split(" ")[0]), ["/v0/me/apps", "/v0/me/devices", "/v0/tasks", "/v0/me/devices", "/v0/me/apps", "/v0/tasks"], "taken once, then asked anew");
+  assert.ok(asked.every((a) => a.endsWith(" Bearer a")));
+});
