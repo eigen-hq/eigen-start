@@ -105,6 +105,8 @@ main { outline: 0; }
 @media (hover: hover) { .s-lap :is(a, button).wx:hover { background: var(--shade); } }
 .s-lap .wx b { display: block; font-size: 0.9375rem; font-weight: 600; line-height: 1.35; text-wrap: pretty; overflow-wrap: anywhere; }
 .s-lap .wx .x { display: -webkit-box; margin-top: 1px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; font-size: 0.8125rem; line-height: 1.45; color: var(--t2); overflow-wrap: anywhere; }
+/* A phone with larger letters: three lines would hold less than somebody wrote, so nothing is left out there. */
+@media (max-width: 20em) { .s-lap .wx .x { -webkit-line-clamp: none; line-clamp: none; } }
 .s-lap .wx .m { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; margin-top: 3px; font-size: 0.8125rem; color: var(--mute); }
 .s-lap .wx .m span + span::before { content: "|"; margin-right: 0.5rem; opacity: 0.5; }
 .s-lap .wx .late { color: var(--ink); font-weight: 600; }
