@@ -101,7 +101,7 @@ test("asks for an app and reads who decides and what comes then", async ({ page 
   await page.getByRole("option", { name: /^Kassenbuch.*noch nicht für dich offen/ }).click();
   await expect(page.getByText("Ist angefragt. Anna Weber oder Jonas Lindner entscheidet darüber.", { exact: true })).toBeVisible();
   await expect(line(page)).toHaveValue("");
-  await expect(page.getByText("Bei einem Ja steht die App gleich bei deinen Apps")).toBeVisible();
+  await expect(page.getByText("Nach der Genehmigung steht die App gleich bei deinen Apps")).toBeVisible();
   // The yes arrives by itself.
   await page.evaluate(() => fetch("/mock-open"));
   await expect(page.getByText("Kassenbuch ist da").first()).toBeVisible();
@@ -330,7 +330,7 @@ test("says what became of it, and the keyboard stays there", async ({ page }) =>
   await expect(there).toHaveAccessibleName(/^Jeden Sonntag.* Uhr/);
   // A request that opens says what it is about and where it stands.
   await page.getByRole("button", { name: /^Penpot anfragen/ }).press("Enter");
-  await expect(said).toHaveText(/^Penpot\. Es gibt ein Ja\./);
+  await expect(said).toHaveText(/^Penpot\. Die Anfrage ist genehmigt\./);
   await expect(page.locator(".say input")).toBeFocused();
   // Another language loads the page again.
   await page.goto("/me");
@@ -388,8 +388,8 @@ test("what does lasting harm asks whether it is still them, and goes on by itsel
   // The password is the business of the sign-in, in a window of its own. Closed too early, it can be opened again.
   await take.click();
   const opens = (name: string) => Promise.all([context.waitForEvent("page"), asks.getByRole("button", { name }).click()]).then(([small]) => small);
-  await (await opens("Noch einmal anmelden")).close();
-  const small = await opens("Noch einmal anmelden"), file = page.waitForEvent("download");
+  await (await opens("Erneut anmelden")).close();
+  const small = await opens("Erneut anmelden"), file = page.waitForEvent("download");
   await expect(asks).toContainText("Melde dich im kleinen Fenster an.");
   await small.getByRole("link", { name: "Anmelden" }).click();
   expect((await file).suggestedFilename()).toBe("lena.kraemer-data.zip");
@@ -415,7 +415,7 @@ test("a closed account ends the page and says who opens it again, instead of a s
   for (const [scene, as, title, why] of [
     ["normal", "", "Dein Konto hier ist geschlossen.", "Ist das ein Irrtum? Anna Weber oder Jonas Lindner kann dein Konto wieder öffnen."],
     ["normal", "?as=locked", "Dein Konto ist gerade gesperrt.", "Anna Weber oder Jonas Lindner kann die Sperre aufheben."],
-    ["guest", "", "Deine Zeit als Gast ist vorbei.", "Anna Weber hat dich eingeladen und kann dich wieder hereinlassen."],
+    ["guest", "", "Deine Zeit als Gast ist vorbei.", "Anna Weber hat dich eingeladen und kann dir wieder Zugriff geben."],
   ] as const) {
     await page.goto(`/?scene=${scene}`);
     await page.locator(".lt.done").waitFor();
@@ -552,7 +552,7 @@ test.describe("on a phone", () => {
       // Safari lets a page tell anything only from there.
       await page.addInitScript(() => delete (window as { PushManager?: unknown }).PushManager);
       await page.goto("/phone?scene=normal");
-      await expect(page.getByRole("listitem")).toContainText(["Tipp auf „Teilen“", "Wähl „Zum Home-Bildschirm“", "Öffne die Seite von dort"]);
+      await expect(page.getByRole("listitem")).toContainText(["Tippe auf „Teilen“", "Wähle „Zum Home-Bildschirm“", "Öffne die Seite von dort"]);
       const app = await context.newPage();
       await app.addInitScript(() => Object.assign(navigator, { standalone: true })); // as Safari says it there
       await app.goto("/");
