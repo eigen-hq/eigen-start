@@ -63,3 +63,7 @@ getMyNotices
 connectMyNotices
 disconnectMyNotices
 tryMyNotices
+# where they are signed in, and signing out there
+listMySessions
+endMySession
+endMySessions
