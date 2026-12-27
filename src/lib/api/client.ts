@@ -4,7 +4,7 @@
 // language the page speaks, so the platform answers in it.
 import createClient, { type Middleware } from "openapi-fetch";
 import type { components, paths } from "./schema";
-import { circles, fresh, justSignedIn, last, LoginError, refused, signedInFor, signIn, signInAgain } from "./auth.ts";
+import { circles, fresh, justSignedIn, last, LoginError, refused, signedInFor, signIn, signInAgain, token } from "./auth.ts";
 import { patient } from "./patient.ts";
 import { lang, w } from "../words/index.ts";
 
@@ -113,7 +113,26 @@ const auth: Middleware = {
   },
 };
 
-export const api = createClient<paths>({ baseUrl: location.origin, fetch: (r) => patient(r) });
+const going = new Map<string, Promise<Response | undefined>>();
+/**
+ * Asks for what the page is going to read in a moment. Whoever reads it then
+ * takes the answer; one that says no is asked for again and heard there.
+ */
+export function early(paths: string[]) {
+  const t = token(), headers = new Headers({ "Accept-Language": lang });
+  if (!t) return;
+  headers.set("Authorization", `Bearer ${t}`);
+  for (const p of paths) going.set(location.origin + p, fetch(new Request(location.origin + p, { headers })).then((a) => (a.ok ? a : undefined), () => undefined));
+}
+/** What nobody took is of no use later. */
+export const late = () => going.clear();
+async function send(r: Request): Promise<Response> {
+  const mine = r.method === "GET" ? going.get(r.url) : undefined;
+  going.delete(r.url);
+  return (await mine) ?? patient(r);
+}
+
+export const api = createClient<paths>({ baseUrl: location.origin, fetch: send });
 api.use(auth);
 
 const failure = (p: Partial<Problem>, r: Response) => new ApiError({ ...p, error: p.error ?? "", code: p.code ?? "unknown" }, (r.headers.get("Content-Language") ?? "en").slice(0, 2));

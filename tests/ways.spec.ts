@@ -518,7 +518,7 @@ test.describe("on a phone", () => {
     const calls = sent(page);
     await connect();
     await page.goto("/me");
-    await page.getByRole("button", { name: "Abmelden" }).click();
+    await page.getByRole("button", { name: "Abmelden", exact: true }).click();
     await expect(page.getByText("Hier meldest du dich an.")).toBeVisible();
     expect(await push()).toBeNull();
     expect(calls.at(-1)).toBe("DELETE me/notices/*");

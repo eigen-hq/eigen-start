@@ -2,7 +2,7 @@
 // apps, requests, conversations and computers, read from the platform's API
 // and kept current. One instance per page; the views only read it and call
 // what it does.
-import { api, must, type Schemas } from "../lib/api/client.ts";
+import { api, early, late, must, type Schemas } from "../lib/api/client.ts";
 import { called } from "../lib/api/auth.ts";
 import { fault, help } from "../lib/fault.ts";
 import { keep } from "../lib/keep.ts";
@@ -32,6 +32,8 @@ const opened = keep<Record<string, number>>("opened", {});
 const here = keep<string>("computer", "");
 /** The apps this browser has shown them, and since when; 0 for those of the first look. */
 const met = keep<Record<string, number> | null>("met", null);
+/** What the page read for who was here last. */
+const was = keep<string[]>("reads", []);
 
 export class World {
   who = $state.raw<S["Caller"]>()!;
@@ -119,11 +121,15 @@ export class World {
 
   async start(): Promise<void> {
     if (!since.get()) since.set(Date.now());
+    // Who they are decides what they see. Mostly it is who was here before, so all of it is asked for at once.
+    early(was.get());
     this.who = must(await api.GET("/v0/whoami"));
     // Their account may say another language than their browser: the page starts over in it.
     if (this.who.language) await speak(this.who.language);
     help.who = this.who.outside?.invitedBy ?? "";
     await Promise.all([this.readApps(), ...(this.guest ? [] : [this.readPlace(), this.readRequests(), this.readTalks(), this.readComputers()])]);
+    late();
+    was.set(["/v0/me/apps", ...(this.guest ? [] : ["/v0/me/workplace", "/v0/me/requests", "/v0/me/devices", ...(this.ai ? ["/v0/tasks", "/v0/me/promises"] : [])])]);
     this.ready = true;
     // Their apps are asked for it, and nobody waits for the slowest of them.
     void this.readWaits().catch(() => undefined);
