@@ -1,6 +1,6 @@
 // The ways people take through the page, against the made-up bakery of mock/.
 import { byKeys } from "@cell/ui/a11y";
-import { devices, expect, test, type Page } from "@playwright/test";
+import { devices, expect, test, type Page } from "./walk.ts";
 
 // KEYS=1 goes the same ways without a mouse, and fails where one who only listens would be stuck.
 test.beforeAll(async ({ browser }) => void (process.env.KEYS && (await byKeys(browser))));
@@ -19,7 +19,7 @@ test("every day of the bakery shows its first page", async ({ page }) => {
   const hello = /^(Hallo|Guten Morgen|Guten Abend), Lena\.$/; // whatever the hour
   const says: Record<string, string | RegExp> = {
     normal: hello, first: "Willkommen bei Bäckerei Krume.", many: "Alle 24", two: "Bitte neu starten", broken: "Dateien ist gerade gestört.", update: "Passwörter wird gerade aktualisiert. Alles andere läuft.",
-    empty: "Noch ist keine App für dich offen.", nodev: hello, noai: "Eine Sache wartet auf dich", guest: "Bäckerei Krume hat dir 2 Apps geöffnet",
+    empty: "Noch ist keine App für dich offen.", nodev: hello, noai: "2 Dinge warten auf dich", guest: "Bäckerei Krume hat dir 2 Apps geöffnet",
   };
   for (const [scene, text] of Object.entries(says)) {
     await page.goto(`/?scene=${scene}`);
@@ -233,7 +233,8 @@ test("says what an answer waits for, and goes on by itself", async ({ page }) =>
   const main = page.getByRole("main");
   await ask("normal");
   await expect(main).toContainText("Das KI-Budget für diesen Monat ist aufgebraucht. Ich habe Anna Weber und Jonas Lindner Bescheid gesagt.", { timeout: 15_000 });
-  await expect(main.getByRole("button", { name: /^Wie viele Urlaubstage.* Geht am 1\. \S+ weiter$/ })).toBeVisible();
+  // In the last hours of a month it says the hour instead.
+  await expect(main.getByRole("button", { name: /^Wie viele Urlaubstage.* Geht (am 1\. \S+|um .+ Uhr) weiter$/ })).toBeVisible();
   await expect(main.getByRole("img", { name: "Ich denke nach" })).toHaveCount(0);
   await page.evaluate(() => fetch("/mock-on"));
   await expect(main).toContainText("Du hast noch zwölf Tage.");
