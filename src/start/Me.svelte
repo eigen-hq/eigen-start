@@ -9,7 +9,7 @@
   import Mascot from "@cell/ui/Mascot.svelte";
   import { signIn, signOut } from "../lib/api/auth.ts";
   import { codeOf } from "../lib/api/client.ts";
-  import { oClock, onDay } from "../lib/dates.ts";
+  import { ago, oClock, onDay } from "../lib/dates.ts";
   import { fault } from "../lib/fault.ts";
   import { keep } from "../lib/keep.ts";
   import { look, setLook, type Look } from "../lib/look.svelte.ts";
@@ -100,6 +100,22 @@
     }
     turning = false;
   }
+  // Where they are signed in: this place first, then the others.
+  type Place = NonNullable<typeof s.places>[number];
+  const device = (p: Place) => w.me.devices[p.system ?? ""] ?? p.system ?? w.me.deviceNone;
+  const place = (p: Place) => [p.browser, p.here ? w.me.placeHere : w.me.placeLast(ago(p.lastSeen))].filter(Boolean).join(" | ");
+  const others = $derived(s.places?.filter((p) => !p.here) ?? []);
+  let ending = $state(false);
+  async function end(what: () => Promise<void>, done: string) {
+    ending = true;
+    try {
+      await what();
+      ui.tell(done);
+    } catch (e) {
+      ui.oops(e);
+    }
+    ending = false;
+  }
   // What is kept about them, in one file (GDPR Art. 15 and 20).
   let packing = $state(false), packed = $state("");
   async function take() {
@@ -143,6 +159,14 @@
         {#each s.signIn.phones as p, i (p.id)}
           <div class="rw"><span><b>{p.name || w.computer.phone}</b><small>{w.me.phoneCodes(onDay(p.added))}</small></span>{#if s.signIn.phones.length > 1 && i < s.signIn.phones.length - 1}<button class="b" onclick={() => doing(s.removePhone(p.id))}>{w.me.remove}<span class="vh">: {p.name || w.computer.phone}</span></button>{:else}<button class="b" onclick={() => signIn("phone")}>{w.phone.new}</button>{/if}</div>
         {:else}<div class="rw"><span><b>{w.phone.codes}</b><small>{w.phone.noCodes}</small></span><button class="b" onclick={() => signIn("phone")}>{w.phone.add}</button></div>{/each}
+      </section>
+    {/if}
+    {#if s.places}
+      <section><h2>{w.me.places}</h2>
+        {#each s.places as p (p.id)}
+          <div class="rw"><span><b>{device(p)}</b><small>{place(p)}</small></span>{#if !p.here}<button class="b" disabled={ending} onclick={() => end(() => s.endPlace(p.id), w.me.placeEnded(device(p)))}>{w.me.out}<span class="vh">: {device(p)}, {place(p)}</span></button>{/if}</div>
+        {/each}
+        {#if others.length}<div class="rw"><span><small>{w.me.placesWhy}</small></span>{#if others.length > 1}<button class="b" disabled={ending} onclick={() => end(s.endPlaces, w.me.placesEnded)}>{w.me.placesEnd}</button>{/if}</div>{/if}
       </section>
     {/if}
     {#if s.companies}{@const here = s.companies.here}

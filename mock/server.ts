@@ -157,6 +157,13 @@ const routes: Record<string, (x: Call) => unknown> = {
     if (body.code) throw new Refusal(400, "wrong-code", "The code is not right");
     return Object.assign(c.mail, { waiting: { address: to, until: new Date(Date.now() + 900_000).toISOString() } });
   },
+  "GET me/sessions": ({ c }) => c.places,
+  "DELETE me/sessions": ({ c }) => {
+    const ended = c.places.length - 1;
+    c.places = c.places.filter((p) => p.here);
+    return { ended };
+  },
+  "DELETE me/sessions/*": ({ c, id }) => (c.places = c.places.filter((p) => p.id !== id)),
   "GET me/companies": ({ c }) => companies(c),
   "POST me/companies": ({ c, body }) => {
     const at = String(body.address).trim().toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/[/?#:].*$/, "").replace(/^(start|console)\./, "");

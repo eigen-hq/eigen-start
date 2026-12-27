@@ -34,6 +34,8 @@ export type Cell = {
   notices: S["MyNotices"];
   notes: S["Note"][];
   signIn: S["MySignIn"];
+  /** Where they are signed in. */
+  places: S["MySession"][];
   mail: S["MyMailAddress"];
   assistants: S["Assistant"][];
   /** The other companies they switch to. */
@@ -211,6 +213,13 @@ export function cell(scene: Scene, now: number, host: string): Cell {
     notices: { key: "BHwmF__TTx1SjLkUGgTvigJvaCrqri4aWygv0Dn0ukOz7kJL2JUlJMx6n3ZsGb-emoNOvgZlGqHFYe-MGAr1iAc", morning: "mail", hour: 7, browsers: scene === "many" ? [{ id: "3", name: "Pixel 9", since: iso(now - 41 * DAY), lastAt: iso(now - DAY) }] : [] },
     notes: [],
     signIn: { username: guest ? "carla.neumann" : ME, passwordSet: iso(now - (first ? 0 : 90 * DAY)), passwordLength: 12, phones: guest || first ? [] : [{ id: "p1", name: "Lenas Handy", added: iso(now - 88 * DAY) }], phoneRequired: false, changePassword: "", addPhone: "", forgotten: "mail" },
+    places: [
+      { id: "here", here: true, browser: "Firefox", system: "Linux", address: "203.0.113.24", started: iso(now - DAY / 8), lastSeen: iso(now), stays: false, console: false, start: true, apps: [] },
+      ...(guest || first ? [] : [
+        { id: "phone", here: false, browser: "Chrome", system: "Android", address: "198.51.100.7", started: iso(now - 9 * DAY), lastSeen: iso(now - DAY), stays: true, console: false, start: true, apps: [] },
+        { id: "other", here: false, address: "192.0.2.80", started: iso(now - 6 * DAY), lastSeen: iso(now - 5 * DAY), stays: false, console: false, start: false, apps: ["chat"] },
+      ]),
+    ],
     mail: { address: guest ? "carla@steuer-neumann.example" : "lena@krume.example", mailbox: guest ? undefined : "lena.kraemer@krume.example", sendsMail: true, makesMailboxes: true },
     assistants: scene === "many" ? [{ id: "a1", name: "Claude", since: iso(now - 12 * DAY) }] : [],
     companies: scene === "many" ? [company("Rösterei Nord", "roesterei-nord.example")] : [],

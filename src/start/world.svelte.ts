@@ -55,6 +55,8 @@ export class World {
   prefs = $state.raw<S["MyPreferences"] | null>(null);
   notes = $state.raw<S["Note"][]>([]);
   signIn = $state.raw<S["MySignIn"] | null>(null);
+  /** Where they are signed in (E-1143); null where the platform does not say. */
+  places = $state.raw<S["MySession"][] | null>(null);
   mail = $state.raw<S["MyMailAddress"] | null>(null);
   assistants = $state.raw<S["Assistant"][]>([]);
   /** This company and the others they switch to (E-1420); null where the platform does not say. */
@@ -163,15 +165,17 @@ export class World {
     this.promises = promises.filter((p) => !p.person || p.person === this.who.username);
   };
   readComputers = async () => void (this.computers = must(await api.GET("/v0/me/devices")));
+  readPlaces = async () => void (this.places = must(await api.GET("/v0/me/sessions")));
   readMe = async () => {
-    const own = [
+    const own: Promise<unknown>[] = [
       api.GET("/v0/me/sign-in").then((r) => (this.signIn = must(r))),
+      this.readPlaces().catch(() => void (this.places = null)),
       api.GET("/v0/me/mail-address").then((r) => (this.mail = must(r))),
       api.GET("/v0/me/preferences").then((r) => (this.prefs = must(r))),
       api.GET("/v0/me/companies").then((r) => (this.companies = must(r))).catch(() => (this.companies = null)),
     ];
     // Without a word from here the page has all the rest.
-    if (!this.guest) own.push(this.readNotices().catch(() => (this.notices = null)) as never, api.GET("/v0/me/notes").then((r) => (this.notes = must(r).filter((n) => !n.retiredAt))) as never, api.GET("/v0/me/assistants").then((r) => (this.assistants = must(r))) as never);
+    if (!this.guest) own.push(this.readNotices().catch(() => (this.notices = null)), api.GET("/v0/me/notes").then((r) => (this.notes = must(r).filter((n) => !n.retiredAt))), api.GET("/v0/me/assistants").then((r) => (this.assistants = must(r))));
     await Promise.all(own);
   };
 
@@ -552,6 +556,12 @@ export class World {
     this.notes = [n, ...this.notes];
   };
   removePhone = async (id: string) => void (this.signIn = must(await api.DELETE("/v0/me/sign-in/phones/{id}", { params: { path: { id } } })));
+  /** Signs out at one of the places, or at all but this one. */
+  endPlace = async (id: string) => void (this.places = must(await api.DELETE("/v0/me/sessions/{id}", { params: { path: { id } } })));
+  endPlaces = async () => {
+    must(await api.DELETE("/v0/me/sessions"));
+    await this.readPlaces();
+  };
   setMail = async (address: string, code?: string) => void (this.mail = must(await api.PUT("/v0/me/mail-address", { body: { address, ...(code && { code }) } })));
   /** Answers the one that is new; undefined when it was on the list already. */
   addCompany = async (address: string) => {
