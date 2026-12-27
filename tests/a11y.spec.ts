@@ -1,7 +1,7 @@
 // Everybody can use the page: every place, in the situations of the bakery
 // that show something of their own there, is held against WCAG 2.2 AA by the
 // audit all our interfaces share, at a desk and on a phone.
-import { expect, test, devices, type Page } from "@playwright/test";
+import { expect, test, devices, type Page } from "./walk.ts";
 import { audit } from "@cell/ui/a11y";
 
 type Stop = { scene: string; path: string; what?: string; open?: (page: Page) => Promise<unknown>; scope?: string; phone?: boolean; /** Seen first, where that is not the laptop. */ ready?: string };

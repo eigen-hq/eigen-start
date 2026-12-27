@@ -1,6 +1,6 @@
 // The ways people take through the page, against the made-up bakery of mock/.
 import { byKeys } from "@cell/ui/a11y";
-import { devices, expect, test, type Page } from "@playwright/test";
+import { devices, expect, test, type Page } from "./walk.ts";
 
 // KEYS=1 goes the same ways without a mouse, and fails where one who only listens would be stuck.
 test.beforeAll(async ({ browser }) => void (process.env.KEYS && (await byKeys(browser))));
@@ -19,7 +19,7 @@ test("every day of the bakery shows its first page", async ({ page }) => {
   const hello = /^(Hallo|Guten Morgen|Guten Abend), Lena\.$/; // whatever the hour
   const says: Record<string, string | RegExp> = {
     normal: hello, first: "Willkommen bei Bäckerei Krume.", many: "Alle 24", two: "Bitte neu starten", broken: "Dateien ist gerade gestört.", update: "Passwörter wird gerade aktualisiert. Alles andere läuft.",
-    empty: "Noch ist keine App für dich offen.", nodev: hello, noai: "Eine Sache wartet auf dich", guest: "Bäckerei Krume hat dir 2 Apps geöffnet",
+    empty: "Noch ist keine App für dich offen.", nodev: hello, noai: "2 Dinge warten auf dich", guest: "Bäckerei Krume hat dir 2 Apps geöffnet",
   };
   for (const [scene, text] of Object.entries(says)) {
     await page.goto(`/?scene=${scene}`);
@@ -233,7 +233,8 @@ test("says what an answer waits for, and goes on by itself", async ({ page }) =>
   const main = page.getByRole("main");
   await ask("normal");
   await expect(main).toContainText("Das KI-Budget für diesen Monat ist aufgebraucht. Ich habe Anna Weber und Jonas Lindner Bescheid gesagt.", { timeout: 15_000 });
-  await expect(main.getByRole("button", { name: /^Wie viele Urlaubstage.* Geht am 1\. \S+ weiter$/ })).toBeVisible();
+  // In the last hours of a month it says the hour instead.
+  await expect(main.getByRole("button", { name: /^Wie viele Urlaubstage.* Geht (am 1\. \S+|um .+ Uhr) weiter$/ })).toBeVisible();
   await expect(main.getByRole("img", { name: "Ich denke nach" })).toHaveCount(0);
   await page.evaluate(() => fetch("/mock-on"));
   await expect(main).toContainText("Du hast noch zwölf Tage.");
@@ -248,10 +249,21 @@ test("locks a lost computer with the keyboard, moments after the sign-in", async
   await page.goto("/?scene=normal");
   await page.evaluate(() => sessionStorage.setItem("start.tokens", JSON.stringify({ ...JSON.parse(sessionStorage.getItem("start.tokens")!), obtained: Date.now() })));
   await page.getByRole("button", { name: /umdrehen/i }).click();
+  // The platform signs them out before it has answered: what else the page asks then is refused, and they still read what happened.
+  await page.route("**/v0/me/devices/*/lost", async (lock) => {
+    await page.route("**/v0/me/apps", (r) => r.fulfill({ status: 401, json: { error: "Sign in first", code: "unauthorized" } }));
+    const refused = page.waitForResponse("**/v0/me/apps");
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await refused;
+    await page.unroute("**/v0/me/apps");
+    await page.waitForTimeout(500); // time enough to be on the way to the sign-in
+    await lock.continue();
+  });
   const latch = page.getByRole("button", { name: "Lenas Laptop sperren" });
   await latch.press("Enter");
   await page.getByRole("button", { name: /Noch einmal/ }).press("Enter");
   await expect(page.getByText("Dein Computer ist zu.")).toBeVisible();
+  expect(errors.splice(0).filter((e) => !/401/.test(e))).toEqual([]);
   await expect(page.getByText("Du bist jetzt überall abgemeldet")).toBeVisible();
   // The way back in leads through the sign-in, though the token is new and the API would still take it.
   await page.getByRole("button", { name: "Neu anmelden" }).click();
