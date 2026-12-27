@@ -3,7 +3,7 @@
 // address, so the browser's back button works and a link leads there.
 import { tick } from "svelte";
 import type { Schemas } from "../lib/api/client.ts";
-import { api, codeOf, held, must } from "../lib/api/client.ts";
+import { api, codeOf, held, must, signsOut } from "../lib/api/client.ts";
 import { forget, unsent } from "../lib/api/auth.ts";
 import { fault } from "../lib/fault.ts";
 import { newest, STALE } from "@cell/ui/newest";
@@ -481,10 +481,10 @@ export class Ui {
   lock = async (id: string) => {
     this.leaving = id === this.w.mine?.id;
     try {
-      await this.w.lose(id);
+      await signsOut(() => this.w.lose(id));
       // Signed out everywhere, here too: nothing asks for the sign-in until they do. The token goes
       // now, as the API may take it for another minute and a page loaded again would go on with it.
-      this.w.out = held.on = true;
+      this.w.out = true;
       forget();
       if (id === this.w.mine?.id) await this.shutLid();
       this.say_(w.news.locked, "neutral");

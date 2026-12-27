@@ -26,6 +26,25 @@ export class ApiError extends Error {
 /** While the person was signed out everywhere (a lost computer) or their account is closed, nothing leaves on its own: they read what happened first. */
 export const held = { on: false };
 
+let leaving: Promise<void> | undefined;
+const LEAVES = "/v0/me/devices/{id}/lost";
+/**
+ * Runs the step that signs the person out everywhere, here too (LEAVES). The platform may refuse other calls before the
+ * step has answered: they wait for its end, or they would take the person to the sign-in before they read what happened.
+ */
+export async function signsOut<T>(step: () => Promise<T>): Promise<T> {
+  let over = () => {};
+  leaving = new Promise((r) => (over = r));
+  try {
+    const done = await step();
+    held.on = true;
+    return done;
+  } finally {
+    leaving = undefined;
+    over();
+  }
+}
+
 // An account that signs in no more: closed, locked, or a guest's day has come.
 // Another login would only refuse the person, so the page ends here and says it.
 const OVER = new Set(["account-closed", "account-locked", "guest-closed"]);
@@ -59,11 +78,12 @@ const auth: Middleware = {
     if (request.method !== "GET") again.set(request, { same: request.clone(), from });
     return request;
   },
-  async onResponse({ request, response, options }) {
+  async onResponse({ request, response, options, schemaPath }) {
     if (response.status !== 401) {
       taken ||= response.ok;
       return undefined;
     }
+    if (schemaPath !== LEAVES) await leaving;
     if (held.on) return new Promise<never>(() => {});
     const p = (await response.clone().json().catch(() => ({}))) as Partial<Problem>;
     if (p.code && OVER.has(p.code)) {

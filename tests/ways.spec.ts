@@ -248,10 +248,21 @@ test("locks a lost computer with the keyboard, moments after the sign-in", async
   await page.goto("/?scene=normal");
   await page.evaluate(() => sessionStorage.setItem("start.tokens", JSON.stringify({ ...JSON.parse(sessionStorage.getItem("start.tokens")!), obtained: Date.now() })));
   await page.getByRole("button", { name: /umdrehen/i }).click();
+  // The platform signs them out before it has answered: what else the page asks then is refused, and they still read what happened.
+  await page.route("**/v0/me/devices/*/lost", async (lock) => {
+    await page.route("**/v0/me/apps", (r) => r.fulfill({ status: 401, json: { error: "Sign in first", code: "unauthorized" } }));
+    const refused = page.waitForResponse("**/v0/me/apps");
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await refused;
+    await page.unroute("**/v0/me/apps");
+    await page.waitForTimeout(500); // time enough to be on the way to the sign-in
+    await lock.continue();
+  });
   const latch = page.getByRole("button", { name: "Lenas Laptop sperren" });
   await latch.press("Enter");
   await page.getByRole("button", { name: /Noch einmal/ }).press("Enter");
   await expect(page.getByText("Dein Computer ist zu.")).toBeVisible();
+  expect(errors.splice(0).filter((e) => !/401/.test(e))).toEqual([]);
   await expect(page.getByText("Du bist jetzt überall abgemeldet")).toBeVisible();
   // The way back in leads through the sign-in, though the token is new and the API would still take it.
   await page.getByRole("button", { name: "Neu anmelden" }).click();
