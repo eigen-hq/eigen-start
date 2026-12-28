@@ -40,6 +40,8 @@ export type Cell = {
   assistants: S["Assistant"][];
   /** Their own assistant in the cell, and what they said to it. */
   own: S["MyAssistant"];
+  /** The window that has their assistant's screen in hand. */
+  hands?: string;
   chats: (S["MyTalk"] & { entries: S["TranscriptEntry"][] })[];
   /** The other companies they switch to. */
   companies: S["MyCompany"][];

@@ -642,3 +642,27 @@ test("at a computer the code leads the phone there, and this browser can tell to
   await expect(page).toHaveURL("/phone");
   await expect(page.getByRole("img", { name: "QR-Code zu dieser Seite" })).toBeVisible();
 });
+
+for (const phone of [false, true])
+  test.describe(phone ? "with a phone in the hand" : "at the desk", () => {
+    if (phone) test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    test("they take over the assistant's screen where it needs them, and it goes on after them", async ({ page }) => {
+      await page.goto("/?scene=mate");
+      const line = page.locator(".say input").first();
+      await line.fill("Such uns für Freitag einen Tisch für vier");
+      await line.press("Enter");
+      await page.getByRole("button", { name: "Bildschirm übernehmen" }).click({ timeout: 15_000 });
+      const screen = page.getByRole("dialog", { name: "Bildschirm von Mika" }), picture = screen.locator("canvas");
+      await expect(picture).toBeVisible();
+      await expect(page).toHaveURL("/screen");
+      await screen.getByRole("button", { name: "Übernehmen" }).click();
+      await expect(screen.getByText("Mika wartet und sieht nicht, was du eingibst.")).toBeVisible();
+      // What they type arrives over there.
+      const seen = () => picture.evaluate((c: HTMLCanvasElement) => c.toDataURL()), before = await seen();
+      await page.keyboard.type("geheim");
+      await expect.poll(seen).not.toBe(before);
+      await screen.getByRole("button", { name: "Fertig" }).click();
+      await expect(page).toHaveURL(/\/ask\//);
+      await expect(page.getByRole("main").getByText("Der Tisch ist reserviert").first()).toBeVisible({ timeout: 15_000 });
+    });
+  });

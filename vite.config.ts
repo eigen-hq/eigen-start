@@ -38,4 +38,6 @@ export default defineConfig(({ mode }) => ({
   plugins: [svelte(), packed, installs, ...(mode === "mock" ? [mock()] : [])],
   // No data: URLs: the page may load fonts and pictures only from itself.
   build: { assetsInlineLimit: 0 },
+  // Loaded when somebody opens the screen: found only then, the page would load anew under them.
+  optimizeDeps: { include: ["@novnc/novnc"] },
 }));

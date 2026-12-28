@@ -77,4 +77,8 @@ stopMyTalk
 streamMyTalk
 addAssistantFile
 getAssistantFile
+getAssistantScreen
+takeAssistantScreen
+watchAssistantScreen
+typeOnAssistantScreen
 getMyTools

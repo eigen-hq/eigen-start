@@ -32,7 +32,7 @@ const gone = () => new Refusal(404, "not-found", "It is not there any more");
 const view = (t: Talk) => ({ ...t, items: undefined });
 /** The files that went along with what was said, for answerOwn. */
 const along = (b: Record<string, unknown>) => ((b.files as string[] | undefined)?.length ? `\u0000${JSON.stringify(b.files)}` : "");
-type Call = { c: Cell; id: string; at: string; q: URLSearchParams; body: Record<string, unknown>; /** The page is in German. */ de: boolean };
+type Call = { c: Cell; id: string; at: string; q: URLSearchParams; body: Record<string, unknown>; /** The page is in German. */ de: boolean; origin: string };
 const task = ({ c, id }: Call) => c.tasks.find((t) => t.name === id) ?? (() => { throw gone(); })();
 const moved = (t: Talk) => events.forEach((r) => sse(r, { type: "MODIFIED", kind: "Task", name: t.name, phase: t.phase }));
 const go = (c: Cell, t: Talk, text: string) => run(c, t, text, () => moved(t), (e) => streams.get(t.name)?.forEach((r) => sse(r, e)));
@@ -180,17 +180,17 @@ const routes: Record<string, (x: Call) => unknown> = {
   "DELETE me/companies/*": ({ c, id }) => ((c.companies = c.companies.filter((x) => x.domain !== id)), companies(c)),
   "GET me/assistant": ({ c }) => c.own,
   "GET me/assistant/talks": ({ c }) => c.chats.map(({ entries: _, ...t }) => t).sort((a, b) => b.at.localeCompare(a.at)),
-  "POST me/assistant/talks": ({ c, body }) => {
+  "POST me/assistant/talks": ({ c, body, origin }) => {
     const text = String(body.text) + along(body), t: Cell["chats"][number] = { id: `talk-${Date.now().toString(36).padStart(16, "0")}`, title: (String(body.text) || String((body.files as string[])?.[0])).slice(0, 60), at: now(), state: "running", entries: [] };
     c.chats.unshift(t);
-    answerOwn(t, text, (e) => streams.get(t.id)?.forEach((r) => sse(r, e)));
+    answerOwn(t, text, (e) => streams.get(t.id)?.forEach((r) => sse(r, e)), origin);
     return t;
   },
   "GET me/assistant/talks/*": (x) => own(x),
   "POST me/assistant/talks/*/messages": (x) => {
-    const t = own(x), text = String(x.body.text) + along(x.body);
+    const t = own(x), text = String(x.body.text) + along(x.body), { origin } = x;
     if (t.state === "running") (t.queued ??= []).push(text);
-    else answerOwn(t, text, (e) => streams.get(t.id)?.forEach((r) => sse(r, e)));
+    else answerOwn(t, text, (e) => streams.get(t.id)?.forEach((r) => sse(r, e)), origin);
     return t;
   },
   "POST me/assistant/talks/*/stop": (x) => Object.assign(own(x), { state: "stopped", queued: [], at: now() }),
@@ -199,6 +199,8 @@ const routes: Record<string, (x: Call) => unknown> = {
     return { name, size: 1000, at: now() };
   },
   "GET me/assistant/files/*": () => ({}),
+  "GET me/assistant/screen": ({ c, q }) => ({ on: true, hands: !c.hands ? "assistant" : c.hands === q.get("view") ? "you" : "elsewhere" }),
+  "PUT me/assistant/screen/*": ({ c, id, body }) => ((c.hands = body.yours ? id : ""), { on: true, hands: body.yours ? "you" : "assistant" }),
   "GET me/tools": ({ c }) => c.tools,
   "GET me/assistants": ({ c }) => c.assistants,
   "DELETE me/assistants/*": ({ c, id }) => void (c.assistants = c.assistants.filter((a) => a.id !== id)),
@@ -212,6 +214,53 @@ async function read(r: IncomingMessage): Promise<Record<string, unknown>> {
   } catch {
     return {};
   }
+}
+
+// The assistant's screen: enough of the RFB protocol for a viewer to show one
+// still picture, a page with a sign-in, and to say what is typed on it.
+const lines = new Map<string, { out: ServerResponse; step: number; typed: string }>();
+function playScreen(r: IncomingMessage, res: ServerResponse, id: string) {
+  const W = 1440, H = 900;
+  if (r.method === "GET") {
+    lines.set(id, { out: res, step: 0, typed: "" });
+    res.writeHead(200, { "Content-Type": "application/octet-stream" });
+    r.on("close", () => lines.delete(id));
+    return void res.write("RFB 003.008\n");
+  }
+  const all: Buffer[] = [];
+  r.on("data", (b: Buffer) => all.push(b)).on("end", () => {
+    const line = lines.get(id), said = Buffer.concat(all);
+    res.statusCode = line ? 204 : 410;
+    res.end();
+    if (!line) return;
+    if (line.step < 3) {
+      const name = Buffer.from("Mika"), init = Buffer.alloc(24);
+      init.writeUInt16BE(W, 0), init.writeUInt16BE(H, 2);
+      init.set([32, 24, 0, 1, 0, 255, 0, 255, 0, 255, 16, 8, 0], 4);
+      init.writeUInt32BE(name.length, 20);
+      line.out.write([Buffer.from([1, 1]), Buffer.from([0, 0, 0, 0]), Buffer.concat([init, name])][line.step++]!);
+      return;
+    }
+    for (let i = 0; i < said.length; ) {
+      const t = said[i]!, long = t === 0 ? 20 : t === 2 ? 4 + 4 * said.readUInt16BE(i + 2) : t === 3 ? 10 : t === 4 ? 8 : t === 5 ? 6 : t === 150 ? 10 : t === 255 ? 12 : said.length;
+      if (t === 4 && said[i + 1]) line.typed += "•";
+      // A picture for the first question, and for each key.
+      if ((t === 3 && !said[i + 1]) || (t === 4 && said[i + 1])) {
+        const box = (x: number, y: number, w: number, h: number, [red, green, blue]: number[]) => {
+          const b = Buffer.alloc(20);
+          [x, y, w, h].forEach((v, k) => b.writeUInt16BE(v, 2 * k));
+          b.writeInt32BE(2, 8); // RRE: one colour, no rectangles in it
+          b.set([red!, green!, blue!, 0], 16);
+          return b;
+        };
+        const boxes = [box(0, 0, W, H, [236, 238, 242]), box(0, 0, W, 72, [255, 255, 255]), box(120, 18, 900, 36, [236, 238, 242]), box(500, 240, 440, 420, [255, 255, 255]), box(540, 290, 200, 26, [40, 44, 52]), box(540, 370, 360, 52, [236, 238, 242]), box(540, 446, 360, 52, [236, 238, 242]), box(540, 560, 360, 52, [32, 90, 200]), box(560, 392, 160, 8, [90, 96, 110]), ...[...line.typed].slice(0, 20).map((_, k) => box(560 + 16 * k, 467, 10, 10, [40, 44, 52]))];
+        const head = Buffer.from([0, 0, 0, 0]);
+        head.writeUInt16BE(boxes.length, 2);
+        line.out.write(Buffer.concat([head, ...boxes]));
+      }
+      i += long;
+    }
+  });
 }
 
 export function mock(): Plugin {
@@ -302,18 +351,19 @@ export function mock(): Plugin {
           set.add(res);
           return void r.on("close", () => set.delete(res));
         }
+        if (/^\/v0\/me\/assistant\/screen\/[^/]+\/(picture|input)$/.test(p)) return playScreen(r, res, parts[3]! + url.searchParams.get("n"));
         // What is kept about them: here an archive with nothing in it.
         if (p === "/v0/me/data" && r.method === "POST") {
           res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${c.caller.username}-data.zip"` });
           return void res.end(Buffer.from([0x50, 0x4b, 5, 6, ...Array<number>(18).fill(0)]));
         }
         // Where in the address the thing itself stands.
-        const which = parts[0] !== "me" ? 1 : parts[1] === "sign-in" || (parts[1] === "assistant" && (parts[2] === "talks" || parts[2] === "files")) ? 3 : 2;
+        const which = parts[0] !== "me" ? 1 : parts[1] === "sign-in" || (parts[1] === "assistant" && ["talks", "files", "screen"].includes(parts[2]!)) ? 3 : 2;
         const keys = [parts.join("/"), parts.map((x, i) => (i === which || ((parts[2] === "ratings" || parts[2] === "tools") && i === 3) ? "*" : x)).join("/")];
         const f = keys.map((k) => routes[`${r.method} ${k}`]).find(Boolean);
         try {
           if (!f) throw new Refusal(501, "not-in-mock", `The mock does not play ${r.method} ${p}`);
-          const out = await f({ c, id: parts[which] ?? "", at: parts[3] ?? "", q: url.searchParams, body: await read(r), de: /^de/.test(r.headers["accept-language"] ?? "") });
+          const out = await f({ c, id: parts[which] ?? "", at: parts[3] ?? "", q: url.searchParams, body: await read(r), de: /^de/.test(r.headers["accept-language"] ?? ""), origin: url.origin });
           res.statusCode = out === undefined ? 204 : 200;
           if (out === undefined) return void res.end();
           res.setHeader("Content-Type", "application/json");

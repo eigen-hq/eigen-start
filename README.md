@@ -12,7 +12,7 @@ The name is a working title. It stands in one place, `src/brand.ts`.
 - **Apps.** Every app the person may open, by what it is for. One they asked for shows how far it is
   and who decides; one that is new to them arrives on the open page by itself.
 - **One line.** Opens an app, finds what is in all of them at once, answers questions, takes on a task.
-  Whoever turned on an assistant of their own speaks with that one.
+  Whoever turned on an assistant of their own speaks with that one, watches its screen while it works at a website, and takes it over to sign in there.
 - **What waits for them.** One list out of every app and the platform itself, most urgent first, answered
   right there. The number stands on the first page, on the app's tile and in the tab.
 - **A word on their phone.** Whoever connects a phone or browser hears there what waits while no page is

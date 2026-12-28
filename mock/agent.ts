@@ -117,9 +117,11 @@ export function run(c: Cell, t: Talk, text: string, moved: () => void, hear: Hea
 }
 
 /** Their own assistant: what it does on the way, what it says, what they may say next. */
-function mate(text: string): { calls: Call[]; says: string; next: string[]; fails?: boolean } {
+function mate(text: string, origin = "http://localhost:5220"): { calls: Call[]; says: string; next: string[]; fails?: boolean } {
   const t = text.toLowerCase();
   if (/pdf|angebot|vergleich|compare|offer/.test(t)) return { calls: [["webSearch", { query: text }], ["readWebPage", { url: "https://example.com" }]], says: "Das Angebot an Familie Brandt ist fertig, eine Seite, gültig bis 15. Januar: [Angebot Brandt.pdf](files/Angebot%20Brandt.pdf)\n\nDie Preise für Törtchen liegen bei anderen zwischen 2,10 € und 3,40 €. Du bist mit 2,60 € in der Mitte. Das steht bei [Preise für Kuchen und Torten](https://www.konditoren.example/preise) und auf https://www.torten.example/liste.\n\n| Menge | Preis |\n| --- | --- |\n| 80 Törtchen | 208,00 € |", next: ["Schick es ihnen"] };
+  if (/tisch|table/.test(t)) return { calls: [["webSearch", { query: text }], ["browser_exec", {}], ["browser_exec", {}]], says: `Im Mehlwurm ist Freitag um 19:30 Uhr noch ein Tisch für vier frei. Zum Reservieren musst du dich dort anmelden: [Bildschirm übernehmen](${origin}/screen)`, next: [] };
+  if (/ich bin fertig|i'm done/.test(t)) return { calls: [["browser_exec", {}]], says: "Der Tisch ist reserviert: Freitag, 19:30 Uhr, vier Personen, auf deinen Namen.", next: ["Trag es in meinen Kalender ein"] };
   if (/scheitern/.test(t)) return { calls: [["searchEverything", { q: text }]], says: "", next: [], fails: true };
   if (/kürzer|shorter/.test(t)) return { calls: [["callAppTool", { app: "my--gmail" }]], says: "Ist jetzt drei Sätze lang und liegt wieder in deinen Entwürfen.", next: ["Schick sie ab"] };
   if (/schick/.test(t)) return { calls: [["callAppTool", { app: "my--gmail" }]], says: "Ist raus.", next: [] };
@@ -128,10 +130,10 @@ function mate(text: string): { calls: Call[]; says: string; next: string[]; fail
 }
 
 type Chat = Cell["chats"][number];
-export function answerOwn(t: Chat, said: string, hear: Hear) {
+export function answerOwn(t: Chat, said: string, hear: Hear, origin?: string) {
   const [text = "", names] = said.split("\u0000"), files = names ? (JSON.parse(names) as string[]) : [];
   const put = (item: S["TranscriptItem"]) => t.entries.push({ seq: t.entries.length, at: new Date().toISOString(), item });
-  const m = mate(text), base = t.entries.length, id = `r${base}`;
+  const m = mate(text, origin), base = t.entries.length, id = `r${base}`;
   Object.assign(t, { state: "running", queued: [text || files.join(", ")], next: [], at: new Date().toISOString() });
   const steps: [number, () => void][] = [
     [400, () => (t.queued!.shift(), put({ type: "message", role: "user", name: ME, parts: [...(text ? [{ mediaType: "text/plain" as const, text }] : []), ...files.map((f) => ({ mediaType: "application/octet-stream" as const, attachment: f, name: f }))] }), hear({ type: "RUN_STARTED" } as S["RunEvent"]))],
@@ -151,7 +153,7 @@ export function answerOwn(t: Chat, said: string, hear: Hear) {
     Object.assign(t, { state: m.fails ? "failed" : "done", next: m.next, at: new Date().toISOString() });
     hear({ type: "TEXT_MESSAGE_END", messageId: id } as S["RunEvent"]);
     hear({ type: m.fails ? "RUN_ERROR" : "RUN_FINISHED" } as S["RunEvent"]);
-    if (more) answerOwn(t, more, hear);
+    if (more) answerOwn(t, more, hear, origin);
   };
   next();
 }
