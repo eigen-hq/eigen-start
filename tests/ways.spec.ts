@@ -245,9 +245,8 @@ test("says what an answer waits for, and goes on by itself", async ({ page }) =>
   await expect(main.getByRole("link", { name: "In der Console ansehen" })).toHaveAttribute("href", /\/ai$/);
 });
 
-test("locks a lost computer with the keyboard, moments after the sign-in", async ({ page }) => {
+test("locks a lost computer with the keyboard", async ({ page }) => {
   await page.goto("/?scene=normal");
-  await page.evaluate(() => sessionStorage.setItem("start.tokens", JSON.stringify({ ...JSON.parse(sessionStorage.getItem("start.tokens")!), obtained: Date.now() })));
   await page.getByRole("button", { name: /umdrehen/i }).click();
   // The platform signs them out before it has answered: what else the page asks then is refused, and they still read what happened.
   await page.route("**/v0/me/devices/*/lost", async (lock) => {
