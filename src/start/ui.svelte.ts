@@ -345,7 +345,7 @@ export class Ui {
     if (h.kind === "inside") return this.enter({ name: h.app.name, label: h.title, product: "", mark: h.app.mark, url: h.url }, el, h.app.label);
     if (h.kind === "closed") return void this.access(h.app);
     if (h.kind === "new") return void this.need(h.text);
-    void this.ask(h.text);
+    void this.idea(h.text);
   };
   /** What they had typed when they had to sign in stands in the line again. */
   goOn = () => {
@@ -383,6 +383,8 @@ export class Ui {
 
   /* ---- Conversations ---- */
 
+  /** One that ends open is theirs to finish. */
+  idea = (text: string) => (text.endsWith("…") ? void this.fill(text.slice(0, -1)) : void this.ask(text));
   ask = async (text: string, files: string[] = []) => {
     this.q = "";
     await this.go("work", "talk");

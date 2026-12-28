@@ -166,8 +166,8 @@ export const de = {
     mates: [
       ["list", "Was muss ich heute wissen?", "Den Tag vorbereiten", ""],
       ["write", "Entwirf Antworten auf die Mails, die auf mich warten", "Liegen dann in deinen Entwürfen", ""],
-      ["calendar", "Bereite mich auf meinen nächsten Termin vor", "Wer kommt, was offen ist", ""],
-      ["check", "Was habe ich diese Woche zugesagt?", "Nichts vergessen", ""],
+      ["search", "Vergleiche drei Anbieter für …", "Aus dem Web, mit Quellen", ""],
+      ["globe", "Reserviere einen Tisch für …", "Fragt dich, bevor etwas abgeschickt wird", ""],
       ["bell", "Schick mir jeden Montag um 8 Uhr meine offenen Aufgaben", "Was immer wiederkommt", ""],
     ] as [string, string, string, string][],
     // Der eigene Assistent, solange er aus ist oder nicht antworten kann.

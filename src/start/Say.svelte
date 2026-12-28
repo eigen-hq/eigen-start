@@ -58,7 +58,7 @@
     const n = ui.hits.length;
     ui.sel = e.key === "ArrowDown" ? (ui.sel + 1) % n : (ui.sel > 0 ? ui.sel : n) - 1;
     const h = ui.hits[ui.sel];
-    if (h?.kind === "idea") ui.q = h.text;
+    if (h?.kind === "idea") ui.q = h.text.replace(/…$/, "");
     document.getElementById(`hit-${ui.sel}`)?.scrollIntoView({ block: "nearest" });
   }
   // Files for their own assistant: picked, dropped anywhere on the page or pasted.

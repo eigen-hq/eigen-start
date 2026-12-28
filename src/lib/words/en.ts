@@ -152,8 +152,8 @@ export const en: Words = {
     mates: [
       ["list", "What do I need to know today?", "Prepare the day", ""],
       ["write", "Draft replies to the mails that wait for me", "They will be in your drafts", ""],
-      ["calendar", "Prepare me for my next meeting", "Who comes, what is open", ""],
-      ["check", "What did I promise this week?", "Forget nothing", ""],
+      ["search", "Compare three providers for …", "From the web, with sources", ""],
+      ["globe", "Book a table for …", "Asks you before anything is sent", ""],
       ["bell", "Send me my open tasks every Monday at 8", "What comes back again and again", ""],
     ],
     mate: {
