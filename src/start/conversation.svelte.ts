@@ -110,7 +110,7 @@ export class Conversation {
   }
 
   /** Says something in it; proposal is the step of a proposal this turns down. */
-  async reply(text: string, proposal?: number) {
+  async reply(text: string, proposal?: number, _files: string[] = []) {
     this.sent = [...this.sent, text];
     try {
       this.t = must(await api.POST("/v0/tasks/{name}/reply", { params: { path: { name: this.name } }, body: { text, ...(proposal !== undefined && { proposal }) } }));

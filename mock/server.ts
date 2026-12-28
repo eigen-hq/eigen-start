@@ -30,6 +30,8 @@ class Refusal extends Error {
 const gone = () => new Refusal(404, "not-found", "It is not there any more");
 
 const view = (t: Talk) => ({ ...t, items: undefined });
+/** The files that went along with what was said, for answerOwn. */
+const along = (b: Record<string, unknown>) => ((b.files as string[] | undefined)?.length ? `\u0000${JSON.stringify(b.files)}` : "");
 type Call = { c: Cell; id: string; at: string; q: URLSearchParams; body: Record<string, unknown>; /** The page is in German. */ de: boolean };
 const task = ({ c, id }: Call) => c.tasks.find((t) => t.name === id) ?? (() => { throw gone(); })();
 const moved = (t: Talk) => events.forEach((r) => sse(r, { type: "MODIFIED", kind: "Task", name: t.name, phase: t.phase }));
@@ -179,19 +181,24 @@ const routes: Record<string, (x: Call) => unknown> = {
   "GET me/assistant": ({ c }) => c.own,
   "GET me/assistant/talks": ({ c }) => c.chats.map(({ entries: _, ...t }) => t).sort((a, b) => b.at.localeCompare(a.at)),
   "POST me/assistant/talks": ({ c, body }) => {
-    const text = String(body.text), t: Cell["chats"][number] = { id: `talk-${Date.now().toString(36).padStart(16, "0")}`, title: text.slice(0, 60), at: now(), state: "running", entries: [] };
+    const text = String(body.text) + along(body), t: Cell["chats"][number] = { id: `talk-${Date.now().toString(36).padStart(16, "0")}`, title: (String(body.text) || String((body.files as string[])?.[0])).slice(0, 60), at: now(), state: "running", entries: [] };
     c.chats.unshift(t);
     answerOwn(t, text, (e) => streams.get(t.id)?.forEach((r) => sse(r, e)));
     return t;
   },
   "GET me/assistant/talks/*": (x) => own(x),
   "POST me/assistant/talks/*/messages": (x) => {
-    const t = own(x), text = String(x.body.text);
+    const t = own(x), text = String(x.body.text) + along(x.body);
     if (t.state === "running") (t.queued ??= []).push(text);
     else answerOwn(t, text, (e) => streams.get(t.id)?.forEach((r) => sse(r, e)));
     return t;
   },
   "POST me/assistant/talks/*/stop": (x) => Object.assign(own(x), { state: "stopped", queued: [], at: now() }),
+  "POST me/assistant/files": ({ q }) => {
+    const name = q.get("name") ?? "file";
+    return { name, size: 1000, at: now() };
+  },
+  "GET me/assistant/files/*": () => ({}),
   "GET me/tools": ({ c }) => c.tools,
   "GET me/assistants": ({ c }) => c.assistants,
   "DELETE me/assistants/*": ({ c, id }) => void (c.assistants = c.assistants.filter((a) => a.id !== id)),
@@ -301,7 +308,7 @@ export function mock(): Plugin {
           return void res.end(Buffer.from([0x50, 0x4b, 5, 6, ...Array<number>(18).fill(0)]));
         }
         // Where in the address the thing itself stands.
-        const which = parts[0] !== "me" ? 1 : parts[1] === "sign-in" || (parts[1] === "assistant" && parts[2] === "talks") ? 3 : 2;
+        const which = parts[0] !== "me" ? 1 : parts[1] === "sign-in" || (parts[1] === "assistant" && (parts[2] === "talks" || parts[2] === "files")) ? 3 : 2;
         const keys = [parts.join("/"), parts.map((x, i) => (i === which || ((parts[2] === "ratings" || parts[2] === "tools") && i === 3) ? "*" : x)).join("/")];
         const f = keys.map((k) => routes[`${r.method} ${k}`]).find(Boolean);
         try {

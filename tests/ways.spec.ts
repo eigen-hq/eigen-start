@@ -270,6 +270,31 @@ test("talks with their own assistant: a press goes on, stop ends it, and the lis
   await expect(page.getByRole("button", { name: /^Antwort an Familie Brandt/ })).toBeVisible();
 });
 
+test("gives files along and gets some back, with sources to look at", async ({ page }) => {
+  await page.goto("/?scene=mate");
+  const main = page.getByRole("main"), file = (name: string) => ({ name, mimeType: "text/csv", buffer: Buffer.from("a,b") });
+  await page.locator("input[type=file]").setInputFiles([file("Preise.csv"), file("Gäste.csv"), { ...file("Film.mp4"), buffer: Buffer.alloc(10 << 20) }]);
+  await expect(page.locator(".att li")).toHaveCount(2); // the third is too large, and they read so
+  await expect(page.locator(".toast")).toBeVisible();
+  await page.getByRole("button", { name: "Gäste.csv weglassen" }).click();
+  await line(page).fill("Mach daraus ein Angebot");
+  await line(page).press("Enter");
+  await expect(page).toHaveURL(/\/ask\/talk-/);
+  await expect(page.locator(".att")).toHaveCount(0);
+  await expect(main.locator(".tk-q")).toContainText("Preise.csv");
+  await expect(main.getByRole("link", { name: "Preise für Kuchen und Torten" })).toHaveAttribute("rel", "noopener noreferrer", { timeout: 15_000 });
+  await expect(main.getByRole("link", { name: "torten.example" })).toBeVisible();
+  const got = page.waitForEvent("download");
+  await main.getByRole("button", { name: "Angebot Brandt.pdf" }).click();
+  expect((await got).suggestedFilename()).toBe("Angebot Brandt.pdf");
+  // A file alone is a message too; the agent of the company takes none.
+  await page.locator("input[type=file]").setInputFiles(file("Nur.csv"));
+  await page.getByRole("button", { name: "Los" }).click();
+  await expect(main.locator(".tk-q").last()).toContainText("Nur.csv");
+  await page.goto("/?scene=normal");
+  await expect(page.getByRole("button", { name: "Datei anhängen" })).toHaveCount(0);
+});
+
 test("offers to turn on their own assistant, and says what keeps it", async ({ page }) => {
   await page.goto("/ask?scene=normal");
   await expect(page.getByRole("link", { name: /^Schalte deinen Assistenten ein/ })).toBeVisible();

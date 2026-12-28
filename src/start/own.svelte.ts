@@ -26,6 +26,31 @@ export class OwnConversation extends Conversation {
     super(name, (app) => label(app) || outside(app));
   }
 
+  /** Its words as they came; heard has as many of them as show. */
+  private full = "";
+  private frame = 0;
+  private free: (() => void)[] = [];
+  /**
+   * Its program hands its words on in heaps. They show at an even pace all
+   * the same: what waits is written within a second, whoever wants no motion
+   * or looks elsewhere has all of it at once.
+   */
+  private write = (at = performance.now()) => {
+    cancelAnimationFrame(this.frame);
+    const shown = this.heard.text.length, left = this.full.length - shown;
+    if (left <= 0) return this.free.splice(0).forEach((f) => f());
+    const all = document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let to = all ? this.full.length : shown + Math.ceil((Math.max(120, left / 0.8) * Math.min(at - this.last, 100)) / 1000);
+    this.last = at;
+    // Never half of a letter that takes two places.
+    if (/[\uD800-\uDBFF]/.test(this.full.charAt(to - 1))) to++;
+    if (to > shown) this.heard = { ...this.heard, text: this.full.slice(0, to) };
+    this.frame = requestAnimationFrame(this.write);
+  };
+  private last = 0;
+  /** All of its words show, or two seconds went by. */
+  private written = () => (this.full.length > this.heard.text.length ? new Promise<void>((r) => (this.free.push(r), setTimeout(r, 2000))) : undefined);
+
   private put(c: Chat) {
     const ran = this.busy;
     const first = c.entries?.find((e) => e.item.type === "message" && e.item.role === "user")?.item.parts?.map((p) => p.text).join("\n") ?? "";
@@ -42,6 +67,7 @@ export class OwnConversation extends Conversation {
     try {
       const got = await this.guard(api.GET("/v0/me/assistant/talks/{id}", { params: { path: { id: this.name } } }).then(must));
       if (got === STALE) return;
+      await this.written();
       this.put(got);
       this.sent = this.sent.filter((s) => !this.holds(s));
       this.heard = settled(this.heard);
@@ -55,20 +81,31 @@ export class OwnConversation extends Conversation {
       (signal) => api.GET("/v0/me/assistant/talks/{id}/stream", { params: { path: { id: this.name } }, parseAs: "stream", signal }),
       (e) => {
         // The end stays until the conversation is read again: it holds the same words.
-        if (e.type !== "RUN_FINISHED" && e.type !== "RUN_ERROR") this.heard = hear(this.heard, e);
+        if (e.type === "TEXT_MESSAGE_CONTENT") {
+          if (this.full.length <= this.heard.text.length) this.last = performance.now();
+          this.full += e.delta ?? "";
+          this.write(this.last);
+        } else if (e.type !== "RUN_FINISHED" && e.type !== "RUN_ERROR") {
+          if (e.type === "TEXT_MESSAGE_START" || e.type === "RUN_STARTED") this.full = "";
+          this.heard = hear(this.heard, e);
+        }
         if (!/^TEXT_MESSAGE_(START|CONTENT)$/.test(e.type)) this.moved();
       },
       this.moved,
     );
     return () => {
       stop();
+      cancelAnimationFrame(this.frame);
+      this.full = "";
       this.heard = quiet;
+      this.free.splice(0).forEach((f) => f());
     };
   }
-  override async reply(text: string) {
+  override async reply(words: string, _proposal?: number, files: string[] = []) {
+    const text = words || files.join(", ");
     this.sent = [...this.sent, text];
     try {
-      this.put(must(await api.POST("/v0/me/assistant/talks/{id}/messages", { params: { path: { id: this.name } }, body: { text } })));
+      this.put(must(await api.POST("/v0/me/assistant/talks/{id}/messages", { params: { path: { id: this.name } }, body: { text: words, files } })));
     } finally {
       this.sent = this.sent.filter((s) => s !== text);
     }
@@ -82,4 +119,19 @@ export class OwnConversation extends Conversation {
 }
 
 /** Says something to their own assistant in a new conversation; its name. */
-export const beginOwn = async (text: string): Promise<string> => must(await api.POST("/v0/me/assistant/talks", { body: { text } })).id;
+export const beginOwn = async (text: string, files: string[] = []): Promise<string> => must(await api.POST("/v0/me/assistant/talks", { body: { text, files } })).id;
+
+/** Megabytes a file for it may have, and how many go with one message; the platform checks both. */
+export const FILE = 9, FILES = 8;
+/** Gives their assistant a file for the next message; the name it keeps it by. */
+export const give = async (f: File): Promise<string> =>
+  must(await api.POST("/v0/me/assistant/files", { params: { query: { name: f.name } }, body: f as never, bodySerializer: (b: unknown) => b as Blob, headers: { "Content-Type": "application/octet-stream" } })).name;
+/** Takes one of its files into their downloads. */
+export async function take(name: string): Promise<void> {
+  const r = await api.GET("/v0/me/assistant/files/{name}", { params: { path: { name } }, parseAs: "blob" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(must(r) as unknown as Blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+}

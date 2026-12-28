@@ -127,7 +127,13 @@ export const en: Words = {
   groups: { work: "Working together", business: "Customers and money", team: "Team and every day", make: "Design and build", you: "For you", other: "More" },
   all: { title: "All apps", sub: (n) => `${n} are open to you. Just type to find one.` },
 
-  line: { ask: "What do you need?", mate: (name) => `Ask ${name}`, find: "Find an app or what is in it", go: "Just start typing", on: "Reply", me: "Or simply tell me", app: "Find an app", answer: "Your answer", send: "Go", speak: "Speak", stop: "Done speaking" },
+  line: { ask: "What do you need?", mate: (name) => `Ask ${name}`, find: "Find an app or what is in it", go: "Just start typing", on: "Reply", me: "Or simply tell me", app: "Find an app", answer: "Your answer", send: "Go", speak: "Speak", stop: "Done speaking",
+    attach: "Attach a file",
+    coming: "uploading",
+    without: (name: string) => `Leave out ${name}`,
+    large: (name: string, mb: number) => `${name} is too large. ${mb} MB per file at most.`,
+    many: (n: number) => `${n} files at once at most.`,
+  },
   start: {
     title: "What do you need?",
     first: "You can ask me anything.",
