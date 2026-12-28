@@ -196,10 +196,11 @@ function waits(now: number, host: string, scene: Scene): S["InboxItem"][] {
   ];
 }
 
+/** Without a question their assistant began it. */
 const chat = (now: number, id: string, title: string, asked: string, ago: number, answer: string, next: string[]): Cell["chats"][number] => ({
-  id, title, at: iso(now - ago), state: "done", next,
+  id, title, at: iso(now - ago), state: "done", next, ...(!asked && { unasked: true }),
   entries: [
-    { seq: 0, at: iso(now - ago - 40_000), item: { type: "message", role: "user", name: ME, parts: [{ mediaType: "text/plain", text: asked }] } },
+    ...(!asked ? [] : [{ seq: 0, at: iso(now - ago - 40_000), item: { type: "message", role: "user", name: ME, parts: [{ mediaType: "text/plain", text: asked }] } }] as Cell["chats"][number]["entries"] & {}),
     { seq: 1, at: iso(now - ago), item: { type: "message", role: "assistant", parts: [{ mediaType: "text/plain", text: answer }] } },
   ],
 });
@@ -240,7 +241,7 @@ export function cell(scene: Scene, now: number, host: string): Cell {
       paused: false, limit: 5, maxLimit: 5, spent: 1.2, reached: false, currency: "EUR", quietFrom: "20:00", quietTo: "07:00", timeZone: "Europe/Berlin", software: "", memory: "400 MB", changing: false, page: `${host}/mock-app/console`,
     },
     tools: { tools: [], offers: [{ name: "notion", title: "Notion" }, { name: "gmail", title: "Gmail", login: "google" }] } as S["MyTools"],
-    chats: scene === "mate" ? [chat(now, "talk-brandt0000000001", "Antwort an Familie Brandt", "Entwirf eine Antwort an Familie Brandt", 5 * HOUR, "Der Entwurf liegt in deinem Postfach. Ich habe 80 Törtchen bis 11 Uhr zugesagt, wie du es mit Murat besprochen hast.", ["Schick sie ab", "Mach sie kürzer"])] : [],
+    chats: scene === "mate" ? [chat(now, "talk-0self00000000001", "Weber kommt erst um 16 Uhr", "", 20 * 60_000, "Herr Weber hat euer Treffen von 14 auf 16 Uhr verschoben. Die Zusage liegt in deinen Entwürfen, dein Kalender passt.", []), chat(now, "talk-brandt0000000001", "Antwort an Familie Brandt", "Entwirf eine Antwort an Familie Brandt", 5 * HOUR, "Der Entwurf liegt in deinem Postfach. Ich habe 80 Törtchen bis 11 Uhr zugesagt, wie du es mit Murat besprochen hast.", ["Schick sie ab", "Mach sie kürzer"])] : [],
     assistants: scene === "many" ? [{ id: "a1", name: "Claude", since: iso(now - 12 * DAY) }] : [],
     companies: scene === "many" ? [company("Rösterei Nord", "roesterei-nord.example")] : [],
     entries: guest ? [] : entries(now, host).filter((e) => !e.app || shelf.some((x) => x.name === e.app)),

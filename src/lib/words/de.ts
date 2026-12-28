@@ -349,6 +349,7 @@ export const de = {
     tell: "Soll ich mich melden, wenn etwas wartet?",
     mate: "Dein Assistent ist bereit. Schalte ihn ein.",
     done: (t: string) => `Fertig: ${t}`,
+    says: (who: string, what: string) => `${who}: ${what}`,
     ready: (app: string) => `${app} ist da.`,
     question: (app: string) => `Eine Frage zu ${app}.`,
     urgent: (what: string) => `Das eilt: ${what}`,

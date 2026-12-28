@@ -83,3 +83,19 @@ export const keyOf = (letter: string) => {
   const n = letter.codePointAt(0)!;
   return n < 0x100 ? n : 0x01000000 | n;
 };
+
+/** What the viewer keeps to itself of the screen over there. */
+type Inside = { _supportsSetDesktopSize?: boolean; _sock: unknown; _screenID: number; _screenFlags: number };
+type Sized = { messages: { setDesktopSize(sock: unknown, w: number, h: number, id: number, flags: number): void } };
+
+/**
+ * Makes the screen over there as large as its place here, so a phone gets the
+ * page as a phone does and nothing has to be read in small. The browser there
+ * goes no narrower than 500; the viewer's own way to do this knows no least size.
+ */
+export function fit(viewer: object, place: DOMRect): boolean {
+  const v = viewer as Inside, by = Math.max(1, 500 / place.width);
+  if (!v._supportsSetDesktopSize || !place.width || !place.height) return false;
+  (viewer.constructor as unknown as Sized).messages.setDesktopSize(v._sock, Math.round(Math.min(1920, place.width * by)), Math.round(Math.min(1200, place.height * by)), v._screenID, v._screenFlags);
+  return true;
+}

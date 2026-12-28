@@ -394,11 +394,15 @@ export class World {
       if (r.state === "ready" && it?.url && is(r.changedAt)) l.push({ key: `${r.id}:ready`, text: w.news.ready(it.label), go: { to: "app", id: it.name }, mood: "happy" });
       if (r.state === "declined" && is(r.changedAt)) l.push({ key: `${r.id}:no`, text: w.news.answer(app), go: { to: "talk", id: r.id }, mood: "ask" });
     }
+    // Once: in the settings alone nobody would find it. Before the answers that are done, since where much is asked these never end.
+    const mate = this.asleep?.off && this.apps.length > 0 && !this.seen.includes("mate"), done: News[] = [];
     for (const t of this.talks) {
       if (t.kind === "request") continue;
       if (t.st === "wait") l.unshift({ key: `${t.id}:${t.at}`, text: w.news.wait, go: { to: "talk", id: t.id }, mood: "ask" });
-      if (t.st === "done" && t.at > after) l.push({ key: `${t.id}:${t.at}`, text: w.news.done(t.title), go: { to: "talk", id: t.id }, mood: "happy" });
+      // What it wrote by itself is news in a browser they open for the first time too.
+      if (t.st === "done" && t.at > (t.unasked ? Date.now() - 3 * DAY : after)) done.push({ key: `${t.id}:${t.at}`, text: t.unasked && this.mate ? w.news.says(this.mate, t.title) : w.news.done(t.title), go: { to: "talk", id: t.id }, mood: "happy" });
     }
+    if (!mate) l.push(...done);
     // Once per matter, and only what cannot wait: the rest is counted below the greeting.
     const urgent = this.open.find((x) => x.urgent && x.app && !this.seen.includes(`wait:${x.id}`));
     if (urgent) l.unshift({ key: `wait:${urgent.id}`, text: w.news.urgent(urgent.title), go: { to: "waits" }, mood: "ask" });
@@ -411,8 +415,7 @@ export class World {
     // Once, and only where nothing else is new: what waits can come to this phone by itself.
     if (this.offers && this.open.length) l.push({ key: "tell", text: w.news.tell, go: { to: "tell" }, mood: "ask" });
     if (this.first && this.ai) l.push({ key: "hello", text: w.news.hello(this.name), go: { to: "ask" }, mood: "hello" });
-    // Once, and after all else: in the settings alone nobody would find it.
-    if (this.asleep?.off && this.apps.length) l.push({ key: "mate", text: w.news.mate, go: { to: "mate" }, mood: "ask" });
+    if (mate) l.push({ key: "mate", text: w.news.mate, go: { to: "mate" }, mood: "ask" }, ...done);
     return l.find((n) => !this.seen.includes(n.key)) ?? null;
   });
 

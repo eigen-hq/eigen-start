@@ -8,7 +8,7 @@
   import { dialog, say } from "@cell/ui/keyboard";
   import { api, must, type Schemas } from "../lib/api/client.ts";
   import { fault } from "../lib/fault.ts";
-  import { keyOf, Wire } from "../lib/screen.ts";
+  import { fit, keyOf, Wire } from "../lib/screen.ts";
   import { w } from "../lib/words/index.ts";
   import type { Ui } from "./ui.svelte.ts";
   let { ui }: { ui: Ui } = $props();
@@ -50,6 +50,18 @@
     const on = mine;
     if (rfb) rfb.viewOnly = !on;
   });
+  // While they have it, it is as large as the place it has here.
+  $effect(() => {
+    if (!mine || !there || !stage) return;
+    let t = 0;
+    const place = stage, now = rfb, size = (left = 20) => {
+      clearTimeout(t);
+      t = window.setTimeout(() => now && !fit(now, place.getBoundingClientRect()) && left && size(left - 1), 200);
+    };
+    const o = new ResizeObserver(() => size());
+    o.observe(place);
+    return () => (o.disconnect(), clearTimeout(t));
+  });
 
   /** Whether they still have it: another window may have taken it. */
   async function look() {
@@ -85,9 +97,8 @@
       if (done) return sorry(e);
     }
     ui.unwatch();
-    // It waits for exactly this in the conversation they came from.
-    const c = ui.conversation;
-    if (done && c?.own && !c.busy) void ui.say(w.screen.go);
+    // It waits for exactly this.
+    if (done) void ui.handBack(w.screen.go);
   }
 
   // What they copied here goes there with the keys they know; the viewer
@@ -125,7 +136,7 @@
   <div class="stage" class:mine bind:this={stage} hidden={!there} role={mine ? "application" : "img"} aria-label={w.screen.title(ui.w.mate)}></div>
   {#if failed}{@const f = fault(failed)}
     <div class="wait"><p><b>{f.title}</b></p><p>{f.why}</p><button class="b p" onclick={() => ((tries = 0), void open())}>{w.fail.again}</button></div>
-  {:else if !there}<div class="wait" role="status"><span class="tk-dots" role="img" aria-label={w.screen.opens}><i></i><i></i><i></i></span></div>{/if}
+  {:else if !there}<div class="wait" role="status"><span class="tk-dots" aria-hidden="true"><i></i><i></i><i></i></span><p>{w.screen.opens}</p></div>{/if}
   {#if ui.phone && mine && there}<input class="type" bind:this={typing} placeholder={w.screen.type} aria-label={w.screen.type} autocapitalize="off" autocomplete="off" spellcheck="false" onbeforeinput={put} onkeydown={(e) => e.key === "Enter" && (e.preventDefault(), rfb?.sendKey(0xff0d, "Enter"))} />{/if}
 </div>
 
