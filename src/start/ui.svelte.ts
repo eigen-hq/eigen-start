@@ -618,6 +618,7 @@ export class Ui {
     } else if (n.go.to === "apps") void this.go("all");
     else if (n.go.to === "waits") void this.go("inbox");
     else if (n.go.to === "tell") void this.go("tell");
+    else if (n.go.to === "mate") location.assign(this.w.asleep!.page);
     else void this.fresh();
   };
   mood: Mood = $derived.by(() => {

@@ -18,7 +18,7 @@ import { refusal, tomorrow, waits, type Answer, type Inbox, type Wait } from "./
 
 type S = Schemas;
 /** key: what it is about, several with spaces between; once seen it stays away. */
-export type News = { key: string; text: string; go: { to: "talk" | "computer" | "app" | "apps" | "ask" | "waits" | "tell"; id?: string }; mood: "happy" | "ask" | "worry" | "hello" };
+export type News = { key: string; text: string; go: { to: "talk" | "computer" | "app" | "apps" | "ask" | "waits" | "tell" | "mate"; id?: string }; mood: "happy" | "ask" | "worry" | "hello" };
 
 /** What became of an answer given in the list: about to be sent, on its way, done, put off, not taken; gone once nothing of it shows any more. */
 export type Given = { st: "soon" | "going" | "done" | "later" | "failed" | "gone"; label: string; why?: string; answer?: Answer; row: Wait; at: number };
@@ -411,6 +411,8 @@ export class World {
     // Once, and only where nothing else is new: what waits can come to this phone by itself.
     if (this.offers && this.open.length) l.push({ key: "tell", text: w.news.tell, go: { to: "tell" }, mood: "ask" });
     if (this.first && this.ai) l.push({ key: "hello", text: w.news.hello(this.name), go: { to: "ask" }, mood: "hello" });
+    // Once, and after all else: in the settings alone nobody would find it.
+    if (this.asleep?.off && this.apps.length) l.push({ key: "mate", text: w.news.mate, go: { to: "mate" }, mood: "ask" });
     return l.find((n) => !this.seen.includes(n.key)) ?? null;
   });
 

@@ -319,6 +319,7 @@ export const en: Words = {
     hello: (name) => `Hello ${name}! Ask me anything.`,
     wait: "I have a question for you.",
     tell: "Shall I tell you when something waits?",
+    mate: "Your assistant is ready. Turn it on.",
     done: (t) => `Done: ${t}`,
     ready: (app) => `${app} is there.`,
     question: (app) => `A question about ${app}.`,

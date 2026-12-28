@@ -296,6 +296,18 @@ test("gives files along and gets some back, with sources to look at", async ({ p
 });
 
 test("offers to turn on their own assistant, and says what keeps it", async ({ page }) => {
+  // On the first page once, whatever they do with it.
+  await page.goto("/?scene=normal");
+  const offer = page.getByRole("button", { name: "Dein Assistent ist bereit. Schalte ihn ein." }), hush = page.getByRole("button", { name: "Ausblenden" });
+  await expect(async () => {
+    if (!(await offer.isVisible())) await hush.click({ timeout: 500 });
+    await expect(offer).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await hush.click();
+  await expect(offer).toBeHidden();
+  await page.reload();
+  await expect(page.locator("[data-app]").first()).toBeVisible();
+  await expect(offer).toBeHidden();
   await page.goto("/ask?scene=normal");
   await expect(page.getByRole("link", { name: /^Schalte deinen Assistenten ein/ })).toBeVisible();
   await page.goto("/ask?scene=mate");

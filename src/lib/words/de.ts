@@ -347,6 +347,7 @@ export const de = {
     hello: (name: string) => `Hallo ${name}! Frag mich alles.`,
     wait: "Ich habe eine Frage an dich.",
     tell: "Soll ich mich melden, wenn etwas wartet?",
+    mate: "Dein Assistent ist bereit. Schalte ihn ein.",
     done: (t: string) => `Fertig: ${t}`,
     ready: (app: string) => `${app} ist da.`,
     question: (app: string) => `Eine Frage zu ${app}.`,
