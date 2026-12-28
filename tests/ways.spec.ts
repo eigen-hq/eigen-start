@@ -270,6 +270,16 @@ test("talks with their own assistant: a press goes on, stop ends it, and the lis
   await expect(page.getByRole("button", { name: /^Antwort an Familie Brandt/ })).toBeVisible();
 });
 
+test("an idea that ends open waits for the rest of it", async ({ page }) => {
+  await page.goto("/ask?scene=mate");
+  await page.getByRole("option", { name: /^Vergleiche drei Anbieter für/ }).click();
+  await expect(line(page)).toHaveValue("Vergleiche drei Anbieter für ");
+  await expect(line(page)).toBeFocused();
+  await page.keyboard.type("Telefone");
+  await line(page).press("Enter");
+  await expect(page.getByRole("main").locator(".tk-q")).toHaveText(/Vergleiche drei Anbieter für Telefone/);
+});
+
 test("says on the first page what their assistant wrote by itself, and takes the answer there", async ({ page }) => {
   await page.goto("/?scene=mate");
   const main = page.getByRole("main");
