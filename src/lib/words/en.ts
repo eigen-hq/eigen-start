@@ -321,6 +321,7 @@ export const en: Words = {
     tell: "Shall I tell you when something waits?",
     mate: "Your assistant is ready. Turn it on.",
     done: (t) => `Done: ${t}`,
+    says: (who, what) => `${who}: ${what}`,
     ready: (app) => `${app} is there.`,
     question: (app) => `A question about ${app}.`,
     urgent: (what) => `This is urgent: ${what}`,

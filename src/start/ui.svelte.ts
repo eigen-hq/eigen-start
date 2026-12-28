@@ -146,6 +146,7 @@ export class Ui {
     this.watching = a === "screen" && !!this.w.mate;
     if (was && path === this.path) return;
     if (this.watching) return;
+    if (a === "ask" && b && b === this.talk && this.view === "work") return; // it is open, and what they just said is on its way
     if (a === "ask") return b ? this.open(b, false) : this.set("work", "start");
     if (a === "computer" && (this.w.mine || this.w.kind === "none")) return (this.dev = b || (this.w.mine?.id ?? "new")), this.set("back");
     this.set(a === "apps" ? "all" : a === "waiting" ? "inbox" : a === "me" ? "me" : a === "phone" ? (this.phone ? "tell" : "mob") : "home");
@@ -443,6 +444,16 @@ export class Ui {
     this.live = this.done = true;
     if (this.view === "back") void this.spin(put, -1);
     else put();
+  };
+  /** Says text to their own assistant in the conversation that shows, or, where a link in a mail or another window led here, in the one they had last. */
+  handBack = async (text: string) => {
+    if (!this.conversation?.own) {
+      if (!this.w.talks.some((t) => t.kind === "own")) await this.w.readChats();
+      const last = this.w.talks.find((t) => t.kind === "own" && !t.unasked);
+      if (!last) return;
+      this.open(last.id);
+    }
+    await this.say(text);
   };
   fresh = () => (void this.go("work", "start"), this.focus());
   say = async (text: string, files: string[] = []) => {

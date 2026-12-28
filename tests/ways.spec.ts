@@ -270,6 +270,19 @@ test("talks with their own assistant: a press goes on, stop ends it, and the lis
   await expect(page.getByRole("button", { name: /^Antwort an Familie Brandt/ })).toBeVisible();
 });
 
+test("says on the first page what their assistant wrote by itself, and takes the answer there", async ({ page }) => {
+  await page.goto("/?scene=mate");
+  const main = page.getByRole("main");
+  await page.getByRole("button", { name: "Mika: Weber kommt erst um 16 Uhr" }).click();
+  await expect(page).toHaveURL(/\/ask\/talk-0self/);
+  await expect(main).toContainText("Die Zusage liegt in deinen Entwürfen");
+  await expect(main.locator(".tk-q")).toHaveCount(0); // nobody asked
+  await line(page).fill("Schick sie ab");
+  await line(page).press("Enter");
+  await expect(main.locator(".tk-q")).toHaveText(/Schick sie ab/);
+  await expect(main).toContainText("Die Zusage liegt in deinen Entwürfen");
+});
+
 test("gives files along and gets some back, with sources to look at", async ({ page }) => {
   await page.goto("/?scene=mate");
   const main = page.getByRole("main"), file = (name: string) => ({ name, mimeType: "text/csv", buffer: Buffer.from("a,b") });
@@ -669,12 +682,25 @@ for (const phone of [false, true])
       await expect(page).toHaveURL("/screen");
       await screen.getByRole("button", { name: "Übernehmen" }).click();
       await expect(screen.getByText("Mika wartet und sieht nicht, was du eingibst.")).toBeVisible();
+      // It takes the shape of their own screen, so nothing is read in small.
+      const wide = () => picture.evaluate((c: HTMLCanvasElement) => c.width);
+      if (phone) await expect.poll(wide).toBe(500);
+      else await expect.poll(wide).not.toBe(1440);
+      const place = (await screen.locator(".stage").boundingBox())!;
+      await expect.poll(async () => Math.round(place.width - (await picture.boundingBox())!.width)).toBeLessThan(4);
       // What they type arrives over there.
       const seen = () => picture.evaluate((c: HTMLCanvasElement) => c.toDataURL()), before = await seen();
       await page.keyboard.type("geheim");
       await expect.poll(seen).not.toBe(before);
       await screen.getByRole("button", { name: "Fertig" }).click();
       await expect(page).toHaveURL(/\/ask\//);
+      await expect(page.getByRole("main").getByText("Ich bin fertig, mach weiter.").first()).toBeVisible();
       await expect(page.getByRole("main").getByText("Der Tisch ist reserviert").first()).toBeVisible({ timeout: 15_000 });
+      // From the link in a mail it is the first page they see, and it goes on all the same.
+      await page.goto("/screen?scene=mate");
+      await screen.getByRole("button", { name: "Übernehmen" }).click({ timeout: 15_000 });
+      await screen.getByRole("button", { name: "Fertig" }).click();
+      await expect(page).toHaveURL(/\/ask\//);
+      await expect(page.getByRole("main").getByText("Ich bin fertig, mach weiter.").first()).toBeVisible();
     });
   });

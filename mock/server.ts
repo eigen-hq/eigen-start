@@ -218,11 +218,10 @@ async function read(r: IncomingMessage): Promise<Record<string, unknown>> {
 
 // The assistant's screen: enough of the RFB protocol for a viewer to show one
 // still picture, a page with a sign-in, and to say what is typed on it.
-const lines = new Map<string, { out: ServerResponse; step: number; typed: string }>();
+const lines = new Map<string, { out: ServerResponse; step: number; typed: string; size: [number, number] }>();
 function playScreen(r: IncomingMessage, res: ServerResponse, id: string) {
-  const W = 1440, H = 900;
   if (r.method === "GET") {
-    lines.set(id, { out: res, step: 0, typed: "" });
+    lines.set(id, { out: res, step: 0, typed: "", size: [1440, 900] });
     res.writeHead(200, { "Content-Type": "application/octet-stream" });
     r.on("close", () => lines.delete(id));
     return void res.write("RFB 003.008\n");
@@ -233,6 +232,7 @@ function playScreen(r: IncomingMessage, res: ServerResponse, id: string) {
     res.statusCode = line ? 204 : 410;
     res.end();
     if (!line) return;
+    let [W, H] = line.size;
     if (line.step < 3) {
       const name = Buffer.from("Mika"), init = Buffer.alloc(24);
       init.writeUInt16BE(W, 0), init.writeUInt16BE(H, 2);
@@ -242,10 +242,21 @@ function playScreen(r: IncomingMessage, res: ServerResponse, id: string) {
       return;
     }
     for (let i = 0; i < said.length; ) {
-      const t = said[i]!, long = t === 0 ? 20 : t === 2 ? 4 + 4 * said.readUInt16BE(i + 2) : t === 3 ? 10 : t === 4 ? 8 : t === 5 ? 6 : t === 150 ? 10 : t === 255 ? 12 : said.length;
+      const t = said[i]!, long = t === 0 ? 20 : t === 2 ? 4 + 4 * said.readUInt16BE(i + 2) : t === 3 ? 10 : t === 4 ? 8 : t === 5 ? 6 : t === 150 ? 10 : t === 255 ? 12 : t === 251 ? 8 + 16 * said[i + 6]! : said.length;
       if (t === 4 && said[i + 1]) line.typed += "•";
-      // A picture for the first question, and for each key.
-      if ((t === 3 && !said[i + 1]) || (t === 4 && said[i + 1])) {
+      if (t === 251) [W, H] = line.size = [said.readUInt16BE(i + 2), said.readUInt16BE(i + 4)];
+      // It says how large it is and that it can be another size.
+      if (t === 251 || (t === 3 && !said[i + 1])) {
+        const b = Buffer.alloc(36);
+        b.writeUInt16BE(1, 2);
+        [t === 251 ? 1 : 0, 0, W, H].forEach((v, k) => b.writeUInt16BE(v, 4 + 2 * k));
+        b.writeInt32BE(-308, 12);
+        b[16] = 1;
+        [W, H].forEach((v, k) => b.writeUInt16BE(v, 28 + 2 * k));
+        line.out.write(b);
+      }
+      if ((t === 3 && !said[i + 1]) || (t === 4 && said[i + 1]) || t === 251) {
+        const L = Math.round(W / 2 - 180); // where the sign-in begins
         const box = (x: number, y: number, w: number, h: number, [red, green, blue]: number[]) => {
           const b = Buffer.alloc(20);
           [x, y, w, h].forEach((v, k) => b.writeUInt16BE(v, 2 * k));
@@ -253,7 +264,7 @@ function playScreen(r: IncomingMessage, res: ServerResponse, id: string) {
           b.set([red!, green!, blue!, 0], 16);
           return b;
         };
-        const boxes = [box(0, 0, W, H, [236, 238, 242]), box(0, 0, W, 72, [255, 255, 255]), box(120, 18, 900, 36, [236, 238, 242]), box(500, 240, 440, 420, [255, 255, 255]), box(540, 290, 200, 26, [40, 44, 52]), box(540, 370, 360, 52, [236, 238, 242]), box(540, 446, 360, 52, [236, 238, 242]), box(540, 560, 360, 52, [32, 90, 200]), box(560, 392, 160, 8, [90, 96, 110]), ...[...line.typed].slice(0, 20).map((_, k) => box(560 + 16 * k, 467, 10, 10, [40, 44, 52]))];
+        const boxes = [box(0, 0, W, H, [236, 238, 242]), box(0, 0, W, 72, [255, 255, 255]), box(24, 18, W - 48, 36, [236, 238, 242]), box(L - 40, 240, 440, 420, [255, 255, 255]), box(L, 290, 200, 26, [40, 44, 52]), box(L, 370, 360, 52, [236, 238, 242]), box(L, 446, 360, 52, [236, 238, 242]), box(L, 560, 360, 52, [32, 90, 200]), box(L + 20, 392, 160, 8, [90, 96, 110]), ...[...line.typed].slice(0, 20).map((_, k) => box(L + 20 + 16 * k, 467, 10, 10, [40, 44, 52]))];
         const head = Buffer.from([0, 0, 0, 0]);
         head.writeUInt16BE(boxes.length, 2);
         line.out.write(Buffer.concat([head, ...boxes]));
