@@ -130,6 +130,7 @@ export const de = {
 
   line: {
     ask: "Was brauchst du?",
+    mate: (name: string) => `Frag ${name}`,
     find: "App oder Inhalt finden",
     go: "Schreib einfach los",
     on: "Schreib weiter",
@@ -155,6 +156,22 @@ export const de = {
       ["plus", "Ich brauche etwas für Umfragen", "Eine neue App bekommen", ""],
       ["wrench", "Bei mir klappt etwas nicht", "Hilfe, wenn etwas hakt", ""],
     ] as [string, string, string, string][],
+    // Was der eigene Assistent abnimmt.
+    mates: [
+      ["list", "Was muss ich heute wissen?", "Den Tag vorbereiten", ""],
+      ["write", "Entwirf Antworten auf die Mails, die auf mich warten", "Liegen dann in deinen Entwürfen", ""],
+      ["calendar", "Bereite mich auf meinen nächsten Termin vor", "Wer kommt, was offen ist", ""],
+      ["check", "Was habe ich diese Woche zugesagt?", "Nichts vergessen", ""],
+      ["bell", "Schick mir jeden Montag um 8 Uhr meine offenen Aufgaben", "Was immer wiederkommt", ""],
+    ] as [string, string, string, string][],
+    // Der eigene Assistent, solange er aus ist oder nicht antworten kann.
+    mate: {
+      off: ["Schalte deinen Assistenten ein", "Er bereitet deinen Tag vor und entwirft Antworten auf deine Mails."],
+      paused: (name: string) => [`${name} ist pausiert`, "Wieder starten"],
+      signedOut: (name: string) => [`${name} ist abgemeldet`, "Wieder anmelden"],
+      reached: (name: string) => [`${name} hat das Limit für diesen Monat aufgebraucht`, "Limit ansehen"],
+      other: (name: string) => [`${name} antwortet gerade nicht`, "Ansehen"],
+    },
     firsts: [
       ["apps", "Wofür ist welche App?", "Einen Überblick bekommen", ""],
       ["phone", "Wie bekomme ich alles aufs Handy?", "Auch unterwegs dabei haben", ""],
@@ -564,6 +581,9 @@ export const de = {
     dataDone: (file: string) => `${file} liegt in deinen Downloads. Entpack die Datei und öffne your-data.html.`,
     look: "Hell oder dunkel",
     looks: { system: "Wie mein Gerät", light: "Hell", dark: "Dunkel" },
+    mate: "Dein Assistent",
+    mateSet: "Einstellungen",
+    mateOn: "Einschalten",
     ai: "Du arbeitest schon mit einer anderen KI?",
     aiWhy: "Sie kann dann dasselbe wie du hier, und nicht mehr.",
     aiTitle: (company: string) => `Verbinde sie mit ${company}`,
@@ -584,6 +604,10 @@ export const de = {
     did: (a: string) => (a ? `In ${a} gearbeitet` : "Etwas erledigt"),
     doing: (a: string) => (a ? `Ich arbeite in ${a}` : "Ich erledige das"),
     known: {
+      searchEverything: ["In allen Apps gesucht", "Ich suche in allen Apps"],
+      memory: ["Mir etwas gemerkt", "Ich merke mir das"],
+      cronjob: ["Mir den Termin notiert", "Ich notiere mir den Termin"],
+      createTask: ["Der IT Bescheid gesagt", "Ich sage der IT Bescheid"],
       searchContext: ["Euer Wissen durchsucht", "Ich durchsuche euer Wissen"],
       getContextEntry: ["Gelesen, was dazu notiert ist", "Ich lese, was dazu notiert ist"],
       listMyApps: ["Deine Apps angesehen", "Ich sehe deine Apps an"],

@@ -127,7 +127,7 @@ export const en: Words = {
   groups: { work: "Working together", business: "Customers and money", team: "Team and every day", make: "Design and build", you: "For you", other: "More" },
   all: { title: "All apps", sub: (n) => `${n} are open to you. Just type to find one.` },
 
-  line: { ask: "What do you need?", find: "Find an app or what is in it", go: "Just start typing", on: "Reply", me: "Or simply tell me", app: "Find an app", answer: "Your answer", send: "Go", speak: "Speak", stop: "Done speaking" },
+  line: { ask: "What do you need?", mate: (name) => `Ask ${name}`, find: "Find an app or what is in it", go: "Just start typing", on: "Reply", me: "Or simply tell me", app: "Find an app", answer: "Your answer", send: "Go", speak: "Speak", stop: "Done speaking" },
   start: {
     title: "What do you need?",
     first: "You can ask me anything.",
@@ -142,6 +142,20 @@ export const en: Words = {
       ["plus", "I need something for surveys", "Get a new app", ""],
       ["wrench", "Something does not work for me", "Help when something is stuck", ""],
     ],
+    mates: [
+      ["list", "What do I need to know today?", "Prepare the day", ""],
+      ["write", "Draft replies to the mails that wait for me", "They will be in your drafts", ""],
+      ["calendar", "Prepare me for my next meeting", "Who comes, what is open", ""],
+      ["check", "What did I promise this week?", "Forget nothing", ""],
+      ["bell", "Send me my open tasks every Monday at 8", "What comes back again and again", ""],
+    ],
+    mate: {
+      off: ["Turn on your assistant", "It prepares your day and drafts replies to your mail."],
+      paused: (name) => [`${name} is paused`, "Start again"],
+      signedOut: (name) => [`${name} is signed out`, "Sign in again"],
+      reached: (name) => [`${name} has used up this month's limit`, "See the limit"],
+      other: (name) => [`${name} does not answer right now`, "Have a look"],
+    },
     firsts: [
       ["apps", "Which app is for what?", "Get an overview", ""],
       ["phone", "How do I get all this on my phone?", "Have it with you", ""],
@@ -536,6 +550,9 @@ export const en: Words = {
     dataDone: (file) => `${file} is in your downloads. Unpack it and open your-data.html.`,
     look: "Light or dark",
     looks: { system: "Like my device", light: "Light", dark: "Dark" },
+    mate: "Your assistant",
+    mateSet: "Settings",
+    mateOn: "Turn on",
     ai: "Do you already work with another AI?",
     aiWhy: "It can then do the same as you here, and no more.",
     aiTitle: (company) => `Connect it to ${company}`,
@@ -555,6 +572,10 @@ export const en: Words = {
     did: (a) => (a ? `Worked in ${a}` : "Did something"),
     doing: (a) => (a ? `I am working in ${a}` : "I am doing that"),
     known: {
+      searchEverything: ["Searched all apps", "I am searching all apps"],
+      memory: ["Remembered it", "I am making a note of it"],
+      cronjob: ["Noted the time", "I am noting the time"],
+      createTask: ["Told the IT", "I am telling the IT"],
       searchContext: ["Searched what you all know", "I am searching what you all know"],
       getContextEntry: ["Read what is written about it", "I am reading what is written about it"],
       listMyApps: ["Looked at your apps", "I am looking at your apps"],

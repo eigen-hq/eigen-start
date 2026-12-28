@@ -242,6 +242,10 @@
       <div class="seg" role="radiogroup" aria-label={w.me.look}>{#each ["system", "light", "dark"] as Look[] as l (l)}<button role="radio" aria-checked={look.is === l} onclick={() => setLook(l)}>{w.me.looks[l]}</button>{/each}</div>
     </section>
     {#if !s.guest}
+      {#if s.ai && s.own && !s.own.unavailable && s.own.state !== "stopped"}
+        {@const off = s.own.state === "off"}
+        <section class="wide"><h2>{w.me.mate}</h2><div class="rw"><span><b>{off ? w.start.mate.off[0] : s.own.name}</b><small>{off ? w.start.mate.off[1] : (s.own.why ?? "")}</small></span><a class="b" href={s.own.page}>{off ? w.me.mateOn : w.me.mateSet}</a></div></section>
+      {/if}
       <section class="wide"><h2>{w.me.ai}</h2>
         {#each s.assistants as a (a.id)}<div class="rw"><span class="ais"><AppIcon title={a.name} mark={logo(a.name.split(/\s/)[0])} size={36} /></span><span><b>{a.name}</b><small>{w.me.aiSince(onDay(a.since))}</small></span><button class="b" onclick={() => doing(s.signOutAssistant(a.id).then(() => ui.tell(w.me.aiEnded(a.name))))}>{w.me.aiEnd}<span class="vh">: {a.name}</span></button></div>{/each}
         <div class="rw"><span class="ais">{#each ["Claude", "ChatGPT", "Mistral"] as n (n)}<AppIcon title={n} mark={logo(n)} size={36} />{/each}</span><span><b>{w.me.aiTitle(w.company(s.company))}</b><small>{connect ? w.me.aiAddress : w.me.aiWhy}</small></span>{#if !connect}<button class="b" onclick={() => (connect = true)}>{w.me.aiConnect}</button>{/if}</div>

@@ -12,6 +12,7 @@ The name is a working title. It stands in one place, `src/brand.ts`.
 - **Apps.** Every app the person may open, by what it is for. One they asked for shows how far it is
   and who decides; one that is new to them arrives on the open page by itself.
 - **One line.** Opens an app, finds what is in all of them at once, answers questions, takes on a task.
+  Whoever turned on an assistant of their own speaks with that one.
 - **What waits for them.** One list out of every app and the platform itself, most urgent first, answered
   right there. The number stands on the first page, on the app's tile and in the tab.
 - **A word on their phone.** Whoever connects a phone or browser hears there what waits while no page is
@@ -36,7 +37,7 @@ npm run build
 ```
 
 `npm run dev` answers from a made-up bakery (`mock/`). `?scene=` shows another day there: `normal`,
-`first`, `many`, `two`, `broken`, `update`, `empty`, `nodev`, `noai`, `guest`. Opening `/mock-open` in a second tab
+`first`, `many`, `two`, `broken`, `update`, `empty`, `nodev`, `noai`, `guest`, `mate` (their own assistant answers), `asleep` (it is signed out). Opening `/mock-open` in a second tab
 gives Lena the cash book, as an admin would, to see how it arrives; `/mock-close` closes her account, or
 locks it with `?as=locked`; `/mock-old` has her signed in for days, so what does lasting harm asks for it once more. A question with "Urlaub" waits for money for AI, one with "Hefe" for the AI
 itself, until `/mock-on` is opened.

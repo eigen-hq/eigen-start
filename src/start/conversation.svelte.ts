@@ -20,10 +20,12 @@ export class Conversation {
   failed = $state.raw<unknown>(null);
   /** Said here and not read by the agent yet. */
   sent = $state<string[]>([]);
-  private guard = newest();
+  protected guard = newest();
   private reload = coalesce(() => this.load());
   private soon: ReturnType<typeof setTimeout> | undefined;
 
+  /** With their own assistant, not with the agent of the cell. */
+  readonly own: boolean = false;
   readonly name: string;
   private label: (app: string) => string;
   constructor(name: string, label: (app: string) => string) {
@@ -42,8 +44,9 @@ export class Conversation {
     const when = new Date(r.at).getTime();
     return this.thread.some((x) => x.from && !x.from.first && new Date(x.from.at).getTime() >= when) ? null : r;
   });
+  // The last turn with their own assistant is over as soon as the next word waits; a task says so by its answer instead.
   // Until the agent posts something on the reply it works on, every turn of the transcript is done.
-  private whole = $derived(this.busy && (!!this.unread || (!!this.thread.at(-1)?.outcome && this.thread.at(-1)!.outcome!.kind !== "text")));
+  private whole = $derived(this.busy && (!!this.unread || (!!this.thread.at(-1)?.outcome && (this.thread.at(-1)!.outcome!.kind !== "text" || (this.own && !!this.t?.queued?.length)))));
   now = $derived(this.whole ? null : (this.thread.at(-1) ?? null));
   past = $derived(this.whole ? this.thread : this.thread.slice(0, -1));
   /** What the person said that the agent reads next. */
@@ -56,14 +59,16 @@ export class Conversation {
   words = $derived.by(() => {
     const t = this.t;
     if (!t || running(t)) return "";
-    if (t.answer) return t.answer.summary;
+    if (t.answer && !this.own) return t.answer.summary;
     return this.now?.outcome?.text ?? (t.phase === "Succeeded" || t.phase === "WaitingForInput" ? t.result : "");
   });
   /** The apps the answer shows beside its words. */
   apps = $derived([...new Set((this.t?.answer?.blocks ?? []).flatMap((b: Block) => (b.component === "App" && b.subject ? [b.subject] : [])))]);
   first = $derived(this.t ? said(this.t.input).text : "");
+  /** What they may want to say next, for one press. */
+  more = $derived((this.t?.answer?.followUps ?? []).slice(0, 3));
 
-  async load() {
+  async load(): Promise<void> {
     const at = { params: { path: { name: this.name } } };
     try {
       const got = await this.guard(Promise.all([api.GET("/v0/tasks/{name}", at).then(must), api.GET("/v0/tasks/{name}/items", at).then(must)]));
@@ -76,7 +81,7 @@ export class Conversation {
       this.failed = e;
     }
   }
-  private holds = (text: string) => this.next.includes(text) || this.thread.some((x) => x.from && !x.from.first && x.from.text === text);
+  protected holds = (text: string) => this.next.includes(text) || this.thread.some((x) => x.from && !x.from.first && x.from.text === text);
 
   /** The task moved. */
   moved = () => {
@@ -115,9 +120,11 @@ export class Conversation {
     }
     await this.load();
   }
-  async stop() {
+  /** Stops it; what they said and it never read, for them to say again. */
+  async stop(): Promise<string> {
     this.t = must(await api.POST("/v0/tasks/{name}/stop", { params: { path: { name: this.name } } }));
     await this.load();
+    return "";
   }
   async approve(step: number, credentials: Record<string, string>) {
     this.t = must(await api.POST("/v0/tasks/{name}/proposal/approve", { params: { path: { name: this.name } }, body: { step, ...(Object.keys(credentials).length && { credentials }) } }));

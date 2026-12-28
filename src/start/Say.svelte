@@ -9,7 +9,7 @@
   let { ui }: { ui: Ui } = $props();
   const s = $derived(ui.w);
   const hidden = $derived(ui.view === "back" || ui.view === "mob" || ui.view === "tell");
-  const rest = $derived(s.ai ? w.line.ask : w.line.find);
+  const rest = $derived(s.mate ? w.line.mate(s.mate) : s.ai ? w.line.ask : w.line.find);
   const place = $derived(
     ui.view === "work" ? (ui.mode === "talk" ? (ui.conversation?.asks.length ? w.line.answer : w.line.on) : s.ai ? w.line.go : rest) : ui.view === "me" && s.ai ? w.line.me : ui.view === "all" ? w.line.app : rest,
   );
