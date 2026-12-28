@@ -192,6 +192,7 @@ const routes: Record<string, (x: Call) => unknown> = {
     return t;
   },
   "POST me/assistant/talks/*/stop": (x) => Object.assign(own(x), { state: "stopped", queued: [], at: now() }),
+  "GET me/tools": ({ c }) => c.tools,
   "GET me/assistants": ({ c }) => c.assistants,
   "DELETE me/assistants/*": ({ c, id }) => void (c.assistants = c.assistants.filter((a) => a.id !== id)),
 };

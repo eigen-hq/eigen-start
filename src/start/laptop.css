@@ -187,6 +187,7 @@
 .s-lap .st0 :is(h1, h2) { font-size: clamp(1.625rem, 3cqw, 2.125rem); font-weight: 700; letter-spacing: var(--tr-d); line-height: 1.12; }
 .s-lap .st0 > p { margin: 0.5rem 0 clamp(0.625rem, 3cqh, 1.25rem); font-size: 0.9375rem; color: var(--t2); text-wrap: pretty; }
 .s-lap .hits { display: grid; gap: 2px; margin: 0 -0.75rem; }
+.s-lap .st0 > h1 + .hits { margin-top: clamp(0.625rem, 3cqh, 1.25rem); }
 .s-lap .hit { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; align-items: center; gap: 0.875rem; padding: 0.5625rem 0.75rem; border-radius: 1rem; text-align: left; }
 .s-lap .st0 .hit { animation: rise 0.4s var(--ease) both; animation-delay: calc(var(--i) * 40ms + 0.12s); }
 .s-lap .hit:is(:hover, [aria-selected="true"]) { background: var(--shade); }

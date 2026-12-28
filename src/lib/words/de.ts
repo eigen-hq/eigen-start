@@ -144,7 +144,8 @@ export const de = {
   start: {
     title: "Was brauchst du?",
     first: "Du kannst mich alles fragen.",
-    sub: "Schreib es hin, wie du es einem Kollegen sagen würdest. Zum Beispiel:",
+    sub: "Zum Beispiel",
+    tools: "Verbinde deine Tools",
     quiet: "Was suchst du?",
     quietSub: "Ich finde Apps und was in ihnen steht. Fragen beantworte ich, sobald deine Firma eine KI angeschlossen hat.",
     // [Symbol, Frage, wozu, nur mit einer App für …]

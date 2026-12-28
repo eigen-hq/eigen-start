@@ -131,7 +131,8 @@ export const en: Words = {
   start: {
     title: "What do you need?",
     first: "You can ask me anything.",
-    sub: "Write it the way you would tell a colleague. For example:",
+    sub: "For example",
+    tools: "Connect your tools",
     quiet: "What are you looking for?",
     quietSub: "I find apps and what is written in them. I answer questions as soon as your company has connected an AI.",
     asks: [

@@ -44,6 +44,8 @@ export class World {
   promises = $state.raw<Promised[]>([]);
   /** Their own assistant in the cell; null where the platform has none. */
   own = $state.raw<S["MyAssistant"] | null>(null);
+  /** The tools outside the company they let it into, and those one press away. */
+  tools = $state.raw<S["MyTools"] | null>(null);
   chats = $state.raw<S["MyTalk"][]>([]);
   released = $state<string[]>([]);
   computers = $state.raw<S["Devices"] | null>(null);
@@ -97,6 +99,13 @@ export class World {
     if (!this.ai || !o || this.mate || o.unavailable || o.state === "stopped" || o.state === "removing") return null;
     const [title, why] = o.state === "off" ? say.off : (o.reached ? say.reached : o.state === "paused" ? say.paused : o.state === "signedOut" ? say.signedOut : say.other)(o.name ?? "");
     return { title: title!, why: why!, page: o.page, off: o.state === "off" };
+  }
+  /** The tools their assistant could work in too, as long as it works in none. */
+  get tooling(): { titles: string[]; page: string } | null {
+    const o = this.own, t = this.tools;
+    if (!this.mate || !o || !t || t.tools.length) return null;
+    const titles = t.offers.filter((x) => !x.login).map((x) => x.title);
+    return titles.length ? { titles, page: `${o.page}#tools` } : null;
   }
   get company() {
     return this.who.outside?.company ?? this.place.company;
@@ -189,7 +198,7 @@ export class World {
   readOwn = async () => {
     if (!this.ai) return;
     this.own = await api.GET("/v0/me/assistant").then(must).catch(() => null);
-    await this.readChats();
+    await Promise.all([this.readChats(), this.mate && api.GET("/v0/me/tools").then((r) => (this.tools = must(r))).catch(() => (this.tools = null))]);
   };
   readChats = async () => {
     if (!this.own || !["running", "starting"].includes(this.own.state)) return;

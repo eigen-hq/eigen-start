@@ -75,3 +75,4 @@ getMyTalk
 replyMyTalk
 stopMyTalk
 streamMyTalk
+getMyTools
