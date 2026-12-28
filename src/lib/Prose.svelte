@@ -1,14 +1,17 @@
 <script lang="ts">
   // An agent's prose with its marks and links (see prose.ts): no HTML.
   import { prose, type Block, type Inline, type Leads } from "./prose.ts";
+  import Picture from "./Picture.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  let { text, leads, onfile, onscreen }: { text: string; leads?: Leads; /** One's own assistant wrote it: its sources are links, its files come with a press. */ onfile?: (name: string) => void; /** Its screen opens over the page. */ onscreen?: () => void } = $props();
+  let { text, leads, onfile, onpicture, onscreen }: { text: string; leads?: Leads; /** One's own assistant wrote it: its sources are links, its files come with a press. */ onfile?: (name: string) => void; /** Its pictures show where they are named. */ onpicture?: (name: string) => Promise<Blob>; /** Its screen opens over the page. */ onscreen?: () => void } = $props();
   const all = $derived(prose(text, leads, !!onfile));
 </script>
 
+{#snippet file(label: string, name: string)}<button type="button" class="file" onclick={() => onfile?.(name)}><Icon name="clip" size={16} />{label}</button>{/snippet}
+
 {#snippet line(parts: Inline[])}
   <!-- one line on purpose: whitespace between the tags would show in the text -->
-  {#each parts as x, i (i)}{#if x.t === "text"}{x.v}{:else if x.t === "bold"}<strong>{@render line(x.parts)}</strong>{:else if x.t === "code"}<code>{x.v}</code>{:else if x.t === "file"}<button type="button" class="file" onclick={() => onfile?.(x.name)}><Icon name="clip" size={16} />{x.v}</button>{:else if onscreen && x.href === `${location.origin}/screen`}<button type="button" class="file" onclick={onscreen}><Icon name="desktop" size={16} />{x.v}</button>{:else if x.site !== undefined}<a class="lk" href={x.href} target="_blank" rel="noopener noreferrer">{x.v}</a>{#if x.site}<small>{" "}{x.site}</small>{/if}{:else}<a class="lk" href={x.href}>{x.v}</a>{/if}{/each}
+  {#each parts as x, i (i)}{#if x.t === "text"}{x.v}{:else if x.t === "bold"}<strong>{@render line(x.parts)}</strong>{:else if x.t === "code"}<code>{x.v}</code>{:else if x.t === "file"}{#if onpicture && /\.(png|jpe?g|webp|gif)$/i.test(x.name)}<Picture label={x.v} load={() => onpicture(x.name)} onpress={() => onfile?.(x.name)}>{@render file(x.v, x.name)}</Picture>{:else}{@render file(x.v, x.name)}{/if}{:else if onscreen && x.href === `${location.origin}/screen`}<button type="button" class="file" onclick={onscreen}><Icon name="desktop" size={16} />{x.v}</button>{:else if x.site !== undefined}<a class="lk" href={x.href} target="_blank" rel="noopener noreferrer">{x.v}</a>{#if x.site}<small>{" "}{x.site}</small>{/if}{:else}<a class="lk" href={x.href}>{x.v}</a>{/if}{/each}
 {/snippet}
 
 {#snippet draw(blocks: Block[])}

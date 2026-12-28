@@ -270,6 +270,19 @@ test("talks with their own assistant: a press goes on, stop ends it, and the lis
   await expect(page.getByRole("button", { name: /^Antwort an Familie Brandt/ })).toBeVisible();
 });
 
+test("a chart shows where it is spoken of, and with a press it is theirs", async ({ page }) => {
+  await page.goto("/?scene=mate");
+  await line(page).fill("Wie lief der Umsatz?");
+  await line(page).press("Enter");
+  const chart = page.getByRole("img", { name: "Umsatz bis April" });
+  await expect(chart).toBeVisible({ timeout: 15_000 });
+  expect(await chart.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(400);
+  // It pushes what comes after it down, and the page goes along.
+  await expect(page.getByRole("button", { name: "Als PDF für die Steuerberaterin" })).toBeInViewport();
+  const [file] = await Promise.all([page.waitForEvent("download"), chart.click()]);
+  expect(file.suggestedFilename()).toBe("Umsatz bis April.png");
+});
+
 test("an idea that ends open waits for the rest of it", async ({ page }) => {
   await page.goto("/ask?scene=mate");
   await page.getByRole("option", { name: /^Vergleiche drei Anbieter für/ }).click();
