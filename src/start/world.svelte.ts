@@ -42,6 +42,9 @@ export class World {
   requests = $state.raw<Request[]>([]);
   tasks = $state.raw<Task[]>([]);
   promises = $state.raw<Promised[]>([]);
+  /** Their own assistant in the cell; null where the platform has none. */
+  own = $state.raw<S["MyAssistant"] | null>(null);
+  chats = $state.raw<S["MyTalk"][]>([]);
   released = $state<string[]>([]);
   computers = $state.raw<S["Devices"] | null>(null);
   inbox = $state.raw<Inbox | null>(null);
@@ -83,6 +86,18 @@ export class World {
   get ai() {
     return !this.guest && !!this.who.agentReady;
   }
+  /** Their own assistant by name, while it can answer: then the line speaks with it. */
+  get mate() {
+    const o = this.own;
+    return this.ai && o && !o.reached && (o.state === "running" || o.state === "starting") ? (o.name ?? "") : "";
+  }
+  /** What there is to say about it while the line does not speak with it: that it is there to turn on, or what keeps it. */
+  get asleep(): { title: string; why: string; page: string; off: boolean } | null {
+    const o = this.own, say = w.start.mate;
+    if (!this.ai || !o || this.mate || o.unavailable || o.state === "stopped" || o.state === "removing") return null;
+    const [title, why] = o.state === "off" ? say.off : (o.reached ? say.reached : o.state === "paused" ? say.paused : o.state === "signedOut" ? say.signedOut : say.other)(o.name ?? "");
+    return { title: title!, why: why!, page: o.page, off: o.state === "off" };
+  }
   get company() {
     return this.who.outside?.company ?? this.place.company;
   }
@@ -103,7 +118,7 @@ export class World {
   initials = $derived(((this.full || (this.who?.username ?? "")).split(/[\s._-]+/).filter(Boolean).map((x) => [...x][0]).filter((_, i, l) => i === 0 || i === l.length - 1).join("") || "?").toUpperCase());
 
   items: Item[] = $derived(shelf(this.apps, this.requests));
-  talks = $derived(talks(this.tasks, this.requests, this.who?.username ?? ""));
+  talks = $derived(talks(this.tasks, this.requests, this.who?.username ?? "", this.chats));
   later = $derived(later(this.promises, this.released));
   /** Their first day: nothing asked yet, and this browser is new to the page. */
   first = $derived(this.ready && !this.guest && !this.talks.length && Date.now() - since.get() < DAY);
@@ -127,7 +142,7 @@ export class World {
     // Their account may say another language than their browser: the page starts over in it.
     if (this.who.language) await speak(this.who.language);
     help.who = this.who.outside?.invitedBy ?? "";
-    await Promise.all([this.readApps(), ...(this.guest ? [] : [this.readPlace(), this.readRequests(), this.readTalks(), this.readComputers()])]);
+    await Promise.all([this.readApps(), ...(this.guest ? [] : [this.readPlace(), this.readRequests(), this.readTalks(), this.readComputers(), this.readOwn()])]);
     late();
     was.set(["/v0/me/apps", ...(this.guest ? [] : ["/v0/me/workplace", "/v0/me/requests", "/v0/me/devices", ...(this.ai ? ["/v0/tasks", "/v0/me/promises"] : [])])]);
     this.ready = true;
@@ -170,6 +185,16 @@ export class World {
     this.tasks = tasks.filter((t) => theirs(t, this.who.username));
     this.promises = promises.filter((p) => !p.person || p.person === this.who.username);
   };
+  /** Their own assistant and what they said to it. Without a word from there the page has all the rest. */
+  readOwn = async () => {
+    if (!this.ai) return;
+    this.own = await api.GET("/v0/me/assistant").then(must).catch(() => null);
+    await this.readChats();
+  };
+  readChats = async () => {
+    if (!this.own || !["running", "starting"].includes(this.own.state)) return;
+    this.chats = await api.GET("/v0/me/assistant/talks").then(must).catch(() => this.chats);
+  };
   readComputers = async () => void (this.computers = must(await api.GET("/v0/me/devices")));
   readPlaces = async () => void (this.places = must(await api.GET("/v0/me/sessions")));
   readMe = async () => {
@@ -192,7 +217,7 @@ export class World {
    * what nobody told it.
    */
   private keepCurrent() {
-    const reads = { apps: this.readApps, requests: this.readRequests, computers: this.readComputers, talks: this.readTalks, waits: this.readWaits };
+    const reads = { apps: this.readApps, requests: this.readRequests, computers: this.readComputers, talks: this.readTalks, waits: this.readWaits, own: this.readOwn };
     type What = keyof typeof reads;
     const due = new Set<What>();
     const some = coalesce(async () => {
@@ -217,7 +242,7 @@ export class World {
       at = Date.now() + ms;
       soon = setTimeout(() => ((soon = undefined), void some.run()), ms);
     };
-    const all: What[] = this.guest ? ["apps", "waits"] : ["apps", "requests", "computers", "waits"];
+    const all: What[] = this.guest ? ["apps", "waits"] : ["apps", "requests", "computers", "waits", "own"];
 
     // A platform that never told this page anything may not know how to yet: then what is under way is looked at more often.
     let last = Date.now(), told = false;
@@ -361,7 +386,7 @@ export class World {
       if (r.state === "declined" && is(r.changedAt)) l.push({ key: `${r.id}:no`, text: w.news.answer(app), go: { to: "talk", id: r.id }, mood: "ask" });
     }
     for (const t of this.talks) {
-      if (t.kind !== "task") continue;
+      if (t.kind === "request") continue;
       if (t.st === "wait") l.unshift({ key: `${t.id}:${t.at}`, text: w.news.wait, go: { to: "talk", id: t.id }, mood: "ask" });
       if (t.st === "done" && t.at > after) l.push({ key: `${t.id}:${t.at}`, text: w.news.done(t.title), go: { to: "talk", id: t.id }, mood: "happy" });
     }

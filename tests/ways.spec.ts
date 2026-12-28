@@ -245,6 +245,41 @@ test("says what an answer waits for, and goes on by itself", async ({ page }) =>
   await expect(main.getByRole("link", { name: "In der Console ansehen" })).toHaveAttribute("href", /\/ai$/);
 });
 
+test("talks with their own assistant: a press goes on, stop ends it, and the list has it", async ({ page }) => {
+  await page.goto("/?scene=mate");
+  const main = page.getByRole("main");
+  await line(page).fill("Was muss ich heute wissen?");
+  await line(page).press("Enter");
+  await expect(page).toHaveURL(/\/ask\/talk-/);
+  await expect(main).toContainText("Um 14 Uhr triffst du Familie Brandt.", { timeout: 15_000 });
+  await expect(main.locator(".tk-q")).toContainText("Was muss ich heute wissen?");
+  await page.getByRole("button", { name: "Entwirf die Antwort an Hartmann" }).click();
+  await expect(main).toContainText("Zwei Antworten liegen in deinen Entwürfen", { timeout: 15_000 });
+  await page.getByRole("button", { name: "Mach sie kürzer" }).click();
+  // Stopped before it read them, their words are in the line again.
+  await page.getByRole("button", { name: "Anhalten" }).click();
+  await expect(line(page)).toHaveValue("Mach sie kürzer");
+  await line(page).press("Enter");
+  await expect(main).toContainText("Ich arbeite in Gmail");
+  await page.getByRole("button", { name: "Anhalten" }).click();
+  await expect(main).toContainText("Angehalten. Schreib einfach weiter");
+  // A page loaded again is where it was.
+  await page.reload();
+  await expect(main).toContainText("Zwei Antworten liegen in deinen Entwürfen");
+  await expect(page.getByRole("button", { name: /^Antwort an Familie Brandt/ })).toBeVisible();
+});
+
+test("offers to turn on their own assistant, and says what keeps it", async ({ page }) => {
+  await page.goto("/ask?scene=normal");
+  await expect(page.getByRole("link", { name: /^Schalte deinen Assistenten ein/ })).toBeVisible();
+  await page.goto("/ask?scene=asleep");
+  await expect(page.getByRole("link", { name: /^Mika ist abgemeldet/ })).toBeVisible();
+  // What they write meanwhile goes to the agent.
+  await line(page).fill("Wann arbeite ich nächste Woche?");
+  await line(page).press("Enter");
+  await expect(page).toHaveURL(/\/ask\/ask-/);
+});
+
 test("locks a lost computer with the keyboard", async ({ page }) => {
   await page.goto("/?scene=normal");
   await page.getByRole("button", { name: /umdrehen/i }).click();

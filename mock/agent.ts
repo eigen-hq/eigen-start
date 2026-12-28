@@ -115,3 +115,41 @@ export function run(c: Cell, t: Talk, text: string, moved: () => void, hear: Hea
   };
   next();
 }
+
+/** Their own assistant: what it does on the way, what it says, what they may say next. */
+function mate(text: string): { calls: Call[]; says: string; next: string[]; fails?: boolean } {
+  const t = text.toLowerCase();
+  if (/scheitern/.test(t)) return { calls: [["searchEverything", { q: text }]], says: "", next: [], fails: true };
+  if (/kürzer|shorter/.test(t)) return { calls: [["callAppTool", { app: "my--gmail" }]], says: "Ist jetzt drei Sätze lang und liegt wieder in deinen Entwürfen.", next: ["Schick sie ab"] };
+  if (/schick/.test(t)) return { calls: [["callAppTool", { app: "my--gmail" }]], says: "Ist raus.", next: [] };
+  if (/entwirf|draft/.test(t)) return { calls: [["readAppTool", { app: "my--gmail" }], ["readAppTool", { app: "office" }], ["callAppTool", { app: "my--gmail" }]], says: "Zwei Antworten liegen in deinen Entwürfen:\n\n- **Mühle Hartmann**: 0,51 € je Kilo, wenn der Preis das ganze Jahr gilt.\n- **Familie Brandt**: 80 Törtchen für den 9. Januar, geliefert bis 11 Uhr.", next: ["Schick beide ab", "Mach sie kürzer"] };
+  return { calls: [["readAppTool", { app: "my--gmail" }], ["readAppTool", { app: "vikunja" }]], says: "Zwei Dinge sind heute wichtig:\n\n1. **Bis 12 Uhr** will die Mühle Hartmann wissen, ob ihr den neuen Preis annehmt.\n2. **Um 14 Uhr** triffst du Familie Brandt. Offen ist noch, wer die Törtchen liefert.", next: ["Entwirf die Antwort an Hartmann", "Bereite mich auf 14 Uhr vor"] };
+}
+
+type Chat = Cell["chats"][number];
+export function answerOwn(t: Chat, text: string, hear: Hear) {
+  const put = (item: S["TranscriptItem"]) => t.entries.push({ seq: t.entries.length, at: new Date().toISOString(), item });
+  const m = mate(text), base = t.entries.length, id = `r${base}`;
+  Object.assign(t, { state: "running", queued: [text], next: [], at: new Date().toISOString() });
+  const steps: [number, () => void][] = [
+    [400, () => (t.queued!.shift(), put({ type: "message", role: "user", name: ME, parts: [{ mediaType: "text/plain", text }] }), hear({ type: "RUN_STARTED" } as S["RunEvent"]))],
+    ...m.calls.flatMap(([name, args], i): [number, () => void][] => [
+      [500, () => (put({ type: "function_call", callId: `${id}-${i}`, name, arguments: JSON.stringify(args) }), hear({ type: "STEP_STARTED", stepName: name } as S["RunEvent"]))],
+      [900, () => (put({ type: "function_call_output", callId: `${id}-${i}`, output: "" }), hear({ type: "STEP_FINISHED", stepName: name } as S["RunEvent"]))],
+    ]),
+    [200, () => hear({ type: "TEXT_MESSAGE_START", messageId: id, role: "assistant" } as S["RunEvent"])],
+    ...(m.says.match(/(\S+\s*){1,3}/g) ?? []).map((delta): [number, () => void] => [60, () => hear({ type: "TEXT_MESSAGE_CONTENT", messageId: id, delta } as S["RunEvent"])]),
+  ];
+  const next = () => {
+    if (t.state !== "running") return;
+    const s = steps.shift();
+    if (s) return void setTimeout(() => t.state === "running" && (s[1](), next()), s[0]);
+    if (m.says) put({ type: "message", role: "assistant", parts: [{ mediaType: "text/plain", text: m.says }] });
+    const more = t.queued!.shift();
+    Object.assign(t, { state: m.fails ? "failed" : "done", next: m.next, at: new Date().toISOString() });
+    hear({ type: "TEXT_MESSAGE_END", messageId: id } as S["RunEvent"]);
+    hear({ type: m.fails ? "RUN_ERROR" : "RUN_FINISHED" } as S["RunEvent"]);
+    if (more) answerOwn(t, more, hear);
+  };
+  next();
+}

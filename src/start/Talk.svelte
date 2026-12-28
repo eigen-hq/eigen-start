@@ -62,7 +62,7 @@
   const waits = $derived(!!t?.proposal && !t.proposal.ended && !t.proposal.sent && !c?.busy);
   const todos = $derived((t?.todos ?? []).filter((d) => d.state === "open"));
   const rights = $derived((t?.rights ?? []).filter((r) => r.state === "open"));
-  const more = $derived(!c || c.busy || c.asks.length || waits || c.closed ? [] : (t?.answer?.followUps ?? []).slice(0, 3));
+  const more = $derived(!c || c.busy || c.asks.length || waits || c.closed ? [] : c.more);
   const at = $derived(c?.now?.outcome?.kind === "answer" ? c.now.outcome.seq : undefined);
   const mine = $derived(t?.ratings?.find((r) => r.at === at));
   let why = $state(""), asksWhy = $state(false);
@@ -110,7 +110,7 @@
           {#if c.trail.done.length || c.trail.now}<ul class="now">{#each c.trail.done.slice(-4) as x, i}{@render step(x, i)}{/each}{#if c.trail.now}{@render step(c.trail.now, 4, true)}{/if}</ul>{/if}
           {#if c.heard.text}<Prose text={c.heard.text} leads={ui.w.leads} />{/if}
           {#if held}<p>{held}</p>{/if}
-          <span class="wait">{#if !held}{@render dots()}{:else if solves}<a class="b p" href={new URL("ai", own as string).href}>{w.talk.halted.look}</a>{/if}{#if !c.closed}<button class="lk" onclick={() => doing(c.stop())}>{w.talk.stop}</button>{/if}</span>
+          <span class="wait">{#if !held}{@render dots()}{:else if solves}<a class="b p" href={new URL("ai", own as string).href}>{w.talk.halted.look}</a>{/if}{#if !c.closed}<button class="lk" onclick={() => doing(c.stop().then((unread) => (ui.q ||= unread)))}>{w.talk.stop}</button>{/if}</span>
         </div>
       {:else}
         <div class="tk-a" class:came={!first}>
@@ -139,14 +139,16 @@
           {#if c.trail.done.length}
             <details class="how"><summary>{w.talk.how}<Icon name="caret" size={12} /></summary><ul>{#each c.trail.done as x, i}{@render step(x, i)}{/each}</ul></details>
           {/if}
-          {#if at !== undefined}
+          {#if at !== undefined || (c.own && c.words)}
             <div class="acts">
               <button class="stp" title={w.talk.copy} aria-label={w.talk.copy} onclick={() => copy(c.words)}><Icon name="copy" size={16} /></button>
+              {#if at !== undefined}
               <button class="stp" title={w.talk.helped} aria-label={w.talk.helped} aria-pressed={mine?.rating === "up"} onclick={() => doing(c.rate(at, mine?.rating === "up" ? "" : "up").then(() => ((asksWhy = false), ui.smile())))}><Icon name="good" size={16} /></button>
               <button class="stp" title={w.talk.not} aria-label={w.talk.not} aria-pressed={mine?.rating === "down"} onclick={() => doing(c.rate(at, mine?.rating === "down" ? "" : "down").then(() => (asksWhy = mine?.rating === "down")))}><Icon name="bad" size={16} /></button>
+              {/if}
               {#if t.finishedAt}<small>{ago(t.finishedAt)}</small>{/if}
             </div>
-            {#if asksWhy}
+            {#if asksWhy && at !== undefined}
               <form class="why" onsubmit={(e) => { e.preventDefault(); const x = why.trim(); if (!x) return; asksWhy = false; why = ""; void doing(c.rate(at, "down", x)); void send(x); }}>
                 <input type="text" bind:value={why} placeholder={w.talk.offHint} aria-label={w.talk.off} /><button class="b" disabled={!why.trim()}>{w.talk.offGo}</button>
               </form>

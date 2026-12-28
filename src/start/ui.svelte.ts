@@ -11,6 +11,7 @@ import { lang, w } from "../lib/words/index.ts";
 import type { Logo } from "@cell/ui/logos";
 import type { Mood } from "@cell/ui/mascot";
 import { begin, Conversation } from "./conversation.svelte.ts";
+import { beginOwn, isOwn, OwnConversation } from "./own.svelte.ts";
 import { find, fold, item, type Item } from "./shelf.ts";
 import { title } from "./computers.ts";
 import type { Wait } from "./waits.ts";
@@ -263,7 +264,7 @@ export class Ui {
   /** What one could ask, as far as there is an app for it. */
   ideas = $derived.by(() => {
     const has = new Set(this.w.apps.flatMap((a) => a.capabilities.map((c) => c.capability as string)));
-    return (this.w.first || !this.w.apps.length ? w.start.firsts : w.start.asks).filter(([, , , need]) => !need || has.has(need)).slice(0, 5);
+    return (this.w.mate ? w.start.mates : this.w.first || !this.w.apps.length ? w.start.firsts : w.start.asks).filter(([, , , need]) => !need || has.has(need)).slice(0, 5);
   });
 
   submit = () => {
@@ -330,21 +331,22 @@ export class Ui {
     this.pending = { text };
     this.sending = text;
     try {
-      const name = await begin(text);
+      const name = await (this.w.mate ? beginOwn(text) : begin(text));
       // They went on to something else meanwhile: it is in the list.
       if (this.pending?.text === text && this.mode === "talk") {
         await this.show(name);
         this.note();
       }
-      void this.w.readTalks();
+      void this.w[isOwn(name) ? "readChats" : "readTalks"]();
     } catch (error) {
+      void this.w.readOwn(); // it may have been paused elsewhere: then the next word goes to the agent
       if (this.pending?.text === text) this.pending = { text, error };
     } finally {
       this.sending = "";
     }
   };
   private async show(name: string) {
-    const c = new Conversation(name, this.w.label);
+    const c = isOwn(name) ? new OwnConversation(name, this.w.label, () => void this.w.readChats().then(() => this.conversation === c && this.seeTalk(name))) : new Conversation(name, this.w.label);
     const stop = c.start();
     this.conversation = c;
     this.talk = name;
@@ -352,6 +354,11 @@ export class Ui {
     this.end = () => (stop(), (this.w.onTask = () => {}));
     await c.load();
     if (this.conversation === c) this.pending = null;
+  }
+  /** What came of it is no news to who has it open. */
+  private seeTalk(id: string) {
+    const t = this.w.talks.find((x) => x.id === id);
+    if (t) this.w.see(`${t.id}:${t.at}`);
   }
   private end: (() => void) | undefined;
   private leaveTalk() {
@@ -362,8 +369,7 @@ export class Ui {
     this.pending = null;
   }
   open = (id: string, note = true) => {
-    const t = this.w.talks.find((x) => x.id === id);
-    if (t) this.w.see(`${t.id}:${t.at}`);
+    this.seeTalk(id);
     const put = () => {
       if (this.mode === "hits") this.q = ""; // what they looked for is no message to anybody
       this.set("work", "talk");

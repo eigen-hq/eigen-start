@@ -15,7 +15,7 @@
   const s = $derived(ui.w), r = $derived(s.requests.find((x) => x.id === ui.talk));
   const e = $derived(ui.entry), app = $derived(e?.app ? s.item(e.app) : undefined);
   // Where the agent is at it, a person can still take over.
-  const human = $derived(s.ai && ui.mode === "talk" && !!ui.conversation?.t && !ui.conversation.closed && !ui.conversation.busy);
+  const human = $derived(s.ai && ui.mode === "talk" && !!ui.conversation?.t && !ui.conversation.own && !ui.conversation.closed && !ui.conversation.busy);
 </script>
 
 <div class="lft">
@@ -28,6 +28,7 @@
       {#if s.ai}
         <h1>{s.first ? w.start.first : w.start.title}</h1><p>{w.start.sub}</p>
         <div class="hits" id="hits" role="listbox" aria-label={w.start.sub}>{#each ui.ideas as [icon, text, sub], i}<button class="hit" id="hit-{i}" style:--i={i} aria-selected={i === ui.sel} role="option" tabindex="-1" onclick={() => ui.ask(text)}><span class="ic0"><Icon name={icon as "ai"} size={20} /></span><span><b>{text}</b><small>{sub}</small></span></button>{/each}</div>
+        {#if s.asleep}<a class="hit mate" href={s.asleep.page}><span class="ic0"><Icon name="user" size={20} /></span><span><b>{s.asleep.title}</b><small>{s.asleep.why}</small></span></a>{/if}
       {:else}<h1>{w.start.quiet}</h1><p>{w.start.quietSub}</p>{/if}
     </div>
   {:else if ui.mode === "hits"}<Hits {ui} />

@@ -149,3 +149,6 @@ main { outline: 0; }
 .s-lap[data-device="phone"][data-view="tell"] .say { opacity: 0; pointer-events: none; }
 .s-lap .rw > .two { display: flex; flex: none; align-items: center; gap: 0.375rem; }
 .s-lap .wo { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.25rem; padding: 0.75rem 0.75rem 0.75rem 1rem; border-radius: 1.125rem; background: var(--shade); font-size: 0.875rem; line-height: 1.4; } .s-lap .wo .b { flex: none; height: 2.75rem; }
+/* Their own assistant, below what one could ask: to turn on, or what keeps it. */
+.s-lap .hit.mate { margin: 0.5rem -0.75rem 0; color: inherit; }
+.s-lap[data-device="phone"] .hit.mate { margin-inline: -0.5rem; }

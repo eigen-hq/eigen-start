@@ -67,3 +67,11 @@ tryMyNotices
 listMySessions
 endMySession
 endMySessions
+# their own assistant in the cell
+getMyAssistant
+listMyTalks
+startMyTalk
+getMyTalk
+replyMyTalk
+stopMyTalk
+streamMyTalk

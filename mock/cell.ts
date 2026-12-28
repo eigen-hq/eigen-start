@@ -6,7 +6,7 @@ import type { components } from "../src/lib/api/schema";
 export type S = components["schemas"];
 type Cap = S["AppJob"]["capability"];
 
-export const scenes = ["normal", "first", "many", "two", "broken", "update", "empty", "nodev", "noai", "guest"] as const;
+export const scenes = ["normal", "first", "many", "two", "broken", "update", "empty", "nodev", "noai", "guest", "mate", "asleep"] as const;
 export type Scene = (typeof scenes)[number];
 
 export const ME = "lena.kraemer";
@@ -38,6 +38,9 @@ export type Cell = {
   places: S["MySession"][];
   mail: S["MyMailAddress"];
   assistants: S["Assistant"][];
+  /** Their own assistant in the cell, and what they said to it. */
+  own: S["MyAssistant"];
+  chats: (S["MyTalk"] & { entries: S["TranscriptEntry"][] })[];
   /** The other companies they switch to. */
   companies: S["MyCompany"][];
   entries: S["ContextEntry"][];
@@ -191,6 +194,14 @@ function waits(now: number, host: string, scene: Scene): S["InboxItem"][] {
   ];
 }
 
+const chat = (now: number, id: string, title: string, asked: string, ago: number, answer: string, next: string[]): Cell["chats"][number] => ({
+  id, title, at: iso(now - ago), state: "done", next,
+  entries: [
+    { seq: 0, at: iso(now - ago - 40_000), item: { type: "message", role: "user", name: ME, parts: [{ mediaType: "text/plain", text: asked }] } },
+    { seq: 1, at: iso(now - ago), item: { type: "message", role: "assistant", parts: [{ mediaType: "text/plain", text: answer }] } },
+  ],
+});
+
 export function cell(scene: Scene, now: number, host: string): Cell {
   const a = apps(host), guest = scene === "guest", first = scene === "first", ai = scene !== "noai" && !guest;
   const day = scene === "normal" || scene === "two" || scene === "broken" || scene === "update" || scene === "nodev" || scene === "many";
@@ -221,6 +232,12 @@ export function cell(scene: Scene, now: number, host: string): Cell {
       ]),
     ],
     mail: { address: guest ? "carla@steuer-neumann.example" : "lena@krume.example", mailbox: guest ? undefined : "lena.kraemer@krume.example", sendsMail: true, makesMailboxes: true },
+    own: {
+      state: scene === "mate" ? "running" : scene === "asleep" ? "signedOut" : "off", ...((scene === "mate" || scene === "asleep") && { name: "Mika", app: "assistant-lena", since: iso(now - 20 * DAY) }),
+      ...(scene === "asleep" && { why: "Dein Passwort ist neu. Melde Mika einmal wieder an, dann geht es weiter." }), ...(scene === "empty" && { unavailable: "Noch kein Mailserver." }),
+      paused: false, limit: 5, maxLimit: 5, spent: 1.2, reached: false, currency: "EUR", quietFrom: "20:00", quietTo: "07:00", timeZone: "Europe/Berlin", software: "", memory: "400 MB", changing: false, page: `${host}/mock-app/console`,
+    },
+    chats: scene === "mate" ? [chat(now, "talk-brandt0000000001", "Antwort an Familie Brandt", "Entwirf eine Antwort an Familie Brandt", 5 * HOUR, "Der Entwurf liegt in deinem Postfach. Ich habe 80 Törtchen bis 11 Uhr zugesagt, wie du es mit Murat besprochen hast.", ["Schick sie ab", "Mach sie kürzer"])] : [],
     assistants: scene === "many" ? [{ id: "a1", name: "Claude", since: iso(now - 12 * DAY) }] : [],
     companies: scene === "many" ? [company("Rösterei Nord", "roesterei-nord.example")] : [],
     entries: guest ? [] : entries(now, host).filter((e) => !e.app || shelf.some((x) => x.name === e.app)),

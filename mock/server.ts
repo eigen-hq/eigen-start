@@ -6,7 +6,7 @@
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Plugin } from "vite";
-import { goOn, run } from "./agent.ts";
+import { answerOwn, goOn, run } from "./agent.ts";
 import { blank, cell, company, GERMAN, joined, ME, newRequest, scenes, type Cell, type S, type Scene, type Talk } from "./cell.ts";
 
 const day = new Map<string, Cell>();
@@ -36,6 +36,7 @@ const moved = (t: Talk) => events.forEach((r) => sse(r, { type: "MODIFIED", kind
 const go = (c: Cell, t: Talk, text: string) => run(c, t, text, () => moved(t), (e) => streams.get(t.name)?.forEach((r) => sse(r, e)));
 const req = ({ c, id }: Call) => c.requests.find((r) => r.id === id) ?? (() => { throw gone(); })();
 const dev = ({ c, id }: Call) => c.devices.devices.find((d) => d.id === id) ?? (() => { throw gone(); })();
+const own = ({ c, id }: Call) => c.chats.find((t) => t.id === id) ?? (() => { throw gone(); })();
 const now = () => new Date().toISOString();
 /** The platform's word that something about somebody's apps or requests moved. */
 const tell = (what: "apps" | "requests") => events.forEach((r) => sse(r, { type: "MODIFIED", kind: "Workplace", name: what }));
@@ -175,6 +176,22 @@ const routes: Record<string, (x: Call) => unknown> = {
     return companies(c);
   },
   "DELETE me/companies/*": ({ c, id }) => ((c.companies = c.companies.filter((x) => x.domain !== id)), companies(c)),
+  "GET me/assistant": ({ c }) => c.own,
+  "GET me/assistant/talks": ({ c }) => c.chats.map(({ entries: _, ...t }) => t).sort((a, b) => b.at.localeCompare(a.at)),
+  "POST me/assistant/talks": ({ c, body }) => {
+    const text = String(body.text), t: Cell["chats"][number] = { id: `talk-${Date.now().toString(36).padStart(16, "0")}`, title: text.slice(0, 60), at: now(), state: "running", entries: [] };
+    c.chats.unshift(t);
+    answerOwn(t, text, (e) => streams.get(t.id)?.forEach((r) => sse(r, e)));
+    return t;
+  },
+  "GET me/assistant/talks/*": (x) => own(x),
+  "POST me/assistant/talks/*/messages": (x) => {
+    const t = own(x), text = String(x.body.text);
+    if (t.state === "running") (t.queued ??= []).push(text);
+    else answerOwn(t, text, (e) => streams.get(t.id)?.forEach((r) => sse(r, e)));
+    return t;
+  },
+  "POST me/assistant/talks/*/stop": (x) => Object.assign(own(x), { state: "stopped", queued: [], at: now() }),
   "GET me/assistants": ({ c }) => c.assistants,
   "DELETE me/assistants/*": ({ c, id }) => void (c.assistants = c.assistants.filter((a) => a.id !== id)),
 };
@@ -273,7 +290,7 @@ export function mock(): Plugin {
         if (p === "/v0/events" || p.endsWith("/stream")) {
           res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
           res.write(": connected\n\n");
-          const set = p === "/v0/events" ? events : (streams.get(parts[1]!) ?? streams.set(parts[1]!, new Set()).get(parts[1]!)!);
+          const of = parts[parts[0] === "me" ? 3 : 1]!, set = p === "/v0/events" ? events : (streams.get(of) ?? streams.set(of, new Set()).get(of)!);
           set.add(res);
           return void r.on("close", () => set.delete(res));
         }
@@ -282,11 +299,13 @@ export function mock(): Plugin {
           res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${c.caller.username}-data.zip"` });
           return void res.end(Buffer.from([0x50, 0x4b, 5, 6, ...Array<number>(18).fill(0)]));
         }
-        const keys = [parts.join("/"), parts.map((x, i) => (i === (parts[0] === "me" ? (parts[1] === "sign-in" ? 3 : 2) : 1) || ((parts[2] === "ratings" || parts[2] === "tools") && i === 3) ? "*" : x)).join("/")];
+        // Where in the address the thing itself stands.
+        const which = parts[0] !== "me" ? 1 : parts[1] === "sign-in" || (parts[1] === "assistant" && parts[2] === "talks") ? 3 : 2;
+        const keys = [parts.join("/"), parts.map((x, i) => (i === which || ((parts[2] === "ratings" || parts[2] === "tools") && i === 3) ? "*" : x)).join("/")];
         const f = keys.map((k) => routes[`${r.method} ${k}`]).find(Boolean);
         try {
           if (!f) throw new Refusal(501, "not-in-mock", `The mock does not play ${r.method} ${p}`);
-          const out = await f({ c, id: parts[parts[0] === "me" ? (parts[1] === "sign-in" ? 3 : 2) : 1] ?? "", at: parts[3] ?? "", q: url.searchParams, body: await read(r), de: /^de/.test(r.headers["accept-language"] ?? "") });
+          const out = await f({ c, id: parts[which] ?? "", at: parts[3] ?? "", q: url.searchParams, body: await read(r), de: /^de/.test(r.headers["accept-language"] ?? "") });
           res.statusCode = out === undefined ? 204 : 200;
           if (out === undefined) return void res.end();
           res.setHeader("Content-Type", "application/json");

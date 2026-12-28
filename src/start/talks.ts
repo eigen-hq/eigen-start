@@ -10,7 +10,7 @@ import { isOpen, type Request } from "./shelf.ts";
 export type Task = Schemas["Task"];
 export type Promised = Schemas["Promise"];
 
-export type Talk = { id: string; kind: "task" | "request"; title: string; st: "run" | "later" | "wait" | "done" | "failed" | "stopped"; when: string; at: number };
+export type Talk = { id: string; kind: "task" | "request" | "own"; title: string; st: "run" | "later" | "wait" | "done" | "failed" | "stopped"; when: string; at: number };
 export type Later = { id: string; task: string; title: string; when: string; released: boolean };
 
 /** The start of a text as a title: whole words, no line breaks. */
@@ -57,14 +57,20 @@ export function asked(r: Request): string {
   return r.kind === "share" ? w.request.share(app) : r.kind === "access" ? w.request.for(app) : r.what ? w.request.app(r.what) : w.request.for(app);
 }
 
+/** One with their own assistant. */
+export function talkOfOwn(c: Schemas["MyTalk"]): Talk {
+  const st = c.state === "running" ? "run" : c.state;
+  return { id: c.id, kind: "own", title: short(c.title), st, when: st === "run" ? w.state.run : st === "failed" ? w.state.failed : ago(c.at), at: new Date(c.at).getTime() };
+}
+
 export function talkOfRequest(r: Request): Talk {
   const st = r.state === "question" ? "wait" : isOpen(r) ? "run" : "done";
   const when = r.state === "question" ? w.app.question : r.state === "setup" || r.state === "approved" ? w.app.new : isOpen(r) ? w.app.ask : ago(r.changedAt);
   return { id: r.id, kind: "request", title: w.request.title(r.app?.title ?? r.title), st, when, at: new Date(r.changedAt).getTime() };
 }
 
-export function talks(tasks: Task[], requests: Request[], username: string): Talk[] {
-  return [...tasks.filter((t) => theirs(t, username)).map(talkOf), ...requests.map(talkOfRequest)].sort((a, b) => b.at - a.at);
+export function talks(tasks: Task[], requests: Request[], username: string, own: Schemas["MyTalk"][] = []): Talk[] {
+  return [...own.map(talkOfOwn), ...tasks.filter((t) => theirs(t, username)).map(talkOf), ...requests.map(talkOfRequest)].sort((a, b) => b.at - a.at);
 }
 
 /** Open promises, the soonest first; one just let go of stays, so it can be taken back. */

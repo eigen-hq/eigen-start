@@ -21,7 +21,7 @@ export function look(tool: string, args: string, label: (app: string) => string)
   }
   const name = camel(tool);
   // One call that makes another: what counts is the one it makes.
-  if (name === "callOperation" && typeof v.operation === "string") return look(v.operation, JSON.stringify(Object.assign({}, v.body, v.query, v.path)), label);
+  if ((name === "callOperation" || name === "readOperation") && typeof v.operation === "string") return look(v.operation, JSON.stringify(Object.assign({}, v.body, v.query, v.path)), label);
   const known = w.steps.known[name];
   if (known) return { app: "", did: known[0], now: known[1] };
   const app = str(v.app) || str(v.name), a = app ? label(app) : "";
