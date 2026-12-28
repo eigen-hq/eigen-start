@@ -65,6 +65,7 @@ const stops: Stop[] = [
   { scene: "mate", path: "/ask" },
   { scene: "mate", path: "/me" },
   { scene: "mate", path: "/", what: "an answer of their own assistant", scope: ".s-lap", open: ask("Was muss ich heute wissen?", (p) => p.getByRole("button", { name: "Bereite mich auf 14 Uhr vor" }).waitFor({ timeout: 15_000 })) },
+  { scene: "mate", path: "/screen", what: "the screen of their own assistant", scope: ".mirror", open: (p) => p.locator(".mirror canvas").waitFor() },
   { scene: "many", path: "/", what: "an answer that waits for an admin", scope: ".s-lap", open: ask("Wie viele Urlaubstage habe ich noch?", (p) => p.getByRole("link", { name: "In der Console ansehen" }).waitFor({ timeout: 15_000 })) },
   { scene: "normal", path: "/", what: "an answer", scope: ".s-lap", open: ask("Wann arbeite ich nächste Woche?", (p) => p.locator(".acts").waitFor({ timeout: 15_000 })) },
 ];

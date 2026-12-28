@@ -26,6 +26,8 @@ export class Conversation {
 
   /** With their own assistant, not with the agent of the cell. */
   readonly own: boolean = false;
+  /** It is at other conversations and begins with this one after them. */
+  waits = $state(false);
   readonly name: string;
   private label: (app: string) => string;
   constructor(name: string, label: (app: string) => string) {
@@ -53,6 +55,8 @@ export class Conversation {
   next = $derived([...(this.unread ? [this.unread.text] : []), ...(this.busy ? (this.t?.queued ?? []).map((x) => x.text) : [])]);
   /** What the agent did in the last turn, and what it is at. */
   trail = $derived.by(() => trail(this.now?.steps ?? [], this.label));
+  /** Their own assistant works with its browser: there is a screen to watch. */
+  screen = $derived(this.own && (this.now?.steps ?? []).some((s) => s.kind === "call" && /^(browser|computer)_/.test(s.name)));
   asks = $derived(this.t?.phase === "WaitingForInput" && this.now?.outcome?.kind === "ask" ? this.now.outcome.options : []);
   closed = $derived(!!this.t?.replyClosed || !!this.t?.readOnly);
   /** The agent's words of the last turn. */

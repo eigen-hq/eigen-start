@@ -137,6 +137,7 @@
   }
 
   function keys(e: KeyboardEvent) {
+    if (ui.watching) return; // the keys are for the screen over the page
     const a = document.activeElement, field = !!a?.matches("input, textarea");
     if (e.key === "Escape") {
       if (ui.menu) return void (ui.menu = null);
@@ -258,3 +259,5 @@
   </div>
   {#if ui.entering}<Enter {ui} />{/if}
 </div>
+<!-- Beside the page, not in it: a press there is none here. -->
+{#if ui.watching}{#await import("./Screen.svelte") then { default: Screen }}<Screen {ui} />{/await}{/if}

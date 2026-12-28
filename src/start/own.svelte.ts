@@ -60,6 +60,7 @@ export class OwnConversation extends Conversation {
       queued: (c.queued ?? []).map((text) => ({ by: "", at: c.at, text })),
       ...(c.next?.length && { answer: { summary: "", followUps: c.next } }),
     } as unknown as Task;
+    this.waits = !!c.waits;
     this.entries = (c.entries ?? []).filter((e) => e.item.type !== "function_call" || !ASIDE.has(e.item.name ?? ""));
     if (ran && !this.busy) this.ended();
   }

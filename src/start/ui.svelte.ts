@@ -71,6 +71,8 @@ export class Ui {
   spinning = $state(false);
   /** The edge and the back show the computer as locked only once the lid is down. */
   leaving = $state(false);
+  /** The screen of their own assistant shows over the page. */
+  watching = $state(false);
   /** How the agent looks for a moment. */
   passing = $state<Mood | "">("");
   listening = $state(false);
@@ -139,9 +141,26 @@ export class Ui {
   arrive = (path = location.pathname) => {
     const [, a = "", b = ""] = path.split("/").map(decodeURIComponent);
     if (this.w.guest && !["", "waiting", "me"].includes(a)) return this.set("home");
+    // The screen over the page went, and what is under it is where they were.
+    const was = this.watching;
+    this.watching = a === "screen" && !!this.w.mate;
+    if (was && path === this.path) return;
+    if (this.watching) return;
     if (a === "ask") return b ? this.open(b, false) : this.set("work", "start");
     if (a === "computer" && (this.w.mine || this.w.kind === "none")) return (this.dev = b || (this.w.mine?.id ?? "new")), this.set("back");
     this.set(a === "apps" ? "all" : a === "waiting" ? "inbox" : a === "me" ? "me" : a === "phone" ? (this.phone ? "tell" : "mob") : "home");
+  };
+
+  /** Shows the screen of their own assistant; back, or its cross, leads to where they were. */
+  watch = () => {
+    if (!this.w.mate) return;
+    this.watching = true;
+    history.pushState({ over: true }, "", "/screen");
+  };
+  unwatch = () => {
+    this.watching = false;
+    if ((history.state as { over?: boolean } | null)?.over) history.back();
+    else history.replaceState(null, "", this.path);
   };
 
   private set(v: View, mode: Mode = "start") {
