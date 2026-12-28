@@ -16,7 +16,7 @@ const whose = (req: IncomingMessage) => `${/(?:^|; )day=([\w-]+)/.exec(req.heade
 const sse = (res: ServerResponse, e: object) => res.write(`data: ${JSON.stringify(e)}\n\n`);
 
 const idToken = (name: string, at = 0) => `mock.${Buffer.from(JSON.stringify({ name, sub: name, auth_time: at })).toString("base64url")}.mock`;
-const tokens = (name: string) => JSON.stringify({ access: "mock", idToken: idToken(name), expires: 8.64e15, obtained: 0 });
+const tokens = (name: string) => JSON.stringify({ access: "mock", idToken: idToken(name), expires: 8.64e15 });
 
 class Refusal extends Error {
   readonly status: number;

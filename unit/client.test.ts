@@ -16,8 +16,11 @@ test("a sign-in that ended leads to the login and back with what was typed; one 
       return takes ? Response.json({ username: "lena" }) : new Response(JSON.stringify({ error: "Your sign-in ran out", code: "signed-out" }), { status: 401, headers: json });
     },
   });
-  store.set("start.tokens", JSON.stringify({ access: "a", idToken: "", expires: Date.now() + 300_000, obtained: Date.now() }));
+  store.set("start.login", JSON.stringify({ verifier: "v", state: "s", back: "/ask" }));
   const auth = await import("../src/lib/api/auth.ts"), { api } = await import("../src/lib/api/client.ts");
+  Object.assign(location, { search: "?code=c&state=s" });
+  await auth.finishSignIn();
+  Object.assign(location, { search: "" });
 
   // Never taken: another login would only bring the same answer.
   takes = false;
@@ -59,7 +62,7 @@ test("what a page will read is asked for once, before it knows who is there; a n
   const { api, early, late } = await import("../src/lib/api/client.ts");
   early(["/v0/me/apps"]);
   assert.deepEqual(asked, [], "nobody is signed in yet");
-  store.set("start.tokens", JSON.stringify({ access: "a", idToken: "", expires: Date.now() + 300_000, obtained: Date.now() }));
+  store.set("start.tokens", JSON.stringify({ access: "a", idToken: "", expires: Date.now() + 300_000 }));
   no = new Set(["/v0/me/devices"]);
   early(["/v0/me/apps", "/v0/me/devices", "/v0/tasks"]);
   assert.deepEqual((await api.GET("/v0/me/apps")).data, { of: "/v0/me/apps" });
