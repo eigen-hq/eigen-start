@@ -352,7 +352,9 @@ export class Ui {
     this.talk = name;
     this.w.onTask = (n) => (!n || n === name) && c.moved();
     this.end = () => (stop(), (this.w.onTask = () => {}));
-    await c.load();
+    // A read that a newer one overtook brings nothing: what they asked stays until the conversation shows it.
+    do await c.load();
+    while (this.conversation === c && !c.t && !c.failed);
     if (this.conversation === c) this.pending = null;
   }
   /** What came of it is no news to who has it open. */

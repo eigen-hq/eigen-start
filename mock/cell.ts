@@ -237,7 +237,7 @@ export function cell(scene: Scene, now: number, host: string): Cell {
       ...(scene === "asleep" && { why: "Dein Passwort ist neu. Melde Mika einmal wieder an, dann geht es weiter." }), ...(scene === "empty" && { unavailable: "Noch kein Mailserver." }),
       paused: false, limit: 5, maxLimit: 5, spent: 1.2, reached: false, currency: "EUR", quietFrom: "20:00", quietTo: "07:00", timeZone: "Europe/Berlin", software: "", memory: "400 MB", changing: false, page: `${host}/mock-app/console`,
     },
-    tools: { tools: [], offers: [{ name: "notion", title: "Notion" }, { name: "figma", title: "Figma" }, { name: "gmail", title: "Gmail", login: "google" }] } as S["MyTools"],
+    tools: { tools: [], offers: [{ name: "notion", title: "Notion" }, { name: "gmail", title: "Gmail", login: "google" }] } as S["MyTools"],
     chats: scene === "mate" ? [chat(now, "talk-brandt0000000001", "Antwort an Familie Brandt", "Entwirf eine Antwort an Familie Brandt", 5 * HOUR, "Der Entwurf liegt in deinem Postfach. Ich habe 80 Törtchen bis 11 Uhr zugesagt, wie du es mit Murat besprochen hast.", ["Schick sie ab", "Mach sie kürzer"])] : [],
     assistants: scene === "many" ? [{ id: "a1", name: "Claude", since: iso(now - 12 * DAY) }] : [],
     companies: scene === "many" ? [company("Rösterei Nord", "roesterei-nord.example")] : [],

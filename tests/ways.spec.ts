@@ -251,6 +251,7 @@ test("talks with their own assistant: a press goes on, stop ends it, and the lis
   await line(page).fill("Was muss ich heute wissen?");
   await line(page).press("Enter");
   await expect(page).toHaveURL(/\/ask\/talk-/);
+  await expect(main.locator(".tk-q")).toHaveText(/Was muss ich heute wissen\?/); // one bubble, from the first moment
   await expect(main).toContainText("Um 14 Uhr triffst du Familie Brandt.", { timeout: 15_000 });
   await expect(main.locator(".tk-q")).toContainText("Was muss ich heute wissen?");
   await page.getByRole("button", { name: "Entwirf die Antwort an Hartmann" }).click();

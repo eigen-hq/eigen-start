@@ -102,7 +102,7 @@
         {#if turn.outcome}<div class="tk-a"><h2 class="vh">{w.talk.answer}</h2><Prose text={turn.outcome.text} leads={ui.w.leads} /></div>{/if}
       {/each}
       {#if c.now?.from}{#if c.now.from.news}<p class="tk-n">{news(c.now.from.text)}</p>{:else}{@render q(c.now.from.first ? t.input : c.now.from.text, c.now.from.platform)}{/if}
-      {:else if !c.past.length}{@render q(t.input)}{/if}
+      {:else if !c.past.length && t.input}{@render q(t.input)}{/if}
       {#each [...c.next, ...c.sent.filter((s) => !c.next.includes(s))] as text, i (i)}{@render q(text)}{/each}
 
       {#if c.busy}
