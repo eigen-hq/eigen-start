@@ -1,13 +1,14 @@
 <script lang="ts">
   // An agent's prose with its marks and links (see prose.ts): no HTML.
   import { prose, type Block, type Inline, type Leads } from "./prose.ts";
-  let { text, leads }: { text: string; leads?: Leads } = $props();
-  const all = $derived(prose(text, leads));
+  import Icon from "@cell/ui/Icon.svelte";
+  let { text, leads, onfile }: { text: string; leads?: Leads; /** One's own assistant wrote it: its sources are links, its files come with a press. */ onfile?: (name: string) => void } = $props();
+  const all = $derived(prose(text, leads, !!onfile));
 </script>
 
 {#snippet line(parts: Inline[])}
   <!-- one line on purpose: whitespace between the tags would show in the text -->
-  {#each parts as x, i (i)}{#if x.t === "text"}{x.v}{:else if x.t === "bold"}<strong>{@render line(x.parts)}</strong>{:else if x.t === "code"}<code>{x.v}</code>{:else}<a class="lk" href={x.href}>{x.v}</a>{/if}{/each}
+  {#each parts as x, i (i)}{#if x.t === "text"}{x.v}{:else if x.t === "bold"}<strong>{@render line(x.parts)}</strong>{:else if x.t === "code"}<code>{x.v}</code>{:else if x.t === "file"}<button type="button" class="file" onclick={() => onfile?.(x.name)}><Icon name="clip" size={16} />{x.v}</button>{:else if x.site !== undefined}<a class="lk" href={x.href} target="_blank" rel="noopener noreferrer">{x.v}</a>{#if x.site}<small>{" "}{x.site}</small>{/if}{:else}<a class="lk" href={x.href}>{x.v}</a>{/if}{/each}
 {/snippet}
 
 {#snippet draw(blocks: Block[])}
@@ -34,5 +35,8 @@
   th, td { padding: 7px 20px 7px 0; border-bottom: 1px solid var(--hl2); text-align: left; vertical-align: top; }
   th { color: var(--mute); font-size: 13px; font-weight: 500; }
   tr:last-child td { border-bottom: 0; }
+  small { color: var(--mute); font-size: 0.8em; }
+  .file { display: inline-flex; align-items: center; gap: 0.45em; max-width: 100%; margin: 0.15em 0; padding: 0.4em 0.8em; border-radius: 0.8em; background: var(--shade); font: inherit; font-weight: 500; text-align: left; vertical-align: middle; overflow-wrap: anywhere; }
+  .file:hover { background: var(--shade-h); }
   code { padding: 0.05em 0.35em; border-radius: 5px; background: var(--shade); font: inherit; font-size: 0.92em; white-space: pre-wrap; }
 </style>

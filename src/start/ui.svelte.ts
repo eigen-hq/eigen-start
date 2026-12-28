@@ -11,7 +11,7 @@ import { lang, w } from "../lib/words/index.ts";
 import type { Logo } from "@cell/ui/logos";
 import type { Mood } from "@cell/ui/mascot";
 import { begin, Conversation } from "./conversation.svelte.ts";
-import { beginOwn, isOwn, OwnConversation } from "./own.svelte.ts";
+import { beginOwn, FILE, FILES, give, isOwn, OwnConversation } from "./own.svelte.ts";
 import { find, fold, item, type Item } from "./shelf.ts";
 import { title } from "./computers.ts";
 import type { Wait } from "./waits.ts";
@@ -55,7 +55,7 @@ export class Ui {
   /** The conversation or request that shows. */
   talk = $state("");
   /** Asked just now, while the conversation does not exist yet. */
-  pending = $state<{ text: string; error?: unknown } | null>(null);
+  pending = $state<{ text: string; files: string[]; error?: unknown } | null>(null);
   conversation = $state.raw<Conversation | null>(null);
   entry = $state.raw<Entry | null>(null);
   /** The computer whose back shows; "new" for one more. */
@@ -86,6 +86,45 @@ export class Ui {
   }
   /** On its way to the platform right now. */
   private sending = "";
+  /** What goes along with the next words to their own assistant; kept: the name it has there. */
+  files = $state.raw<{ id: number; name: string; kept?: string }[]>([]);
+  /** The line speaks with their own assistant, which takes files. */
+  takes = $derived.by(() => !!this.w.mate && (this.view !== "work" || this.mode !== "talk" || !!this.conversation?.own));
+  private giving = new Set<Promise<void>>();
+  private nth = 0;
+  attach = async (all: Iterable<File>) => {
+    const l = [...all];
+    if (!l.length || !this.takes) return;
+    if (this.view !== "work") await this.go("work", "start");
+    for (const f of l) {
+      if (this.files.length >= FILES) return this.oops(new Error(w.line.many(FILES)));
+      if (f.size > FILE << 20) {
+        this.oops(new Error(w.line.large(f.name, FILE)));
+        continue;
+      }
+      const one = { id: ++this.nth, name: f.name };
+      this.files = [...this.files, one];
+      const p: Promise<void> = give(f)
+        .then((kept) => void (this.files = this.files.map((x) => (x.id === one.id ? { ...x, kept } : x))))
+        .catch((e: unknown) => (this.detach(one.id), this.oops(e)))
+        .finally(() => this.giving.delete(p));
+      this.giving.add(p);
+    }
+    void this.focus();
+  };
+  detach = (id: number) => void (this.files = this.files.filter((x) => x.id !== id));
+  /** With files: once all of them are there. */
+  private async sendAlong(text: string) {
+    const was = this.files.length;
+    await Promise.all(this.giving);
+    // One did not arrive, and they read why: what they wrote waits for them.
+    if (this.files.length < was || !this.takes) return;
+    const names = this.files.map((x) => x.kept!);
+    this.files = [];
+    this.q = "";
+    if (this.view === "work" && this.mode === "talk") await this.say(text, names);
+    else await this.ask(text, names);
+  }
 
   /** What the conversation or request that shows is about. */
   about = $derived.by(() => this.w.talks.find((t) => t.id === this.talk)?.title ?? this.conversation?.first ?? this.pending?.text ?? "");
@@ -269,6 +308,7 @@ export class Ui {
 
   submit = () => {
     const text = this.q.trim();
+    if (this.files.length && this.takes) return void this.sendAlong(text);
     if (!text) return;
     if (this.view === "work" && this.mode === "talk") {
       this.q = "";
@@ -323,15 +363,15 @@ export class Ui {
 
   /* ---- Conversations ---- */
 
-  ask = async (text: string) => {
+  ask = async (text: string, files: string[] = []) => {
     this.q = "";
     await this.go("work", "talk");
     this.leaveTalk();
     this.w.see("hello");
-    this.pending = { text };
+    this.pending = { text, files };
     this.sending = text;
     try {
-      const name = await (this.w.mate ? beginOwn(text) : begin(text));
+      const name = await (this.w.mate ? beginOwn(text, files) : begin(text));
       // They went on to something else meanwhile: it is in the list.
       if (this.pending?.text === text && this.mode === "talk") {
         await this.show(name);
@@ -340,7 +380,7 @@ export class Ui {
       void this.w[isOwn(name) ? "readChats" : "readTalks"]();
     } catch (error) {
       void this.w.readOwn(); // it may have been paused elsewhere: then the next word goes to the agent
-      if (this.pending?.text === text) this.pending = { text, error };
+      if (this.pending?.text === text) this.pending = { text, files, error };
     } finally {
       this.sending = "";
     }
@@ -386,13 +426,13 @@ export class Ui {
     else put();
   };
   fresh = () => (void this.go("work", "start"), this.focus());
-  say = async (text: string) => {
+  say = async (text: string, files: string[] = []) => {
     const r = this.w.requests.find((x) => x.id === this.talk);
     this.sending = text;
     try {
       if (r) await this.w.answer(r.id, text);
-      else if (this.conversation && !this.conversation.closed) await this.conversation.reply(text);
-      else await this.ask(text);
+      else if (this.conversation && !this.conversation.closed) await this.conversation.reply(text, undefined, files);
+      else await this.ask(text, files);
     } catch (e) {
       this.q ||= text;
       this.oops(e);

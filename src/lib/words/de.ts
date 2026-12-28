@@ -140,6 +140,11 @@ export const de = {
     send: "Los",
     speak: "Sprechen",
     stop: "Fertig gesprochen",
+    attach: "Datei anhängen",
+    coming: "wird hochgeladen",
+    without: (name: string) => `${name} weglassen`,
+    large: (name: string, mb: number) => `${name} ist zu groß. Höchstens ${mb} MB pro Datei.`,
+    many: (n: number) => `Höchstens ${n} Dateien auf einmal.`,
   },
   start: {
     title: "Was brauchst du?",
