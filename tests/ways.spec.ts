@@ -272,6 +272,9 @@ test("talks with their own assistant: a press goes on, stop ends it, and the lis
 test("offers to turn on their own assistant, and says what keeps it", async ({ page }) => {
   await page.goto("/ask?scene=normal");
   await expect(page.getByRole("link", { name: /^Schalte deinen Assistenten ein/ })).toBeVisible();
+  await page.goto("/ask?scene=mate");
+  await expect(line(page)).toHaveAttribute("placeholder", "Frag Mika");
+  await expect(page.getByRole("link", { name: /^Verbinde deine Tools/ })).toHaveAttribute("href", /#tools$/);
   await page.goto("/ask?scene=asleep");
   await expect(page.getByRole("link", { name: /^Mika ist abgemeldet/ })).toBeVisible();
   // What they write meanwhile goes to the agent.
