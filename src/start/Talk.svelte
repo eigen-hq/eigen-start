@@ -12,7 +12,7 @@
   import { newsOf, said } from "../lib/said.ts";
   import { w } from "../lib/words/index.ts";
   import Proposal from "./Proposal.svelte";
-  import { take } from "./own.svelte.ts";
+  import { pictured, take } from "./own.svelte.ts";
   import { haltedBy, short } from "./talks.ts";
   import { still, type Ui } from "./ui.svelte.ts";
 
@@ -71,6 +71,7 @@
   const send = (text: string) => ui.say(text);
   const doing = (p: Promise<unknown>) => p.catch((e: unknown) => ui.oops(e));
   // What their own assistant wrote may name files of its own and its sources.
+  const onpicture = $derived(c?.own ? pictured : undefined);
   const onfile = $derived(c?.own ? (name: string) => doing(take(name)) : undefined);
   const onscreen = $derived(c?.own ? ui.watch : undefined);
   async function copy(text: string) {
@@ -96,14 +97,14 @@
 <div class="tk">
   <h1 class="vh">{ui.about}</h1>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <div class="tk-th" role="region" aria-label={w.talk.here} tabindex="0" bind:this={box} onscroll={scrolled}>
+  <div class="tk-th" role="region" aria-label={w.talk.here} tabindex="0" bind:this={box} onscroll={scrolled} onloadcapture={() => box && low && box.scrollTo({ top: box.scrollHeight })}>
     {#if ui.pending}
       {@render q(ui.pending.text, false, ui.pending.files)}
       {#if ui.pending.error}{@const { text, files } = ui.pending}{@render error(ui.pending.error, () => ui.ask(text, files))}{:else}<div class="tk-a">{@render dots()}</div>{/if}
     {:else if c && t}
       {#each c.past as turn, i (i)}
         {#if turn.from}{#if turn.from.news}<p class="tk-n">{news(turn.from.text)}</p>{:else}{@render q(turn.from.first ? t.input : turn.from.text, turn.from.platform, turn.from.files.map((f) => f.name))}{/if}{/if}
-        {#if turn.outcome}<div class="tk-a"><h2 class="vh">{w.talk.answer}</h2><Prose text={turn.outcome.text} leads={ui.w.leads} {onfile} {onscreen} /></div>{/if}
+        {#if turn.outcome}<div class="tk-a"><h2 class="vh">{w.talk.answer}</h2><Prose text={turn.outcome.text} leads={ui.w.leads} {onfile} {onpicture} {onscreen} /></div>{/if}
       {/each}
       {#if c.now?.from}{#if c.now.from.news}<p class="tk-n">{news(c.now.from.text)}</p>{:else}{@render q(c.now.from.first ? t.input : c.now.from.text, c.now.from.platform, c.now.from.files.map((f) => f.name))}{/if}
       {:else if !c.past.length && t.input}{@render q(t.input)}{/if}
@@ -112,14 +113,14 @@
       {#if c.busy}
         <div class="tk-a">
           {#if c.trail.done.length || c.trail.now}<ul class="now">{#each c.trail.done.slice(-4) as x, i}{@render step(x, i)}{/each}{#if c.trail.now}{@render step(c.trail.now, 4, true)}{/if}</ul>{/if}
-          {#if c.heard.text}<Prose text={c.heard.text} leads={ui.w.leads} {onfile} {onscreen} />{/if}
+          {#if c.heard.text}<Prose text={c.heard.text} leads={ui.w.leads} {onfile} {onpicture} {onscreen} />{/if}
           {#if held}<p>{held}</p>{:else if c.waits}<p>{w.talk.waits}</p>{/if}
           <span class="wait">{#if !held}{@render dots()}{:else if solves}<a class="b p" href={new URL("ai", own as string).href}>{w.talk.halted.look}</a>{/if}{#if c.screen}<button class="b" onclick={ui.watch}><Icon name="eye" size={16} />{w.screen.watch}</button>{/if}{#if !c.closed}<button class="lk" onclick={() => doing(c.stop().then((unread) => (ui.q ||= unread)))}>{w.talk.stop}</button>{/if}</span>
         </div>
       {:else}
         <div class="tk-a" class:came={!first}>
           <h2 class="vh">{w.talk.answer}</h2>
-          {#if c.words}<Prose text={c.words} leads={ui.w.leads} {onfile} {onscreen} />
+          {#if c.words}<Prose text={c.words} leads={ui.w.leads} {onfile} {onpicture} {onscreen} />
           {:else if t.stopped}<p>{w.talk.stopped}</p>
           {:else if t.phase === "Failed"}<p>{w.talk.failed}</p>{/if}
 

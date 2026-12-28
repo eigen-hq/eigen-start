@@ -4,6 +4,7 @@
 // sign-in. ?scene=first shows another day (cell.ts, scenes); every load with
 // it starts that day anew, signed in. Each browser has a bakery of its own.
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Plugin } from "vite";
 import { answerOwn, goOn, run } from "./agent.ts";
@@ -334,6 +335,10 @@ export function mock(): Plugin {
         if (p === "/mock-on") {
           goOn(c);
           return void res.end("On.");
+        }
+        if (/^\/v0\/me\/assistant\/files\/.*\.png$/.test(p)) {
+          res.setHeader("Content-Type", "application/octet-stream");
+          return void res.end(readFileSync(new URL("chart.png", import.meta.url)));
         }
         if (p.startsWith("/mock-file/")) {
           c.joins = 1;

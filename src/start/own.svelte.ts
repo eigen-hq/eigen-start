@@ -127,11 +127,23 @@ export const FILE = 9, FILES = 8;
 /** Gives their assistant a file for the next message; the name it keeps it by. */
 export const give = async (f: File): Promise<string> =>
   must(await api.POST("/v0/me/assistant/files", { params: { query: { name: f.name } }, body: f as never, bodySerializer: (b: unknown) => b as Blob, headers: { "Content-Type": "application/octet-stream" } })).name;
+/** One of its files. */
+const fetched = async (name: string): Promise<Blob> => must(await api.GET("/v0/me/assistant/files/{name}", { params: { path: { name } }, parseAs: "blob" })) as unknown as Blob;
+const pictures = new Map<string, Promise<Blob>>();
+/** A picture among them, fetched once: an answer is drawn anew when it is done. */
+export function pictured(name: string): Promise<Blob> {
+  const had = pictures.get(name);
+  if (had) return had;
+  const got = fetched(name);
+  pictures.set(name, got);
+  got.catch(() => pictures.delete(name));
+  return got;
+}
 /** Takes one of its files into their downloads. */
 export async function take(name: string): Promise<void> {
-  const r = await api.GET("/v0/me/assistant/files/{name}", { params: { path: { name } }, parseAs: "blob" });
+  const file = await fetched(name);
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(must(r) as unknown as Blob);
+  a.href = URL.createObjectURL(file);
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
