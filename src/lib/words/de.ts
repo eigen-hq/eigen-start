@@ -238,7 +238,7 @@ export const de = {
     how: "So bin ich vorgegangen",
     sources: "Im Netz gelesen",
     stop: "Anhalten",
-    waits: "Ich arbeite gerade an zwei anderen Gesprächen. Danach bist du hier dran.",
+    waits: "Ich arbeite gerade an anderen Gesprächen. Danach bist du hier dran.",
     stopped: "Angehalten. Schreib einfach weiter, dann mache ich weiter.",
     failed: "Das hat nicht geklappt. Schreib mir noch einmal, dann versuche ich es anders.",
     failedWhy: "Das hat nicht geklappt.",
