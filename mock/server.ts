@@ -252,7 +252,7 @@ const routes: Record<string, (x: Call) => unknown> = {
   },
   "DELETE me/assistant/work/*": ({ c, id }) => void (c.work = c.work.filter((y) => y.id !== id)),
   "GET me/assistant/figures": ({ c }) => c.figures,
-  "PATCH me/assistant/figures": ({ c, body }) => Object.assign(c.figures, body, body.set !== undefined && { own: "" }),
+  "PATCH me/assistant/figures": ({ c, body: { feasts, ...body } }) => Object.assign(c.figures, body, body.set !== undefined && { own: "" }, feasts && { feasts: c.figures.feasts.map((f) => ({ ...f, wanted: (feasts as Record<string, boolean>)[f.name] ?? f.wanted })) }),
   "POST me/assistant/figures": ({ c, q, body, de }) => figure(c, q, body.raw as Buffer, de),
   "DELETE me/assistant/figures/*": ({ c, id }) => void ((c.figures.figures = c.figures.figures.filter((f) => f.id !== id)), c.figures.own === id && (c.figures.own = "")),
   "POST me/assistant/figures/*/retry": ({ c, id }) => lives(c, Object.assign(fig(c, id), { state: "making" as const, why: undefined })),

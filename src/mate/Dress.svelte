@@ -8,6 +8,7 @@
   import { figure, HUES, KINDS, type Hue } from "./figures/figure.svelte.ts";
   import { owns } from "./figures/own.svelte.ts";
   import type { Kind } from "./figures/rig.ts";
+  import Feasts from "./Feasts.svelte";
   import Make from "./Make.svelte";
   import Newborn from "./Newborn.svelte";
   import Tricks from "./Tricks.svelte";
@@ -34,11 +35,12 @@
 
 <div class="dress">
   <div class="figs" bind:this={row} role="radiogroup" aria-label={m.figure.title}>
-    {#each KINDS as k (k)}<label><input type="radio" name={group} checked={is(k)} onchange={() => take(k)} /><span class="fig"><Buddy kind={k} size={84} mood={is(k) ? "hello" : "neutral"} look /><b>{m.figure.kinds[k]}</b></span></label>{/each}
-    {#each owns.list as f (f.id)}<label><input type="radio" name={group} checked={!making && own?.id === f.id} onchange={() => wear(f.id)} /><span class="fig">{#if f.state === "ready"}<Buddy own={f} size={84} mood={!making && own?.id === f.id ? "hello" : "neutral"} />{:else}<Newborn {f} size={84} />{/if}<b>{f.state === "making" ? m.figure.own.making : f.name || m.figure.own.make}</b></span></label>{/each}
+    {#each KINDS as k (k)}<label><input type="radio" name={group} checked={is(k)} onchange={() => take(k)} /><span class="fig"><Buddy kind={k} size={84} mood={is(k) ? "hello" : "neutral"} look festive={is(k)} /><b>{m.figure.kinds[k]}</b></span></label>{/each}
+    {#each owns.list as f (f.id)}<label><input type="radio" name={group} checked={!making && own?.id === f.id} onchange={() => wear(f.id)} /><span class="fig">{#if f.state === "ready"}<Buddy own={f} size={84} mood={!making && own?.id === f.id ? "hello" : "neutral"} festive={!making && own?.id === f.id} />{:else}<Newborn {f} size={84} />{/if}<b>{f.state === "making" ? m.figure.own.making : f.name || m.figure.own.make}</b></span></label>{/each}
     <button class="fig plus" aria-expanded={making} onclick={() => (making = !making)}><span><Icon name="plus" size={26} /></span><b>{m.figure.own.make}</b></button>
   </div>
   {#if making}<Make {d} ondone={(f) => (making = false, at = f.id)} />
   {:else if own}<Tricks {d} f={own} />
   {:else if figure.kind !== "face"}<div class="hues" role="radiogroup" aria-label={m.figure.hue}>{#each hues as h (h)}<label title={m.figure.hues[h]}><input type="radio" name={`${group}-hue`} aria-label={m.figure.hues[h]} checked={figure.hue === h} onchange={() => void figure.set({ hue: h }).catch(d.oops)} /><i style:--hue={HUES[h]}></i></label>{/each}</div>{/if}
+  {#if !making}<Feasts {d} />{/if}
 </div>

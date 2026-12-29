@@ -3,6 +3,7 @@
   // makes it jump, a hand over it pleases it, and a large one can be carried.
   import Mascot from "@cell/ui/Mascot.svelte";
   import type { Mood } from "@cell/ui/mascot";
+  import Festive from "./Festive.svelte";
   import Mine, { type Moves } from "./figures/Mine.svelte";
   import Model from "./figures/Model.svelte";
   import { owns, type Own } from "./figures/own.svelte.ts";
@@ -10,7 +11,7 @@
   import { MODELS } from "./figures/models.ts";
   import { figure, HUES } from "./figures/figure.svelte.ts";
   import { stills, type Kind } from "./figures/rig.ts";
-  let { mood = "neutral", size = 40, kind, own, still = false, show = "", look = false, cheers = 0 }: { mood?: Mood; size?: number; kind?: Kind; /** One of their own in place of the one it wears. */ own?: Own; still?: boolean; /** One thing it does, at once. */ show?: string; look?: boolean; /** Counts what there is to be glad about. */ cheers?: number } = $props();
+  let { mood = "neutral", size = 40, kind, own, still = false, show = "", look = false, cheers = 0, festive = false }: { mood?: Mood; size?: number; kind?: Kind; /** One of their own in place of the one it wears. */ own?: Own; still?: boolean; /** One thing it does, at once. */ show?: string; look?: boolean; /** Counts what there is to be glad about. */ cheers?: number; /** With what stands beside it around a feast. */ festive?: boolean } = $props();
   const is = $derived(kind ?? figure.kind), id = $props.id();
   const mine = $derived(own ?? (kind ? null : owns.worn));
   let box = $state<HTMLElement>();
@@ -56,4 +57,5 @@
   {#if mine && !owns.dark.includes(mine.id)}{#key mine.id}<Mine f={mine} state={stateOf(mood)} {size} {still} {show} {look} hue={HUES[figure.hue]} onready={(f) => (body = f)} />{/key}
   {:else if is === "face"}<Mascot {mood} size={size * 0.86} {look} />
   {:else}{#key is}<Model src={MODELS[is].src} poster={MODELS[is].picture(figure.hue)} state={stateOf(mood)} {size} hue={HUES[figure.hue]} onready={(f) => (body = f)} />{/key}{/if}
+  {#if festive}<Festive />{/if}
 </span>

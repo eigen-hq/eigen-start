@@ -113,7 +113,7 @@
 <div class="today" bind:this={page} role="region" aria-label={m.nav.today} tabindex="0">
   <div class="tcol">
     <header class="hey">
-      <div class="stage"><Buddy {mood} size={d.phone ? 132 : 176} look cheers={d.cheers} show={d.trick} />
+      <div class="stage"><Buddy {mood} size={d.phone ? 132 : 176} look cheers={d.cheers} show={d.trick} festive />
         <button class="ib brush" aria-expanded={dressing} aria-label={m.figure.title} title={m.figure.title} onclick={() => (dressing = !dressing)}><Icon name="palette" size={18} /></button></div>
       <div class="tells"><p>{w.hello(new Date().getHours(), d.first).replace(/\.$/, "")}</p>{#key born || says}<h2 in:fly={{ y: 10, duration: ms(420), easing: backOut }}>{born || (dressing ? m.figure.ask(d.name) : says)}</h2>{/key}</div>
     </header>

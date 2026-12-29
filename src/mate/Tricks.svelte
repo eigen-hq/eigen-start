@@ -12,7 +12,7 @@
   const step = $derived(f.still && f.still !== "source" ? 1 : 0);
   let wish = $state("");
   const ideas = $derived(t.ideas.filter((i) => !extras.some((s) => s.wish === i)).slice(0, d.phone ? 2 : 3));
-  const what = (s: Own["scenes"][number]) => s.wish || t.season[s.season!] || s.season!;
+  const what = (s: Own["scenes"][number]) => s.wish || m.figure.feasts.names[s.season!] || s.season!;
   const learn = (text: string) => {
     if (!text.trim()) return;
     wish = "";
@@ -32,7 +32,6 @@
       {#if extras.length}<h4>{t.does}</h4><ul>{#each extras as s (s.name)}<li class:soon={s.state === "making"} class:bad={s.state === "failed"} title={s.why}>{#if s.state === "making"}<i class="run"></i>{:else if s.state === "ready" && s.now}<button class="see" onclick={() => (d.trick = "", queueMicrotask(() => (d.trick = s.name)))}>{what(s)}</button>{/if}{#if s.state !== "ready" || !s.now}<span>{what(s)}</span>{/if}<button class="ib" aria-label={t.unwish(what(s))} title={t.unwish(what(s))} onclick={() => void owns.unwish(f.id, s.name).catch(d.oops)}><Icon name="x" size={14} /></button></li>{/each}</ul>{/if}
       <form onsubmit={(e) => (e.preventDefault(), learn(wish))}><input type="text" maxlength="300" bind:value={wish} aria-label={t.wish} placeholder={t.wish} disabled={!owns.all?.canMake} />{#if wish.trim()}<button class="b p">{t.add}</button>{/if}</form>
       {#if owns.all?.canMake}<div class="hint">{#each ideas as i (i)}<button onclick={() => learn(i)}>{i}</button>{/each}</div>{:else}<small>{owns.all?.cannotWhy}</small>{/if}
-      <div class="line"><span>{t.seasons}</span><button class="sw" role="switch" aria-checked={owns.all?.seasons} aria-label={t.seasons} onclick={() => void owns.choose({ seasons: !owns.all?.seasons }).catch(d.oops)}></button></div>
     {/if}
     <div class="end"><Sure label={t.remove} sure={t.sure} onsure={remove} /></div>
   </div>

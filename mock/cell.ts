@@ -4,6 +4,9 @@
 import type { components } from "../src/lib/api/schema";
 import type { Work } from "../src/mate/work.svelte.ts";
 
+/** As internal/feasts of the platform has them, as they come in a year. */
+const FEASTS = ["new-year", "christmas-orthodox", "lunar-new-year", "carnival", "holi", "nowruz", "easter", "easter-orthodox", "songkran", "midsummer", "eid-al-fitr", "eid-al-adha", "rosh-hashanah", "mid-autumn", "diwali", "halloween", "day-of-the-dead", "thanksgiving", "hanukkah", "christmas"];
+
 export type S = components["schemas"];
 type Cap = S["AppJob"]["capability"];
 
@@ -286,7 +289,7 @@ export function cell(scene: Scene, now: number, host: string): Cell {
       paused: false, limit: 5, maxLimit: 5, spent: 1.2, reached: false, currency: "EUR", quietFrom: "20:00", quietTo: "07:00", timeZone: "Europe/Berlin", software: "", memory: "400 MB", changing: false, desk: `${host.replace("localhost", "assistant.localhost")}`, page: `${host}/mock-app/console`,
     },
     tools: { tools: [], offers: [{ name: "notion", title: "Notion", for: "notes" }, { name: "linear", title: "Linear", for: "tasks" }, { name: "slack", title: "Slack", login: "google", for: "chat" }, { name: "airtable", title: "Airtable", for: "data" }, { name: "todoist", title: "Todoist", for: "tasks" }, { name: "miro", title: "Miro", for: "design" }, { name: "clickup", title: "ClickUp", for: "tasks" }, { name: "calendly", title: "Calendly", for: "calendar" }, { name: "mailchimp", title: "Mailchimp", for: "marketing" }, { name: "attio", title: "Attio", for: "customers" }, { name: "fireflies", title: "Fireflies", for: "meetings" }, { name: "deepl", title: "DeepL", for: "texts" }, { name: "webflow", title: "Webflow", for: "websites" }, { name: "zapier", title: "Zapier", for: "automation" }, { name: "gitlab", title: "GitLab", for: "software" }, { name: "gmail", title: "Gmail", login: "google", for: "mail" }, { name: "google-calendar", title: "Google Calendar", login: "google", for: "calendar" }] } as S["MyTools"],
-    figures: { seasons: true, canMake: true, figures: [] },
+    figures: { seasons: true, feasts: FEASTS.map((name) => ({ name, wanted: ["new-year", "carnival", "easter", "halloween", "christmas"].includes(name), now: name === "christmas" })), canMake: true, figures: [] },
     ...(scene === "mate" ? keeps(now) : { files: [], remembers: [], skills: [], routines: [], work: [] }),
     chats: scene === "mate" ? [chat(now, "talk-0self00000000001", "Weber kommt erst um 16 Uhr", "", 20 * 60_000, "Herr Weber hat euer Treffen von 14 auf 16 Uhr verschoben. Die Zusage liegt in deinen Entwürfen, dein Kalender passt.", []), chat(now, "talk-brandt0000000001", "Antwort an Familie Brandt", "Entwirf eine Antwort an Familie Brandt", 5 * HOUR, "Der Entwurf liegt in deinem Postfach. Ich habe 80 Törtchen bis 11 Uhr zugesagt, wie du es mit Murat besprochen hast.", ["Schick sie ab", "Mach sie kürzer"]),
       chat(now, "talk-umsatz0000000001", "Umsatz bis April als Diagramm", "Mach mir ein Diagramm vom Umsatz bis April", 26 * HOUR, "Der April war mit 17.300 € der beste Monat, 22 % über dem Februar.\n\n[Umsatz bis April](files/Umsatz%20bis%20April.png)", ["Als PDF für die Steuerberaterin"]),
