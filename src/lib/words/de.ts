@@ -177,6 +177,7 @@ export const de = {
       paused: (name: string) => [`${name} ist pausiert`, "Wieder starten"],
       signedOut: (name: string) => [`${name} ist abgemeldet`, "Wieder anmelden"],
       reached: (name: string) => [`${name} hat das Limit für diesen Monat aufgebraucht`, "Limit ansehen"],
+      waiting: (name: string) => [`${name} wartet auf Platz`, "Ansehen"],
       other: (name: string) => [`${name} antwortet gerade nicht`, "Ansehen"],
     },
     firsts: [

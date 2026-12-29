@@ -162,6 +162,7 @@ export const en: Words = {
       paused: (name) => [`${name} is paused`, "Start again"],
       signedOut: (name) => [`${name} is signed out`, "Sign in again"],
       reached: (name) => [`${name} has used up this month's limit`, "See the limit"],
+      waiting: (name) => [`${name} is waiting for room`, "Have a look"],
       other: (name) => [`${name} does not answer right now`, "Have a look"],
     },
     firsts: [
