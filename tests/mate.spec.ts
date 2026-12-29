@@ -36,6 +36,7 @@ test("one says yes, no or something else to what it wants to do, and picks its f
   await page.getByRole("button", { name: "Aussehen" }).click();
   await page.getByRole("radio", { name: "Flausch" }).check({ force: true });
   await page.getByRole("button", { name: "Fertig", exact: true }).click();
+  await expect(page.locator(".hey .model :is(img, canvas)").first()).toBeVisible(); // its picture, or itself where it can be drawn
   const card = (title: string) => page.locator(".card").filter({ hasText: title }), mail = card("Café Anton"), runs = page.locator(".runs");
   await mail.getByRole("button", { name: /^Ändern/ }).click();
   await page.keyboard.type("Kürzer");

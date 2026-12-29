@@ -222,7 +222,7 @@ const keeps = (now: number): Pick<Cell, "files" | "remembers" | "skills" | "rout
   return {
     work: [
       { id: "w1", at: ago(12), state: "waits", title: "Erinnerung an das Café Anton", app: "gmail", yes: "Senden", asked: false, talk: "talk-0self00000000001", text: "Hallo Herr Anton,\n\ndie Rechnung 2025-118 über 340 € für die Brote im November ist noch offen. Können Sie sie diese Woche überweisen?\n\nFalls sie schon unterwegs ist, vergessen Sie diese Mail einfach.\n\nViele Grüße\nLena Krämer, Bäckerei Krume" },
-      { id: "w2", at: ago(48), state: "waits", title: "Herr Weber will auf 16 Uhr verschieben", app: "google-calendar", yes: "Zusagen", asked: false, text: "Dein Kalender ist um 16 Uhr frei. Murat ist auch noch da." },
+      { id: "w2", at: ago(48), state: "waits", title: "Herr Weber will auf 16 Uhr verschieben", app: "google-calendar", yes: "Zusagen", asked: false, again: new Date(Date.now() + 2 * 86_400_000).toISOString(), text: "Dein Kalender ist um 16 Uhr frei. Murat ist auch noch da." },
       { id: "w3", at: ago(2), state: "running", title: "Mehlpreise für Januar vergleichen", asked: true, now: { name: "webSearch", args: "{}" } },
       { id: "w4", at: ago(75), state: "done", title: "Vier Belege vom Wochenende abgelegt", app: "paperless", asked: false },
       { id: "w5", at: ago(130), state: "done", title: "Lieferung für Donnerstag bestätigt", text: "Mühle Hartmann, 600 kg", app: "gmail", asked: false },

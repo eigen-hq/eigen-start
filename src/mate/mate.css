@@ -8,11 +8,11 @@
 .bud .shade { fill: rgb(0 0 0 / 0.13); } .mate[data-tone="dark"] .bud .shade { fill: rgb(0 0 0 / 0.5); }
 .bud .s1 { stop-color: var(--c1); } .bud .s2 { stop-color: var(--c2); } .bud .s3 { stop-color: var(--c3); }
 .bud .rim { fill: none; stroke: rgb(255 255 255 / 0.35); stroke-width: 2; }
-.bud .drop { fill: var(--c2); } .bud .gl { fill: #fff; } .bud .white { fill: #fff; }
+.bud .drop { fill: var(--c2); } .bud .gl { fill: #fff; }
 .bud .eye { fill: #17181c; } .bud .mouth { fill: #17181c; stroke: #17181c; stroke-width: 3.6; stroke-linejoin: round; }
 .bud .lids { fill: none; stroke: #17181c; stroke-width: 4.5; stroke-linecap: round; } .bud .lids.lit { stroke: var(--c1); } .bud .lids.ink { stroke: var(--ink); }
 .bud .cheek { fill: oklch(0.72 0.17 12); }
-.bud .fur { fill: var(--c3); } .bud .fur2 { fill: var(--c2); } .bud .foot { fill: oklch(0.42 0.1 var(--hue)); }
+.bud .foot { fill: oklch(0.42 0.1 var(--hue)); }
 .bud .case { fill: var(--c2); } .bud .pane { fill: #14151a; } .bud .deck { fill: var(--c3); } .bud .keys { stroke: rgb(255 255 255 / 0.5); stroke-width: 2.4; stroke-dasharray: 5 3; }
 .bud .lit { fill: var(--c1); } .bud .mouth.lit { stroke: var(--c1); }
 .bud .limb { fill: none; stroke: oklch(0.42 0.1 var(--hue)); stroke-width: 6.5; stroke-linecap: round; } .bud .hand { fill: var(--c1); stroke: oklch(0.42 0.1 var(--hue)); stroke-width: 3; }
@@ -104,7 +104,7 @@ html, body, #app { height: 100%; } body { overflow: hidden; background: var(--bg
 .mate .card .top { display: flex; align-items: center; gap: 0.875rem; } .mate .card h3 { min-width: 0; font-size: 1.0625rem; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; } .mate .card h3 small { display: block; font-weight: 400; }
 .mate .sg { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 0.75rem; color: var(--ct); flex: none; } .mate .sg > svg { box-sizing: content-box; padding: 0.5625rem; border-radius: 0.75rem; background: color-mix(in oklch, var(--c2) 18%, transparent); }
 .mate .txt { margin-top: 0.875rem; padding: 0.875rem 1rem; border-radius: 1.125rem; background: var(--shade); font-size: 0.875rem; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; } .mate .txt.cut > p { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 9; line-clamp: 9; }
-.mate .all { margin: 0.375rem 1rem 0; font-size: 0.8125rem; font-weight: 500; color: var(--ct); } .mate .lk { display: inline-flex; align-items: center; gap: 0.375rem; margin: 0.75rem 1rem 0; font-size: 0.8125rem; font-weight: 500; color: var(--ct); }
+.mate .all { margin: 0.375rem 1rem 0; font-size: 0.8125rem; font-weight: 500; color: var(--ct); }  .mate .agn { display: flex; align-items: center; gap: 0.375rem; margin: 0.75rem 1rem 0; font-size: 0.8125rem; color: var(--mute); } .mate .lk { display: inline-flex; align-items: center; gap: 0.375rem; margin: 0.75rem 1rem 0; font-size: 0.8125rem; font-weight: 500; color: var(--ct); }
 .mate .card .bts, .mate .chg { display: flex; align-items: center; gap: 0.5rem; margin-top: 1rem; } .mate .card .b { height: 2.5rem; padding: 0 1.125rem; border-radius: 1.25rem; font-weight: 600; transition: transform var(--d2) var(--out), background var(--d1); } .mate .card .b:active { transform: scale(0.95); }
 .mate .card .go:hover { transform: translateY(-1px) scale(1.02); } .mate .card .no { background: none; box-shadow: none; color: var(--t2); } .mate .card .no:hover { background: var(--shade-h); color: var(--ink); } .mate .card .tk { margin-left: auto; align-self: flex-start; } .mate .chg input { flex: 1; min-width: 0; height: 2.5rem; }
 .mate .hd { padding: 0 0.75rem 0.375rem; font-size: 1rem; font-weight: 650; } .mate .tcol h4 { margin: 0; padding: 0.75rem 0.75rem 0.25rem; font-size: 0.75rem; font-weight: 500; color: var(--mute); } .mate .hd + h4 { padding-top: 0; }
