@@ -124,6 +124,7 @@
       {#each waits as x (x.id)}
         <li class="card" data-id={x.id} animate:flip={{ duration: ms(380), easing: cubicOut }} in:comes out:leaves={x.id}>
           <div class="top">{@render sign(x)}<h3>{x.title}<small>{x.asked ? ago(x.at) : `${m.today.self} | ${ago(x.at)}`}</small></h3>{#if x.talk}<button class="ib tk" aria-label={m.today.talk} title={m.today.talk} onclick={() => d.talk(x.talk!)}><Icon name="chat" size={18} /></button>{/if}</div>
+          {#if x.why}<p class="why">{x.why}</p>{/if}
           {#if x.text}<div class="txt" class:cut={!open.includes(x.id)}><p use:cuts={x.id}>{x.text}</p></div>{#if long[x.id] && !open.includes(x.id)}<button class="all" onclick={() => (open = [...open, x.id])}>{m.today.whole}</button>{/if}{/if}
           {#if x.link}<a class="lk" href={x.link.url} target="_blank" rel="noreferrer"><Icon name="open" size={14} />{x.link.title || new URL(x.link.url).hostname}</a>{/if}
           {#if x.again}<p class="agn"><Icon name="clock" size={14} />{m.today.again(due(x.again))}</p>{/if}

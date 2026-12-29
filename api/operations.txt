@@ -81,6 +81,7 @@ listMyTalks
 startMyTalk
 getMyTalk
 replyMyTalk
+answerMyTalk
 stopMyTalk
 streamMyTalk
 addAssistantFile

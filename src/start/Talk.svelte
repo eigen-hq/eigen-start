@@ -28,7 +28,7 @@
 
   // What moves in shows the end of it, unless the person reads further up.
   let box = $state<HTMLElement>(), low = true, first = $state(true);
-  const moved = $derived([c?.name, ui.pending?.text, c?.words, c?.heard.text, c?.trail.done.length, c?.next.length, c?.sent.length, t?.phase, t?.proposal?.step].join("|"));
+  const moved = $derived([c?.name, ui.pending?.text, c?.words, c?.heard.text, c?.trail.done.length, c?.next.length, c?.sent.length, t?.phase, t?.proposal?.step, c?.question?.id].join("|"));
   $effect(() => {
     void moved;
     if (box && (low || first)) box.scrollTo({ top: box.scrollHeight, behavior: still() || first ? "auto" : "smooth" });
@@ -145,6 +145,10 @@
           {#if rights.length}<p class="mute">{w.talk.waitsAdmin(ui.w.helper)}</p>{/if}
           {#if !waits && t.answer?.options?.length && !c.closed}
             <div class="opt">{#each t.answer.options as o, i (i)}<button onclick={() => send(o.title)}><span><b>{o.title}</b>{#if o.why}<small>{o.why}</small>{/if}</span>{#if o.recommended}<em>{w.talk.recommended}</em>{/if}</button>{/each}</div>
+          {/if}
+          {#if c.question}{@const [line, ...rest] = c.question.text.split("\n")}
+            <div class="job"><b>{line}</b>{#if rest.join("").trim()}<p class="ex">{rest.join("\n").trim()}</p>{/if}
+              <div class="bts"><button class="b p" onclick={() => doing(c.answer(true))}>{w.talk.proposed}</button><button class="b" onclick={() => doing(c.answer(false))}>{w.talk.reject}</button></div></div>
           {/if}
           {#if c.asks.length && !c.closed}<div class="bts">{#each c.asks as o, i (i)}<button class="b" class:p={i === 0} onclick={() => send(o)}>{o}</button>{/each}</div>{/if}
 

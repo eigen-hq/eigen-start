@@ -28,6 +28,8 @@ export class Conversation {
   readonly own: boolean = false;
   /** It is at other conversations and begins with this one after them. */
   waits = $state(false);
+  /** What an app asks before it does what their own assistant called for. */
+  question = $state.raw<Schemas["MyTalk"]["asks"] | null>(null);
   readonly name: string;
   private label: (app: string) => string;
   constructor(name: string, label: (app: string) => string) {
@@ -71,6 +73,9 @@ export class Conversation {
   first = $derived(this.t ? said(this.t.input).text : "");
   /** What they may want to say next, for one press. */
   more = $derived((this.t?.answer?.followUps ?? []).slice(0, 3));
+
+  /** Their yes or no to that. */
+  async answer(_yes: boolean): Promise<void> {}
 
   async load(): Promise<void> {
     const at = { params: { path: { name: this.name } } };

@@ -17,6 +17,8 @@ export type Work = {
   now?: { name: string; args: string };
   /** When it comes back to it by itself. */
   again?: string;
+  /** Why it is here again after a yes. */
+  why?: string;
 };
 export type Answer = { yes: boolean } | { text: string };
 

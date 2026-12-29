@@ -61,6 +61,7 @@ export class OwnConversation extends Conversation {
       ...(c.next?.length && { answer: { summary: "", followUps: c.next } }),
     } as unknown as Task;
     this.waits = !!c.waits;
+    this.question = c.asks ?? null;
     this.entries = (c.entries ?? []).filter((e) => e.item.type !== "function_call" || !ASIDE.has(e.item.name ?? ""));
     if (ran && !this.busy) this.ended();
   }
@@ -114,6 +115,17 @@ export class OwnConversation extends Conversation {
       this.told(must(await api.POST("/v0/me/assistant/talks/{id}/messages", { params: { path: { id: this.name } }, body: { text: words, files } })));
     } finally {
       this.sent = this.sent.filter((s) => s !== text);
+    }
+  }
+  override async answer(yes: boolean) {
+    const q = this.question;
+    if (!q) return;
+    this.question = null;
+    try {
+      this.told(must(await api.POST("/v0/me/assistant/talks/{id}/answer", { params: { path: { id: this.name } }, body: { id: q.id, yes } })));
+    } catch (e) {
+      this.moved();
+      throw e;
     }
   }
   override async stop() {
