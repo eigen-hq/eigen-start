@@ -49,6 +49,11 @@ const inbox = (c: Cell): S["Inbox"] => {
   return { count: items.length, items, later: c.waits.filter(off).map((i) => ({ ...i, later: c.later[i.id] })), unreached: c.unreached };
 };
 
+/** What waits first, then what runs, then what is done, the newest first. */
+const works = (c: Cell) => {
+  const chats = c.chats.filter((t) => t.state === "running").map((t) => ({ id: t.id, at: t.at, state: "running" as const, title: t.title, talk: t.id, asked: true })), order = ["waits", "running", "done"];
+  return [...c.work, ...chats].sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || b.at.localeCompare(a.at));
+};
 /** Which way the word in the morning takes, as the platform works it out. */
 const notices = (c: Cell): S["MyNotices"] => ({ ...c.notices, morning: c.prefs.morning === "off" ? "off" : c.notices.browsers.length ? "browsers" : "mail", hour: c.prefs.quietFrom === c.prefs.quietUntil ? 7 : Math.max(7, c.prefs.quietUntil) });
 const companies = (c: Cell): S["MyCompanies"] => ({ here: company(c.caller.outside?.company ?? c.place.company, "krume.example"), items: c.companies });
@@ -203,6 +208,18 @@ const routes: Record<string, (x: Call) => unknown> = {
   "GET me/assistant/files": ({ c }) => c.files,
   "DELETE me/assistant/files/*": ({ c, id }) => void (c.files = c.files.filter((f) => f.name !== id)),
   "PATCH me/assistant": ({ c, body }) => Object.assign(c.own, body, { state: (body.paused ?? c.own.paused) ? "paused" : "running" }),
+  "GET me/assistant/work": ({ c }) => ({ items: works(c) }),
+  "POST me/assistant/work/*/answer": ({ c, id, body }) => {
+    const x = c.work.find((y) => y.id === id);
+    if (!x) throw gone();
+    if (body.yes === false) c.work = c.work.filter((y) => y !== x);
+    else {
+      Object.assign(x, { state: "running", at: now(), now: { name: body.text ? "callAppTool" : "mailPerson", args: "{}" } });
+      setTimeout(() => Object.assign(x, body.text ? { state: "waits", text: String(x.text).split("\n\n").slice(0, 2).join("\n\n"), now: undefined } : { state: "done", at: now(), text: undefined, now: undefined }), 5000);
+    }
+    return x;
+  },
+  "DELETE me/assistant/work/*": ({ c, id }) => void (c.work = c.work.filter((y) => y.id !== id)),
   "GET me/assistant/notes": ({ c }) => c.remembers,
   "POST me/assistant/notes": ({ c, body }) => (c.remembers = [{ id: `n${Date.now()}`, about: "person", text: String(body.text) }, ...c.remembers]),
   "PATCH me/assistant/notes/*": ({ c, id, body }) => (c.remembers = c.remembers.map((n) => (n.id === id ? { ...n, id: `n${Date.now()}`, text: String(body.text) } : n))),
@@ -407,7 +424,7 @@ export function mock(): Plugin {
           return void res.end(Buffer.from([0x50, 0x4b, 5, 6, ...Array<number>(18).fill(0)]));
         }
         // Where in the address the thing itself stands.
-        const which = parts[0] !== "me" ? 1 : parts[1] === "sign-in" || (parts[1] === "assistant" && ["talks", "files", "screen", "notes", "skills", "routines"].includes(parts[2]!)) ? 3 : 2;
+        const which = parts[0] !== "me" ? 1 : parts[1] === "sign-in" || (parts[1] === "assistant" && ["talks", "files", "screen", "notes", "skills", "routines", "work"].includes(parts[2]!)) ? 3 : 2;
         const keys = [parts.join("/"), parts.map((x, i) => (i === which || ((parts[2] === "ratings" || parts[2] === "tools") && i === 3) ? "*" : x)).join("/")];
         const f = keys.map((k) => routes[`${r.method} ${k}`]).find(Boolean);
         try {

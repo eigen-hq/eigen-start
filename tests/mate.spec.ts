@@ -5,7 +5,7 @@ import { devices, expect, test, type Page } from "./walk.ts";
 
 const ON = "http://assistant.localhost:5220";
 test.use({ baseURL: ON });
-const line = (page: Page, name = "Frag Mika") => page.getByRole("textbox", { name });
+const line = (page: Page, name = "Schreib Mika") => page.getByRole("textbox", { name });
 const boxes = async (page: Page) => {
   await line(page).fill("Such mir günstige Tortenkartons, 200 Stück");
   await page.getByRole("button", { name: "Los" }).click();
@@ -29,6 +29,25 @@ test("one watches it work, reads what it brings, and finds it again", async ({ p
   await page.keyboard.type("umsatz");
   await page.getByRole("button", { name: /Umsatz bis April/ }).click();
   await expect(page.getByRole("img", { name: /Umsatz|April/ }).first()).toBeVisible();
+});
+
+test("one says yes, no or something else to what it wants to do, and picks its figure", async ({ page }) => {
+  await page.goto("/?scene=mate");
+  await page.getByRole("button", { name: "Aussehen" }).click();
+  await page.getByRole("radio", { name: "Flausch" }).check({ force: true });
+  await page.getByRole("button", { name: "Fertig", exact: true }).click();
+  const card = (title: string) => page.locator(".card").filter({ hasText: title }), mail = card("Café Anton"), runs = page.locator(".runs");
+  await mail.getByRole("button", { name: /^Ändern/ }).click();
+  await page.keyboard.type("Kürzer");
+  await page.keyboard.press("Enter");
+  await expect(runs.getByText("Café Anton")).toBeVisible();
+  await expect(mail).not.toContainText("Falls sie schon", { timeout: 15_000 }); // it comes back changed
+  await mail.getByRole("button", { name: /^Senden/ }).click();
+  await expect(page.locator(".dns").getByText("Café Anton")).toBeVisible({ timeout: 15_000 });
+  await card("Herr Weber").getByRole("button", { name: /^Ablehnen/ }).click();
+  await expect(page.locator(".card")).toHaveCount(0);
+  await page.goto("/settings");
+  await expect(page.getByRole("radio", { name: "Flausch" })).toBeChecked();
 });
 
 test("what it does by itself, keeps and remembers is theirs to change", async ({ page }) => {

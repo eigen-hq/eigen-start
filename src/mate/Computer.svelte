@@ -3,10 +3,10 @@
   // got there below, and the files of the conversation.
   import AppIcon from "@cell/ui/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import Mascot from "@cell/ui/Mascot.svelte";
   import { story, type Told } from "../lib/looking.ts";
   import { w } from "../lib/words/index.ts";
   import { m } from "../lib/words/mate.ts";
+  import Buddy from "./Buddy.svelte";
   import type { Desk } from "./desk.svelte.ts";
   import File from "./File.svelte";
   import Glance from "./Glance.svelte";
@@ -39,7 +39,7 @@
 
 <aside class="side" aria-label={m.computer.title(d.name)}>
   <div class="mach" class:busy class:live>
-    <div class="peep" aria-hidden="true"><Mascot mood={busy ? "think" : d.mood} size={72} look={!busy} /></div>
+    <div class="peep" aria-hidden="true"><Buddy mood={busy ? "think" : d.mood} size={84} look={!busy} /></div>
     <div class="lid">
       <div class="glass">
         {#if c}{#key c.name}<Glance on={live} name={d.name}><div class="wall">{#if app}<AppIcon title={app.label} mark={app.mark} size={44} />{/if}<p>{says}</p>{#if now?.about}<small>{now.about}</small>{/if}</div></Glance>{/key}

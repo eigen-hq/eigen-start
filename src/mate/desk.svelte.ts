@@ -14,6 +14,7 @@ import { m } from "../lib/words/mate.ts";
 import { beginOwn, FILE, FILES, give, OwnConversation } from "../start/own.svelte.ts";
 import { shelf, type Item } from "../start/shelf.ts";
 import { short } from "../start/talks.ts";
+import { answerWork, clearWork, readWork, type Answer, type Work } from "./work.svelte.ts";
 
 type S = Schemas;
 export type View = "home" | "talk" | "routines" | "files" | "memory" | "tools" | "settings";
@@ -31,6 +32,9 @@ export class Desk {
   voice = $state(false);
   start = "";
   chats = $state.raw<Chat[]>([]);
+  work = $state.raw<Work[] | null>(null);
+  /** Each yes is one more thing to be glad about. */
+  cheers = $state(0);
   routines = $state.raw<S["Routine"][] | null>(null);
   files = $state.raw<S["AssistantFile"][] | null>(null);
   notes = $state.raw<S["AssistantNote"][] | null>(null);
@@ -133,6 +137,7 @@ export class Desk {
       this.voice = !!place?.voice;
       help.who = place?.admins[0] ?? "";
       await this.readChats();
+      await this.readWork().catch(() => undefined);
       void this.readRoutines().catch(() => undefined);
     }
     this.arrive();
@@ -147,6 +152,35 @@ export class Desk {
     const l = must(await api.GET("/v0/me/assistant/talks"));
     this.chats = l.sort((a, b) => b.at.localeCompare(a.at));
   };
+  readWork = async () => {
+    if (!this.there()) return;
+    const n = this.answers, l = await readWork(this.chats);
+    // What they decided meanwhile is newer than what was on its way.
+    if (n === this.answers) this.work = l;
+  };
+  private answers = 0;
+  /** Decided at once on the page; what was refused comes back as it is. */
+  answer = async (x: Work, a: Answer) => {
+    const no = "yes" in a && !a.yes, was = this.work ?? [];
+    this.answers++;
+    this.work = no ? was.filter((y) => y.id !== x.id) : was.map((y) => (y.id === x.id ? { ...y, state: "running" } : y));
+    try {
+      const now = await answerWork(x.id, a);
+      if ("yes" in a && a.yes) this.cheers++;
+      if (!no) this.work = (this.work ?? []).map((y) => (y.id === x.id ? now : y));
+    } catch (e) {
+      this.oops(e);
+    }
+    this.answers++;
+    await this.look.run();
+  };
+  clear = async (x: Work) => {
+    this.answers++;
+    this.work = (this.work ?? []).filter((y) => y.id !== x.id);
+    await clearWork(x.id).catch(this.oops);
+    this.answers++;
+  };
+  waiting = $derived((this.work ?? []).filter((x) => x.state === "waits").length);
   readRoutines = async () => void (this.there() && (this.routines = must(await api.GET("/v0/me/assistant/routines"))));
   readFiles = async () => void (this.there() && (this.files = must(await api.GET("/v0/me/assistant/files"))));
   readMemory = async () => {
@@ -154,7 +188,7 @@ export class Desk {
     [this.notes, this.skills] = await Promise.all([api.GET("/v0/me/assistant/notes").then(must), api.GET("/v0/me/assistant/skills").then(must).catch(() => [])]);
   };
   readTools = async () => void (this.tools = must(await api.GET("/v0/me/tools")));
-  private reads: Partial<Record<View, () => Promise<unknown>>> = { routines: this.readRoutines, files: this.readFiles, memory: this.readMemory, tools: this.readTools, settings: this.readOwn, home: this.readRoutines };
+  private reads: Partial<Record<View, () => Promise<unknown>>> = { routines: this.readRoutines, files: this.readFiles, memory: this.readMemory, tools: this.readTools, settings: this.readOwn, home: () => Promise.all([this.readRoutines(), this.readWork()]) };
   read = async () => {
     this.failed = null;
     const at = this.view;
@@ -168,13 +202,14 @@ export class Desk {
   private end = () => {};
   private look = coalesce(async () => {
     await Promise.all([this.readOwn(), this.readChats()]).catch(() => undefined); // the next look finds it
+    await this.readWork().catch(() => undefined);
   });
   private keepCurrent() {
     if (!this.own) return;
     let last = Date.now();
     const seen = () => document.visibilityState === "visible";
     const t = setInterval(() => {
-      if (!seen() || Date.now() - last < (this.running.length || this.own?.state === "starting" ? 4000 : 20_000)) return;
+      if (!seen() || Date.now() - last < (this.running.length || this.work?.some((x) => x.state === "running") || this.own?.state === "starting" ? 4000 : 20_000)) return;
       last = Date.now();
       void this.look.run();
     }, 1000);

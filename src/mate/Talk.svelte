@@ -13,6 +13,8 @@
   import { m } from "../lib/words/mate.ts";
   import { pictured, read, take } from "../start/own.svelte.ts";
   import { short } from "../start/talks.ts";
+  import Buddy from "./Buddy.svelte";
+  import { untrack } from "svelte";
   import Composer from "./Composer.svelte";
   import type { Desk } from "./desk.svelte.ts";
   let { d }: { d: Desk } = $props();
@@ -36,17 +38,20 @@
   const scrolled = () => box && (low = box.scrollHeight - box.scrollTop - box.clientHeight < 90);
 
   // Whoever listens hears that it thinks and what came of it.
-  let was = { id: "", busy: false };
+  let was = { id: "", busy: false }, glad = $state(0);
   $effect(() => {
     const now = { id: c?.name ?? "", busy: !!d.pending || !!c?.busy };
     if (now.busy && !was.busy) say(w.talk.thinking);
-    else if (!now.busy && was.busy && t && (!was.id || was.id === now.id)) say(t.stopped ? w.talk.stopped : t.phase === "Failed" ? w.talk.failed : short(plain(c!.words, true), 600));
+    else if (!now.busy && was.busy && t && (!was.id || was.id === now.id)) t.phase === "Succeeded" && !t.stopped && untrack(() => glad++), say(t.stopped ? w.talk.stopped : t.phase === "Failed" ? w.talk.failed : short(plain(c!.words, true), 600));
     if (now.busy || t) was = now;
   });
   $effect(() => {
     void [c?.name, c?.busy];
     return () => aloud.stop();
   });
+
+  /** New words come up in the same place: whoever reads or measures them keeps hold of it. */
+  const rises = (el: HTMLElement, _: string) => ({ update: () => void (still() || el.animate([{ opacity: 0, transform: "translateY(0.625rem)" }, {}], { duration: 350, easing: "ease-out" })) });
 
   const onfile = (name: string) => void d.doing(take(name)), onopen = (name: string) => void d.doing(read(name));
   let copied = $state("");
@@ -74,7 +79,8 @@
   </div>
 {/snippet}
 {#snippet error(e: unknown, again: () => void)}{@const f = fault(e)}<div class="a" role="alert"><p><b>{f.title}</b></p><p>{f.why}</p><button class="b" onclick={again}>{w.fail.again}</button></div>{/snippet}
-{#snippet thinks(text: string)}<p class="does"><i class="run"></i><span class="agentv">{text}</span></p>{/snippet}
+{#snippet buddy()}<Buddy mood={d.pending ? "think" : d.mood} size={60} look={!d.busy} cheers={glad} />{/snippet}
+{#snippet thinks(text: string)}<div class="does">{@render buddy()}<p class="agentv" use:rises={text}>{text}</p></div>{/snippet}
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div class="thread" role="region" aria-label={w.talk.here} tabindex="0" bind:this={box} onscroll={scrolled} onloadcapture={() => low && down(false)}>
@@ -93,10 +99,10 @@
         <h2 class="vh">{w.talk.answer}</h2>
         {#if c.busy}
           {#if c.heard.text}{@render words(c.heard.text)}{/if}
-          {#if c.waits}<p>{w.talk.waits}</p>{:else if !c.heard.text}{@render thinks(c.trail.now?.now ?? w.talk.thinking)}{/if}
+          {@render thinks(c.waits ? w.talk.waits : c.heard.text ? "" : (c.trail.now?.now ?? w.talk.thinking))}
         {:else}
           {#if c.words}{@render words(c.words)}{:else if t.stopped}<p>{w.talk.stopped}</p>{:else if t.phase === "Failed"}<p>{w.talk.failed}</p>{/if}
-          {@render acts(c.words, -1, count(c.now?.steps ?? []), t.finishedAt ?? "")}
+          <div class="does">{@render buddy()}{@render acts(c.words, -1, count(c.now?.steps ?? []), t.finishedAt ?? "")}</div>
           {#if c.more.length}<div class="more">{#each c.more as text, i (i)}<button class="b" onclick={() => void d.say(text)}>{text}</button>{/each}</div>{/if}
         {/if}
       </div>
