@@ -115,12 +115,29 @@ test("the laptop opens it large, in the same conversation", async ({ page }) => 
   await expect(page.getByRole("link", { name: "Groß öffnen" })).toHaveAttribute("href", `${ON}/`);
 });
 
+test("a feast stands beside the figure, and which ones is theirs to say", async ({ page }) => {
+  await page.goto("/?scene=mate");
+  const beside = page.locator(".stage .fest");
+  await expect(beside).toHaveCount(1);
+  await page.getByRole("button", { name: "Aussehen" }).click();
+  const feasts = page.getByRole("region", { name: "Feste" });
+  await expect(feasts.getByRole("button", { name: "Diwali" })).toHaveCount(0);
+  await feasts.getByRole("button", { name: "Weitere" }).click();
+  await feasts.getByRole("button", { name: "Diwali" }).click();
+  await expect(feasts.getByRole("button", { name: "Diwali" })).toHaveAttribute("aria-pressed", "true");
+  await expect(beside.locator("img")).toHaveAttribute("src", /diwali/);
+  await feasts.getByRole("switch", { name: "Feste" }).click();
+  await expect(feasts.getByRole("button")).toHaveCount(0);
+  await expect(beside).toHaveCount(0, { timeout: 9000 });
+});
+
 const stops: { path: string; scene?: string; what?: string; open?: (page: Page) => Promise<unknown>; phone?: boolean }[] = [
   ...["/", "/routines", "/files", "/memory", "/tools", "/settings"].map((path) => ({ path })),
   { path: "/", scene: "normal" },
   { path: "/", scene: "asleep" },
   { path: "/", what: "at work", open: boxes },
   { path: "/", what: "the menu", phone: true, open: (p) => p.getByRole("button", { name: "Menü" }).click() },
+  { path: "/", what: "its look", open: async (p) => { await p.getByRole("button", { name: "Aussehen" }).click(); await p.getByRole("button", { name: "Weitere" }).click(); } },
   { path: "/routines", what: "one opened", open: (p) => p.locator("summary").first().click() },
 ];
 for (const phone of [false, true])

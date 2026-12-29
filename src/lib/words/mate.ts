@@ -35,6 +35,11 @@ const de = {
     hue: "Farbe",
     kinds: { face: "Gesicht", blob: "Klecks", fluff: "Flausch", flip: "Klapp", line: "Strich" },
     hues: { blue: "Blau", violet: "Lila", pink: "Rosa", coral: "Koralle", yellow: "Gelb", green: "Grün" },
+    feasts: {
+      title: "Feste",
+      more: "Weitere",
+      names: { "new-year": "Neujahr", "christmas-orthodox": "Orthodoxe Weihnachten", "lunar-new-year": "Mondneujahr", carnival: "Karneval", holi: "Holi", nowruz: "Nouruz", easter: "Ostern", "easter-orthodox": "Orthodoxe Ostern", songkran: "Songkran", midsummer: "Mittsommer", "eid-al-fitr": "Zuckerfest", "eid-al-adha": "Opferfest", "rosh-hashanah": "Rosch ha-Schana", "mid-autumn": "Mondfest", diwali: "Diwali", halloween: "Halloween", "day-of-the-dead": "Tag der Toten", thanksgiving: "Thanksgiving", hanukkah: "Chanukka", christmas: "Weihnachten" } as Record<string, string>,
+    },
     own: {
       make: "Eigene",
       title: "Deine eigene Figur",
@@ -67,8 +72,6 @@ const de = {
       ideas: ["Spielt mit einem Wollknäuel", "Trinkt Kaffee", "Tanzt", "Setzt eine Sonnenbrille auf"],
       add: "Hinzufügen",
       unwish: (what: string) => `${what}: entfernen`,
-      seasons: "An Feiertagen etwas Besonderes",
-      season: { christmas: "Weihnachten", "new-year": "Neujahr", easter: "Ostern", halloween: "Halloween" } as Record<string, string>,
       large: (mb: number) => `Die Datei ist zu groß. Bis ${mb} MB gehen.`,
     },
   },
@@ -216,6 +219,11 @@ const en: typeof de = {
     hue: "Color",
     kinds: { face: "Face", blob: "Blob", fluff: "Fluff", flip: "Flip", line: "Line" },
     hues: { blue: "Blue", violet: "Purple", pink: "Pink", coral: "Coral", yellow: "Yellow", green: "Green" },
+    feasts: {
+      title: "Feasts",
+      more: "More",
+      names: { "new-year": "New Year", "christmas-orthodox": "Orthodox Christmas", "lunar-new-year": "Lunar New Year", carnival: "Carnival", holi: "Holi", nowruz: "Nowruz", easter: "Easter", "easter-orthodox": "Orthodox Easter", songkran: "Songkran", midsummer: "Midsummer", "eid-al-fitr": "Eid al-Fitr", "eid-al-adha": "Eid al-Adha", "rosh-hashanah": "Rosh Hashanah", "mid-autumn": "Mid-Autumn Festival", diwali: "Diwali", halloween: "Halloween", "day-of-the-dead": "Day of the Dead", thanksgiving: "Thanksgiving", hanukkah: "Hanukkah", christmas: "Christmas" },
+    },
     own: {
       make: "Your own",
       title: "Your own figure",
@@ -248,8 +256,6 @@ const en: typeof de = {
       ideas: ["Plays with a ball of wool", "Drinks coffee", "Dances", "Puts on sunglasses"],
       add: "Add",
       unwish: (what) => `${what}: remove`,
-      seasons: "Something special on holidays",
-      season: { christmas: "Christmas", "new-year": "New Year", easter: "Easter", halloween: "Halloween" },
       large: (mb) => `The file is too large. Up to ${mb} MB works.`,
     },
   },

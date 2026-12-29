@@ -28,6 +28,10 @@ class Owns {
   list = $derived(this.all?.figures ?? []);
   worn = $derived(this.list.find((f) => f.id === this.all?.own && f.state === "ready") ?? null);
   making = $derived(this.list.filter((f) => f.state === "making"));
+  /** The feasts of these days it joins in, two at most; one just switched on shows itself for a moment. */
+  private peek = $state("");
+  feasts = $derived(this.peek ? [this.peek] : this.all?.seasons ? (this.all.feasts ?? []).filter((f) => f.wanted && f.now).map((f) => f.name).slice(-2) : []);
+  private peeking = 0;
   private timer = 0;
   private busy = $derived(this.list.some((f) => f.state === "making" || f.scenes.some((s) => s.state === "making")));
 
@@ -55,6 +59,20 @@ class Owns {
       this.take(must(await api.PATCH("/v0/me/assistant/figures", { body })));
     } catch (e) {
       this.all = was;
+      throw e;
+    }
+  };
+  feast = async (name: string, wanted: boolean) => {
+    const was = this.all;
+    if (was) this.all = { ...was, feasts: was.feasts.map((f) => (f.name === name ? { ...f, wanted } : f)) };
+    clearTimeout(this.peeking);
+    this.peek = wanted ? name : "";
+    if (wanted) this.peeking = window.setTimeout(() => (this.peek = ""), 6000);
+    try {
+      this.take(must(await api.PATCH("/v0/me/assistant/figures", { body: { feasts: { [name]: wanted } } })));
+    } catch (e) {
+      this.all = was;
+      this.peek = "";
       throw e;
     }
   };
