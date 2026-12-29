@@ -244,7 +244,7 @@
     {#if !s.guest}
       {#if s.ai && s.own && !s.own.unavailable && s.own.state !== "stopped"}
         {@const off = s.own.state === "off"}
-        <section class="wide"><h2>{w.me.mate}</h2><div class="rw"><span><b>{off ? w.start.mate.off[0] : s.own.name}</b><small>{off ? w.start.mate.off[1] : (s.own.why ?? "")}</small></span><a class="b" href={s.own.page}>{off ? w.me.mateOn : w.me.mateSet}</a></div></section>
+        <section class="wide"><h2>{w.me.mate}</h2><div class="rw"><span><b>{off ? w.start.mate.off[0] : s.own.name}</b><small>{off ? w.start.mate.off[1] : (s.own.why ?? "")}</small></span><a class="b" href={off ? s.own.page : (s.own.desk ?? s.own.page)}>{off ? w.me.mateOn : w.me.mateOpen}</a></div></section>
       {/if}
       <section class="wide"><h2>{w.me.ai}</h2>
         {#each s.assistants as a (a.id)}<div class="rw"><span class="ais"><AppIcon title={a.name} mark={logo(a.name.split(/\s/)[0])} size={36} /></span><span><b>{a.name}</b><small>{w.me.aiSince(onDay(a.since))}</small></span><button class="b" onclick={() => doing(s.signOutAssistant(a.id).then(() => ui.tell(w.me.aiEnded(a.name))))}>{w.me.aiEnd}<span class="vh">: {a.name}</span></button></div>{/each}

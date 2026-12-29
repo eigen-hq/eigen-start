@@ -377,7 +377,7 @@ test("offers to turn on their own assistant, and says what keeps it", async ({ p
   await expect(page.getByRole("link", { name: /^Schalte deinen Assistenten ein/ })).toBeVisible();
   await page.goto("/ask?scene=mate");
   await expect(line(page)).toHaveAttribute("placeholder", "Frag Mika");
-  await expect(page.getByRole("link", { name: /^Verbinde deine Tools/ })).toHaveAttribute("href", /#tools$/);
+  await expect(page.getByRole("link", { name: /^Verbinde deine Tools/ })).toHaveAttribute("href", "http://assistant.localhost:5220/tools");
   // The console sends somebody here with the first words, and they press send.
   await page.goto("/ask?scene=mate&say=" + encodeURIComponent("Kannst du mit Lexware arbeiten?"));
   await expect(page.locator(".s-lap input[type=text]").first()).toHaveValue("Kannst du mit Lexware arbeiten?");

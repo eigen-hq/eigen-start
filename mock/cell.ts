@@ -43,6 +43,11 @@ export type Cell = {
   /** The window that has their assistant's screen in hand. */
   hands?: string;
   chats: (S["MyTalk"] & { entries: S["TranscriptEntry"][] })[];
+  /** What it made and got, what it remembers and learned, what it does by itself. */
+  files: S["AssistantFile"][];
+  remembers: S["AssistantNote"][];
+  skills: S["AssistantSkill"][];
+  routines: S["Routine"][];
   /** The other companies they switch to. */
   companies: S["MyCompany"][];
   entries: S["ContextEntry"][];
@@ -205,6 +210,29 @@ const chat = (now: number, id: string, title: string, asked: string, ago: number
   ],
 });
 
+/** What an assistant has gathered after a few weeks. */
+const keeps = (now: number): Pick<Cell, "files" | "remembers" | "skills" | "routines"> => {
+  const at = (days: number, hour: number) => {
+    const d = new Date(now + days * DAY);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate(), hour).toISOString();
+  };
+  return {
+    files: [["Angebot Brandt.pdf", 84_000, 0.1], ["Umsatz bis April.png", 212_000, 1], ["Lieferanten Mehl.xlsx", 31_000, 3], ["Dienstplan Januar.csv", 4_200, 9], ["Allergene Aushang.docx", 56_000, 16]].map(([name, size, days]) => ({ name: String(name), size: Number(size), at: iso(now - Number(days) * DAY) })),
+    remembers: [
+      { id: "n1", about: "person", text: "Lena möchte kurze Antworten und duzt alle im Team." },
+      { id: "n2", about: "person", text: "Dienstags ist Lena nicht im Laden." },
+      { id: "n3", about: "work", text: "Mehl kommt von der Mühle Hartmann, Ansprechpartner ist Jens Hartmann." },
+      { id: "n4", about: "work", text: "Bestellungen für den nächsten Tag nimmt der Verkauf bis 15 Uhr an." },
+    ],
+    skills: [{ name: "angebot", about: "Angebote für Torten und Törtchen schreiben", text: "1. Preise aus der Liste in den Dateien nehmen\n2. Lieferung bis 11 Uhr anbieten, 15 € Pauschale\n3. Als PDF in die Entwürfe legen, nie selbst verschicken", at: iso(now - 6 * DAY) }],
+    routines: [
+      { id: "r1", name: "Morgenbrief", task: "Fass zusammen, was heute ansteht: Termine, eilige Mails, offene Aufgaben.", schedule: "0 7 * * 1-5", paused: false, next: at(1, 7), last: at(0, 7) },
+      { id: "r2", name: "Offene Rechnungen", task: "Sieh nach, welche Rechnungen seit mehr als 14 Tagen offen sind, und entwirf eine Erinnerung.", schedule: "0 9 * * 5", paused: false, next: at(3, 9), last: at(-4, 9) },
+      { id: "r3", name: "Mehlpreise", task: "Vergleiche die Mehlpreise unserer drei Lieferanten.", schedule: "0 8 1 * *", paused: true, last: at(-28, 8) },
+    ],
+  };
+};
+
 export function cell(scene: Scene, now: number, host: string): Cell {
   const a = apps(host), guest = scene === "guest", first = scene === "first", ai = scene !== "noai" && !guest;
   const day = scene === "normal" || scene === "two" || scene === "broken" || scene === "update" || scene === "nodev" || scene === "many";
@@ -238,10 +266,14 @@ export function cell(scene: Scene, now: number, host: string): Cell {
     own: {
       state: scene === "mate" ? "running" : scene === "asleep" ? "signedOut" : "off", ...((scene === "mate" || scene === "asleep") && { name: "Mika", app: "assistant-lena", since: iso(now - 20 * DAY) }),
       ...(scene === "asleep" && { why: "Dein Passwort ist neu. Melde Mika einmal wieder an, dann geht es weiter." }), ...(scene === "empty" && { unavailable: "Noch kein Mailserver." }),
-      paused: false, limit: 5, maxLimit: 5, spent: 1.2, reached: false, currency: "EUR", quietFrom: "20:00", quietTo: "07:00", timeZone: "Europe/Berlin", software: "", memory: "400 MB", changing: false, page: `${host}/mock-app/console`,
+      paused: false, limit: 5, maxLimit: 5, spent: 1.2, reached: false, currency: "EUR", quietFrom: "20:00", quietTo: "07:00", timeZone: "Europe/Berlin", software: "", memory: "400 MB", changing: false, desk: `${host.replace("localhost", "assistant.localhost")}`, page: `${host}/mock-app/console`,
     },
-    tools: { tools: [], offers: [{ name: "notion", title: "Notion" }, { name: "gmail", title: "Gmail", login: "google" }] } as S["MyTools"],
-    chats: scene === "mate" ? [chat(now, "talk-0self00000000001", "Weber kommt erst um 16 Uhr", "", 20 * 60_000, "Herr Weber hat euer Treffen von 14 auf 16 Uhr verschoben. Die Zusage liegt in deinen Entwürfen, dein Kalender passt.", []), chat(now, "talk-brandt0000000001", "Antwort an Familie Brandt", "Entwirf eine Antwort an Familie Brandt", 5 * HOUR, "Der Entwurf liegt in deinem Postfach. Ich habe 80 Törtchen bis 11 Uhr zugesagt, wie du es mit Murat besprochen hast.", ["Schick sie ab", "Mach sie kürzer"])] : [],
+    tools: { tools: [], offers: [{ name: "notion", title: "Notion", for: "notes" }, { name: "linear", title: "Linear", for: "tasks" }, { name: "slack", title: "Slack", login: "google", for: "chat" }, { name: "airtable", title: "Airtable", for: "data" }, { name: "todoist", title: "Todoist", for: "tasks" }, { name: "miro", title: "Miro", for: "design" }, { name: "clickup", title: "ClickUp", for: "tasks" }, { name: "calendly", title: "Calendly", for: "calendar" }, { name: "mailchimp", title: "Mailchimp", for: "marketing" }, { name: "attio", title: "Attio", for: "customers" }, { name: "fireflies", title: "Fireflies", for: "meetings" }, { name: "deepl", title: "DeepL", for: "texts" }, { name: "webflow", title: "Webflow", for: "websites" }, { name: "zapier", title: "Zapier", for: "automation" }, { name: "gitlab", title: "GitLab", for: "software" }, { name: "gmail", title: "Gmail", login: "google", for: "mail" }, { name: "google-calendar", title: "Google Calendar", login: "google", for: "calendar" }] } as S["MyTools"],
+    ...(scene === "mate" ? keeps(now) : { files: [], remembers: [], skills: [], routines: [] }),
+    chats: scene === "mate" ? [chat(now, "talk-0self00000000001", "Weber kommt erst um 16 Uhr", "", 20 * 60_000, "Herr Weber hat euer Treffen von 14 auf 16 Uhr verschoben. Die Zusage liegt in deinen Entwürfen, dein Kalender passt.", []), chat(now, "talk-brandt0000000001", "Antwort an Familie Brandt", "Entwirf eine Antwort an Familie Brandt", 5 * HOUR, "Der Entwurf liegt in deinem Postfach. Ich habe 80 Törtchen bis 11 Uhr zugesagt, wie du es mit Murat besprochen hast.", ["Schick sie ab", "Mach sie kürzer"]),
+      chat(now, "talk-umsatz0000000001", "Umsatz bis April als Diagramm", "Mach mir ein Diagramm vom Umsatz bis April", 26 * HOUR, "Der April war mit 17.300 € der beste Monat, 22 % über dem Februar.\n\n[Umsatz bis April](files/Umsatz%20bis%20April.png)", ["Als PDF für die Steuerberaterin"]),
+      chat(now, "talk-mehl000000000001", "Lieferanten für Mehl vergleichen", "Vergleiche unsere drei Lieferanten für Mehl", 3 * DAY, "Die Mühle Hartmann ist mit 0,51 € je Kilo am günstigsten: [Lieferanten Mehl.xlsx](files/Lieferanten%20Mehl.xlsx)", []),
+      chat(now, "talk-plan000000000001", "Dienstplan für Januar", "Mach einen Dienstplan für Januar", 9 * DAY, "Steht: [Dienstplan Januar.csv](files/Dienstplan%20Januar.csv)", [])] : [],
     assistants: scene === "many" ? [{ id: "a1", name: "Claude", since: iso(now - 12 * DAY) }] : [],
     companies: scene === "many" ? [company("Rösterei Nord", "roesterei-nord.example")] : [],
     entries: guest ? [] : entries(now, host).filter((e) => !e.app || shelf.some((x) => x.name === e.app)),

@@ -119,6 +119,13 @@ export function run(c: Cell, t: Talk, text: string, moved: () => void, hear: Hea
 /** Their own assistant: what it does on the way, what it says, what they may say next. */
 function mate(text: string, origin = "http://localhost:5220"): { calls: Call[]; says: string; next: string[]; fails?: boolean } {
   const t = text.toLowerCase();
+  // Long enough to watch it at work.
+  if (/kartons|boxes/.test(t))
+    return {
+      calls: [["readAppTool", { app: "nextcloud", tool: "files" }], ["webSearch", { query: "Tortenkartons 28 cm Großhandel" }], ["readWebPage", { url: "https://www.kartonhaus.example/torten" }], ["readWebPage", { url: "https://www.backbedarf.example/kartons" }], ["browser_navigate", { url: "https://www.verpackung24.example" }], ["browser_exec", {}], ["browser_click", {}], ["browser_navigate", { url: "https://www.backbedarf.example/warenkorb" }], ["execute_code", {}]],
+      says: "**Backbedarf** ist am günstigsten und liefert bis Donnerstag. 200 Kartons liegen dort im Warenkorb, bestellt habe ich noch nicht.\n\n| Anbieter | 200 Stück | Lieferung |\n| --- | --- | --- |\n| Backbedarf | 86,00 € | Donnerstag |\n| Kartonhaus | 94,50 € | Freitag |\n| Verpackung24 | 91,00 € | 5. Januar |\n\nDer Vergleich als Tabelle: [Tortenkartons.xlsx](files/Tortenkartons.xlsx)",
+      next: ["Bestell sie bei Backbedarf", "Frag nach einem Rabatt ab 400 Stück"],
+    };
   if (/pdf|angebot|vergleich|compare|offer/.test(t)) return { calls: [["webSearch", { query: text }], ["readWebPage", { url: "https://example.com" }]], says: "Das Angebot an Familie Brandt ist fertig, eine Seite, gültig bis 15. Januar: [Angebot Brandt.pdf](files/Angebot%20Brandt.pdf)\n\nDie Preise für Törtchen liegen bei anderen zwischen 2,10 € und 3,40 €. Du bist mit 2,60 € in der Mitte. Das steht bei [Preise für Kuchen und Torten](https://www.konditoren.example/preise) und auf https://www.torten.example/liste.\n\n| Menge | Preis |\n| --- | --- |\n| 80 Törtchen | 208,00 € |", next: ["Schick es ihnen"] };
   if (/umsatz|sales/.test(t)) return { calls: [["readAppTool", { app: "office", tool: "office_files" }], ["execute_code", {}]], says: "Der April war mit 17.300 € der beste Monat, 22 % über dem Februar.\n\n[Umsatz bis April](files/Umsatz%20bis%20April.png)\n\nIm März hattet ihr vier Tage zu.", next: ["Als PDF für die Steuerberaterin"] };
   if (/tisch|table/.test(t)) return { calls: [["webSearch", { query: text }], ["browser_exec", {}], ["browser_exec", {}]], says: `Im Mehlwurm ist Freitag um 19:30 Uhr noch ein Tisch für vier frei. Zum Reservieren musst du dich dort anmelden: [Bildschirm übernehmen](${origin}/screen)`, next: [] };
@@ -140,7 +147,7 @@ export function answerOwn(t: Chat, said: string, hear: Hear, origin?: string) {
     [400, () => (t.queued!.shift(), put({ type: "message", role: "user", name: ME, parts: [...(text ? [{ mediaType: "text/plain" as const, text }] : []), ...files.map((f) => ({ mediaType: "application/octet-stream" as const, attachment: f, name: f }))] }), hear({ type: "RUN_STARTED" } as S["RunEvent"]))],
     ...m.calls.flatMap(([name, args], i): [number, () => void][] => [
       [500, () => (put({ type: "function_call", callId: `${id}-${i}`, name, arguments: JSON.stringify(args) }), hear({ type: "STEP_STARTED", stepName: name } as S["RunEvent"]))],
-      [900, () => (put({ type: "function_call_output", callId: `${id}-${i}`, output: "" }), hear({ type: "STEP_FINISHED", stepName: name } as S["RunEvent"]))],
+      [m.calls.length > 5 ? 2400 : 900, () => (put({ type: "function_call_output", callId: `${id}-${i}`, output: "" }), hear({ type: "STEP_FINISHED", stepName: name } as S["RunEvent"]))],
     ]),
     [200, () => hear({ type: "TEXT_MESSAGE_START", messageId: id, role: "assistant" } as S["RunEvent"])],
     ...(m.says.match(/(\S+\s*){1,3}/g) ?? []).map((delta): [number, () => void] => [60, () => hear({ type: "TEXT_MESSAGE_CONTENT", messageId: id, delta } as S["RunEvent"])]),

@@ -200,9 +200,32 @@ const routes: Record<string, (x: Call) => unknown> = {
     return { name, size: 1000, at: now() };
   },
   "GET me/assistant/files/*": () => ({}),
+  "GET me/assistant/files": ({ c }) => c.files,
+  "DELETE me/assistant/files/*": ({ c, id }) => void (c.files = c.files.filter((f) => f.name !== id)),
+  "PATCH me/assistant": ({ c, body }) => Object.assign(c.own, body, { state: (body.paused ?? c.own.paused) ? "paused" : "running" }),
+  "GET me/assistant/notes": ({ c }) => c.remembers,
+  "POST me/assistant/notes": ({ c, body }) => (c.remembers = [{ id: `n${Date.now()}`, about: "person", text: String(body.text) }, ...c.remembers]),
+  "PATCH me/assistant/notes/*": ({ c, id, body }) => (c.remembers = c.remembers.map((n) => (n.id === id ? { ...n, id: `n${Date.now()}`, text: String(body.text) } : n))),
+  "DELETE me/assistant/notes/*": ({ c, id }) => (c.remembers = c.remembers.filter((n) => n.id !== id)),
+  "GET me/assistant/skills": ({ c }) => c.skills,
+  "DELETE me/assistant/skills/*": ({ c, id }) => void (c.skills = c.skills.filter((x) => x.name !== id)),
+  "GET me/assistant/routines": ({ c }) => c.routines,
+  "PATCH me/assistant/routines/*": ({ c, id, body }) => Object.assign(c.routines.find((r) => r.id === id)!, body),
+  "DELETE me/assistant/routines/*": ({ c, id }) => void (c.routines = c.routines.filter((r) => r.id !== id)),
+  "POST me/assistant/routines/*/run": () => undefined,
   "GET me/assistant/screen": ({ c, q }) => ({ on: true, hands: !c.hands ? "assistant" : c.hands === q.get("view") ? "you" : "elsewhere" }),
   "PUT me/assistant/screen/*": ({ c, id, body }) => ((c.hands = body.yours ? id : ""), { on: true, hands: body.yours ? "you" : "assistant" }),
   "GET me/tools": ({ c }) => c.tools,
+  // Linear wants a key, any other its own sign-in, which the mock leaves out.
+  "POST me/tools": ({ c, body }) => {
+    const name = String(body.name ?? new URL(String(body.address)).hostname), had = c.tools.tools.find((t) => t.name === name), o = c.tools.offers.find((x) => x.name === name);
+    if (name === "linear" && !body.key) throw new Refusal(422, "tool-wants-key", "It wants a key");
+    if (had) had.state = "connected";
+    else c.tools.tools.push({ name, title: o?.title ?? name, site: name, since: now(), state: "connected" });
+    c.tools.offers = c.tools.offers.filter((x) => x !== o);
+    return { tools: c.tools.tools };
+  },
+  "DELETE me/tools/*": ({ c, id }) => void (c.tools.tools = c.tools.tools.filter((t) => t.name !== id)),
   "GET me/assistants": ({ c }) => c.assistants,
   "DELETE me/assistants/*": ({ c, id }) => void (c.assistants = c.assistants.filter((a) => a.id !== id)),
 };
@@ -345,7 +368,11 @@ export function mock(): Plugin {
           res.setHeader("Content-Disposition", `attachment; filename="${p.slice(11)}"`);
           return void res.end("A made-up file of the mock.");
         }
-        if (!p.startsWith("/v0/")) return next();
+        if (!p.startsWith("/v0/")) {
+          // The assistant's page has a host of its own, as in a cell: http://assistant.localhost:5220
+          if (url.hostname.startsWith("assistant.") && r.method === "GET" && /\btext\/html\b/.test(r.headers.accept ?? "")) r.url = `/assistant.html${url.search}`;
+          return next();
+        }
         if (c.over) {
           res.statusCode = 401;
           res.setHeader("Content-Type", "application/json");
@@ -374,7 +401,7 @@ export function mock(): Plugin {
           return void res.end(Buffer.from([0x50, 0x4b, 5, 6, ...Array<number>(18).fill(0)]));
         }
         // Where in the address the thing itself stands.
-        const which = parts[0] !== "me" ? 1 : parts[1] === "sign-in" || (parts[1] === "assistant" && ["talks", "files", "screen"].includes(parts[2]!)) ? 3 : 2;
+        const which = parts[0] !== "me" ? 1 : parts[1] === "sign-in" || (parts[1] === "assistant" && ["talks", "files", "screen", "notes", "skills", "routines"].includes(parts[2]!)) ? 3 : 2;
         const keys = [parts.join("/"), parts.map((x, i) => (i === which || ((parts[2] === "ratings" || parts[2] === "tools") && i === 3) ? "*" : x)).join("/")];
         const f = keys.map((k) => routes[`${r.method} ${k}`]).find(Boolean);
         try {
