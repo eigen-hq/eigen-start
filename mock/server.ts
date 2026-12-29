@@ -64,7 +64,7 @@ const lives = (c: Cell, f: Fig) => {
   return f;
 };
 const figure = (c: Cell, q: URLSearchParams, data: Buffer, de: boolean): Fig => {
-  const id = `f${Date.now()}`, file = q.get("name") ?? "", name = file.replace(/\.[^.]*$/, ""), kind = /\.(glb|vrm)$/i.test(file) ? "model" : /pet|\.zip$/i.test(file) ? "pet" : "made";
+  const id = `f${Date.now()}`, file = q.get("name") ?? "", name = file.replace(/\.[^.]*$/, ""), kind = /\.(glb|vrm)$/i.test(file) ? "model" : /pet|\.zip$/i.test(file) || (data.toString("latin1", 0, 4) === "RIFF" && data.length > 0 && /sheet/i.test(file)) ? "pet" : "made";
   const f: Fig = { id, kind, name: name || (q.get("about") ?? "").slice(0, 40), state: "ready", scenes: [], moves: [], at: now() };
   if (kind !== "made") {
     if (file.endsWith(".zip")) throw new Refusal(400, "invalid", de ? "Das ist kein Codex Pet" : "This is no Codex pet");

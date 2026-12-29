@@ -24,11 +24,17 @@ export async function guest(url: string, vrm: boolean): Promise<Guest> {
   }
   body.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(body, true), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
-  // In the middle, its feet on the ground, whatever its maker's units are.
-  const place = new THREE.Group(), scene = new THREE.Group();
-  place.position.set(-mid.x, -box.min.y, -mid.z);
+  // In the middle, its feet on the ground, and one size, whatever its maker's
+  // units are: a fox may be 80 high. An avatar is as tall as a person.
+  const place = new THREE.Group(), scene = new THREE.Group(), high = Math.max(size.y, size.x * (avatar ? 0.35 : 0.9), 1e-6), k = avatar ? 1 : 2 / high;
+  place.position.set(-mid.x * k, -box.min.y * k, -mid.z * k);
+  place.scale.setScalar(k);
   place.add(body);
-  scene.add(place);
+  // Four legs from the front are only a chest: it stands at an angle.
+  const turn = new THREE.Group();
+  if (size.z > size.x * 1.7) turn.rotation.y = -0.7;
+  turn.add(place);
+  scene.add(turn);
   const animations: THREE.AnimationClip[] = [];
   for (const [state, name] of NAMES) {
     const a = file.animations.find((x) => x.name.toLowerCase() === state) ?? file.animations.find((x) => name.test(x.name));
@@ -36,7 +42,7 @@ export async function guest(url: string, vrm: boolean): Promise<Guest> {
   }
   if (!animations.some((a) => a.name === "idle") && file.animations[0]) animations.push(Object.assign(file.animations[0].clone(), { name: "idle" }));
   return {
-    scene, animations, tall: Math.max(size.y, size.x * (avatar ? 0.35 : 0.9), 1e-3), live: avatar ? lively(avatar) : undefined,
+    scene, animations, tall: high * k, live: avatar ? lively(avatar) : undefined,
     drop() {
       if (avatar && kit) return kit.VRMUtils.deepDispose(body);
       body.traverse((o) => {

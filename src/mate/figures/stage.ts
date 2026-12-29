@@ -119,7 +119,7 @@ export async function perform(el: HTMLCanvasElement, url: string, size: number, 
   const file = guest ?? await load(url), { clone } = await import("three/examples/jsm/utils/SkeletonUtils.js");
   const body = guest?.scene ?? clone(file.scene), look: Look = colours(), big = size > 90, wides: { value: number }[] = [], furs: ReturnType<typeof fur>[] = [], scene = new THREE.Scene(), own: { dispose(): void }[] = [];
   body.traverse((o) => {
-    if (!(o instanceof THREE.Mesh)) return;
+    if (guest || !(o instanceof THREE.Mesh)) return;
     const x = (o.material as THREE.Material).userData as { fur?: object; eye?: object };
     if (x.fur) furs.push(fur(o, look, big ? 34 : size > 60 ? 18 : 10));
     else if (x.eye) wides.push(eye(o, look));
@@ -136,8 +136,11 @@ export async function perform(el: HTMLCanvasElement, url: string, size: number, 
   // Any figure fits: as large as it stands there.
   const box = guest ? new THREE.Box3(new THREE.Vector3(), new THREE.Vector3(0, guest.tall, 0)) : new THREE.Box3().setFromObject(file.scene), tall = box.max.y - box.min.y || 1, mid = (box.max.y + box.min.y) / 2;
   const cam = new THREE.PerspectiveCamera(20, 1, 0.1, 100), away = (tall * 0.6 * ROOM) / Math.tan((10 * Math.PI) / 180);
-  cam.position.set(0, mid + tall * 0.12, away);
-  cam.lookAt(0, mid + tall * 0.05, 0);
+  // A person that small is only a stroke: from the chest up one knows them.
+  const bust = !!guest?.live && !big;
+  if (bust) el.parentElement?.style.setProperty("--up", "1.25"), (el.style.clipPath = "inset(0 13.2% 13.2%)");
+  cam.position.set(0, bust ? tall * 0.84 : mid + tall * 0.12, bust ? away * 0.36 : away);
+  cam.lookAt(0, bust ? tall * 0.84 : mid + tall * 0.05, 0);
   const tint = (hue: number) => {
     // In shadow yellow turns to amber, not to mud.
     const warm = hue > 55 && hue < 125;
@@ -195,7 +198,7 @@ export async function perform(el: HTMLCanvasElement, url: string, size: number, 
       // Its place on the page moves, so that no edge cuts it off.
       const unit = size / (tall * 1.2);
       el.style.transform = `translate(${(x * unit).toFixed(1)}px, ${(-Math.max(0, y) * unit).toFixed(1)}px)`;
-      el.parentElement?.style.setProperty("--up", Math.min(1, py / tall).toFixed(3));
+      if (!bust) el.parentElement?.style.setProperty("--up", Math.min(1, py / tall).toFixed(3));
       el.parentElement?.style.setProperty("--off", `${(px * unit).toFixed(1)}px`);
       const drag = pull(sp.hang, vy, 70, 7, dt), flop = pull(sp.flop, vx + lean * 0.05, 70, 7, dt);
       look.wind.value.set(-flop * 0.5, -Math.max(-0.7, Math.min(0.7, drag * 0.42)), 0);

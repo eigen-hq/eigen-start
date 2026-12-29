@@ -11,12 +11,19 @@
   let file = $state.raw<File | null>(null), src = $state(""), about = $state(""), over = $state(false), busy = $state(false), why = $state("");
   const can = $derived(owns.all?.canMake ?? true), admin = $derived(d.who.role === "admin");
   const finished = (f: File) => /\.(zip|glb|vrm)$/i.test(f.name);
-  function take(f?: File | null) {
+  /** A pet's pictures are one wide sheet, in rows of one height. */
+  const sheet = async (f: File) => {
+    const b = await createImageBitmap(f).catch(() => null), is = b?.width === 1536 && b.height >= 1872 && b.height % 208 === 0;
+    b?.close();
+    return is;
+  };
+  async function take(f?: File | null) {
     why = "";
     if (!f) return;
     if (f.size > MOST << 20) return void (why = t.large(MOST));
     file = f;
-    if (finished(f)) return void send();
+    if (finished(f) || (await sheet(f))) return void send();
+    if (!can) return void ((file = null), (why = t.onlyDone));
     URL.revokeObjectURL(src);
     src = URL.createObjectURL(f);
   }
@@ -50,10 +57,10 @@
 <svelte:window onpastecapture={paste} />
 <form class="make" onsubmit={(e) => (e.preventDefault(), (file || about.trim()) && void send())}>
   <label class="drop" class:over class:has={!!src} ondragover={(e) => (e.preventDefault(), e.stopPropagation(), (over = true))} ondragleave={() => (over = false)} ondrop={drop}>
-    <input type="file" accept="image/*,.zip,.glb,.vrm" aria-label={src ? t.other : t.pick} disabled={busy} onchange={(e) => (take(e.currentTarget.files?.[0]), (e.currentTarget.value = ""))} />
+    <input type="file" accept="image/*,.zip,.glb,.vrm" aria-label={src ? t.other : can ? t.pick : t.pickFile} disabled={busy} onchange={(e) => (take(e.currentTarget.files?.[0]), (e.currentTarget.value = ""))} />
     {#if src}<img {src} alt="" /><span class="swap">{t.other}</span>
     {:else if busy}<i class="run"></i>
-    {:else}<span class="pic"><Icon name="spark" size={26} /></span><b>{d.phone ? t.pick : t.drop}</b><small>{t.any}</small>{/if}
+    {:else}<span class="pic"><Icon name="spark" size={26} /></span><b>{can ? (d.phone ? t.pick : t.drop) : d.phone ? t.pickFile : t.dropFile}</b><small>{can ? t.any : t.done}</small>{/if}
   </label>
   {#if can}
     <label class="say"><b>{src ? t.about : t.words}</b><input type="text" maxlength="600" bind:value={about} placeholder={src ? t.aboutHint : t.wordsHint} disabled={busy} /></label>

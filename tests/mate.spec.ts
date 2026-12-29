@@ -64,7 +64,7 @@ test("a picture becomes its figure and learns something new", async ({ page }) =
   await page.getByRole("textbox", { name: "Was soll sie noch tun?" }).fill("Jongliert");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Jongliert", exact: true })).toBeVisible({ timeout: 15_000 });
-  await page.reload();
+  await page.goto("/"); // with the scene named, the day would begin again
   await expect(page.locator(".stage .clips canvas")).toBeVisible();
 });
 

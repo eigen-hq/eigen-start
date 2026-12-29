@@ -288,4 +288,4 @@ html, body, #app { height: 100%; } body { overflow: hidden; background: var(--bg
 @media (prefers-reduced-motion: reduce) { .egg::after, .egg img { animation: none !important; } }
 /* While one picks, nothing else asks for a look. */
 .mate .tcol:has(> .pick) > section:not(.pick) { display: none; } .mate .pick:has(.make) > .b { display: none; }
-.mate[data-device="phone"] .figs { position: relative; display: flex; overflow-x: auto; scrollbar-width: none; margin: 0 -1.25rem; padding: 3px 1.25rem; width: calc(100% + 2.5rem); } .mate[data-device="phone"] .figs > * { flex: 0 0 6.25rem; }
+.mate[data-device="phone"] .pick .figs { position: relative; display: flex; overflow-x: auto; scrollbar-width: none; margin: 0 -1.25rem; padding: 3px 1.25rem; width: calc(100% + 2.5rem); } .mate[data-device="phone"] .pick .figs > * { flex: 0 0 6.25rem; }

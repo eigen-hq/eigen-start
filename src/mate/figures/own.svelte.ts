@@ -23,6 +23,8 @@ class Owns {
   all = $state.raw<All | null>(kept.get());
   /** Those that came alive while the page was open: shown off once. */
   born = $state.raw<Own | null>(null);
+  /** Those this browser cannot show: the face it had stays. */
+  dark = $state.raw<string[]>([]);
   list = $derived(this.all?.figures ?? []);
   worn = $derived(this.list.find((f) => f.id === this.all?.own && f.state === "ready") ?? null);
   making = $derived(this.list.filter((f) => f.state === "making"));

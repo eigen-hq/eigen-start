@@ -60,7 +60,7 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <span class="bud" class:big bind:this={box} style:--bs={`${size / 16}rem`} aria-hidden="true" onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}>
-  {#if mine}{#key mine.id}<Mine f={mine} state={stateOf(mood)} {size} {still} {show} {look} hue={HUES[figure.hue]} onready={(f) => (body = f)} />{/key}
+  {#if mine && !owns.dark.includes(mine.id)}{#key mine.id}<Mine f={mine} state={stateOf(mood)} {size} {still} {show} {look} hue={HUES[figure.hue]} onready={(f) => (body = f)} />{/key}
   {:else if is === "face"}<Mascot {mood} size={size * 0.86} {look} />
   {:else if is === "fluff"}<Model src={MODELS[is].src} poster={MODELS[is].picture(figure.hue)} state={stateOf(mood)} {size} hue={HUES[figure.hue]} onready={(f) => (body = f)} />
   {:else}{#key is}

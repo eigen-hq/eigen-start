@@ -9,7 +9,7 @@
   // films and pets learn it from here.
   import Clips from "./Clips.svelte";
   import Model from "./Model.svelte";
-  import { pull, type Own } from "./own.svelte.ts";
+  import { owns, pull, type Own } from "./own.svelte.ts";
   import { stills } from "./rig.ts";
   import Sheet from "./Sheet.svelte";
   import type { State } from "./states.ts";
@@ -34,6 +34,7 @@
     onready?.(moves);
     return () => (clearTimeout(timer), onready?.(null));
   });
+  const fail = () => void (owns.dark = [...owns.dark, f.id]);
   $effect(() => {
     if (f.kind !== "model") return;
     let url = "", gone = false;
@@ -42,5 +43,5 @@
   });
 </script>
 
-{#if f.kind === "model"}{#if src}<Model {src} state={is} {size} {hue} {look} theirs={{ vrm: !!f.vrm }} onready={(m) => onready?.(m)} />{/if}
+{#if f.kind === "model"}{#if src}<Model {src} state={is} {size} {hue} {look} theirs={{ vrm: !!f.vrm }} onready={(m) => onready?.(m)} onfail={fail} />{/if}
 {:else}<span class="mine" bind:this={el}>{#if f.kind === "made"}<Clips {f} state={now} {size} {still} {show} />{:else}<Sheet {f} state={now} {size} {still} />{/if}</span>{/if}
