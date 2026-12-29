@@ -55,7 +55,7 @@ To release, raise `version` in `package.json` and merge to `main`: the workflow 
 | Folder | What is in it |
 |---|---|
 | `src/start` | The page: `world` is what it knows, `ui` where the person is, the rest are views |
-| `src/mate` | The assistant's own page: `desk` is what it knows and where the person is, the rest are views |
+| `src/mate` | The assistant's own page: `desk` is what it knows and where the person is, `work` what it has in hand, the rest are views. `figures` draws the shapes it can have: one set of springs (`rig`), one drawing each (`draw`) |
 | `src/lib` | Sign-in, the API, live news, dates, prose; `words/` holds every word people read |
 | `src/ds` | Building blocks only this page has; the shared ones are in `@cell/ui` |
 | `mock` | The made-up bakery behind `npm run dev` |
