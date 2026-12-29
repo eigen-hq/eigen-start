@@ -214,7 +214,7 @@ export const en: Words = {
     how: "This is how I went about it",
     sources: "Read on the web",
     stop: "Stop",
-    waits: "I am at two other conversations. This one is next.",
+    waits: "I am at other conversations. This one is next.",
     stopped: "Stopped. Just write on and I will carry on.",
     failed: "That did not work. Write to me again and I will try another way.",
     failedWhy: "That did not work.",
