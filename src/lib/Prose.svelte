@@ -13,7 +13,7 @@
 
 {#snippet line(parts: Inline[])}
   <!-- one line on purpose: whitespace between the tags would show in the text -->
-  {#each parts as x, i (i)}{#if x.t === "text"}{x.v}{:else if x.t === "bold"}<strong>{@render line(x.parts)}</strong>{:else if x.t === "code"}<code>{x.v}</code>{:else if x.t === "file"}{#if onpicture && /\.(png|jpe?g|webp|gif)$/i.test(x.name)}<Picture label={x.v} load={() => onpicture(x.name)} onpress={() => onfile?.(x.name)}>{@render file(x.v, x.name)}</Picture>{:else if onopen && /\.pdf$/i.test(x.name)}<span class="two"><button type="button" class="file" onclick={() => onopen(x.name)}><Icon name="clip" size={16} />{x.v}</button><button type="button" class="file" aria-label={w.talk.save(x.v)} title={w.talk.save(x.v)} onclick={() => onfile?.(x.name)}><Icon name="arrow" size={16} /></button></span>{:else}{@render file(x.v, x.name)}{/if}{:else if onscreen && isScreen(x.href) && parts.length > 1}<button type="button" class="lk" onclick={onscreen}>{x.v}</button>{:else if onscreen && isScreen(x.href)}<button type="button" class="file" onclick={onscreen}><Icon name="desktop" size={16} />{x.v}</button>{:else if x.site !== undefined}<a class="lk" href={x.href} target="_blank" rel="noopener noreferrer">{x.v}</a>{#if x.site}<small>{" "}{x.site}</small>{/if}{:else}<a class="lk" href={x.href}>{x.v}</a>{/if}{/each}
+  {#each parts as x, i (i)}{#if x.t === "text"}{x.v}{:else if x.t === "bold"}<strong>{@render line(x.parts)}</strong>{:else if x.t === "code"}<code>{x.v}</code>{:else if x.t === "file"}{#if onpicture && /\.(png|jpe?g|webp|gif)$/i.test(x.name)}<Picture label={x.v} load={() => onpicture(x.name)} onpress={() => onfile?.(x.name)}>{@render file(x.v, x.name)}</Picture>{:else if onopen && /\.pdf$/i.test(x.name)}<span class="two"><button type="button" class="file" onclick={() => onopen(x.name)}><Icon name="clip" size={16} />{x.v}</button><button type="button" class="file" aria-label={w.talk.save(x.v)} title={w.talk.save(x.v)} onclick={() => onfile?.(x.name)}><Icon name="arrow" size={16} /></button></span>{:else}{@render file(x.v, x.name)}{/if}{:else if onscreen && isScreen(x.href) && parts.length > 1}<a class="lk" href="/screen" onclick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onscreen(); }}>{x.v}</a>{:else if onscreen && isScreen(x.href)}<button type="button" class="file" onclick={onscreen}><Icon name="desktop" size={16} />{x.v}</button>{:else if x.site !== undefined}<a class="lk" href={x.href} target="_blank" rel="noopener noreferrer">{x.v}</a>{#if x.site}<small>{" "}{x.site}</small>{/if}{:else}<a class="lk" href={x.href}>{x.v}</a>{/if}{/each}
 {/snippet}
 
 {#snippet draw(blocks: Block[])}
@@ -44,7 +44,6 @@
   tr:last-child td { border-bottom: 0; }
   small { color: var(--mute); font-size: 0.8em; }
   .file { display: inline-flex; align-items: center; gap: 0.45em; max-width: 100%; margin: 0.15em 0; padding: 0.4em 0.8em; border-radius: 0.8em; background: var(--shade); font: inherit; font-weight: 500; text-align: left; vertical-align: middle; overflow-wrap: anywhere; }
-  button.lk { display: inline; padding: 0; background: none; font: inherit; text-align: inherit; text-decoration: underline; text-underline-offset: 0.18em; }
   .two { display: inline-flex; gap: 0.25rem; max-width: 100%; }
   .two .file { min-width: 0; }
   .two .file + .file { flex: none; }
