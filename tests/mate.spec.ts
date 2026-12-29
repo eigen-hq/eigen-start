@@ -64,6 +64,15 @@ test("one says yes, no or something else to what it wants to do, and picks its f
   await expect(page.getByRole("radio", { name: "Flausch" })).toBeChecked();
 });
 
+test("an app asks before it sends: a yes goes on, and the question is gone", async ({ page }) => {
+  await page.goto("/talk/talk-brandt0000000001?scene=mate");
+  await page.getByRole("button", { name: "Schick sie ab" }).click();
+  const asks = page.locator(".card").filter({ hasText: "E-Mail an brandt@example.com senden?" });
+  await asks.getByRole("button", { name: "Ja, mach das" }).click({ timeout: 15_000 });
+  await expect(page.locator(".q").getByText("Ja, mach das.")).toBeVisible();
+  await expect(asks).toHaveCount(0);
+});
+
 test("a picture becomes its figure and learns something new", async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto("/?scene=mate");

@@ -226,8 +226,16 @@ const routes: Record<string, (x: Call) => unknown> = {
   "GET me/assistant/talks/*": (x) => own(x),
   "POST me/assistant/talks/*/messages": (x) => {
     const t = own(x), text = String(x.body.text) + along(x.body), { origin } = x;
+    if (text === "Schick sie ab") t.asks = { id: "q1", text: "E-Mail an brandt@example.com senden?\n\nLiebe Familie Brandt,\n80 Törtchen bis 11 Uhr passen gut.\nViele Grüße" };
     if (t.state === "running") (t.queued ??= []).push(text);
     else answerOwn(t, text, (e) => streams.get(t.id)?.forEach((r) => sse(r, e)), origin);
+    return t;
+  },
+  "POST me/assistant/talks/*/answer": (x) => {
+    const t = own(x), { origin } = x;
+    if (t.asks?.id !== x.body.id) throw new Refusal(409, "already-answered", "This question is not open any more");
+    delete t.asks;
+    if (x.body.yes) answerOwn(t, "Ja, mach das.", (e) => streams.get(t.id)?.forEach((r) => sse(r, e)), origin);
     return t;
   },
   "POST me/assistant/talks/*/stop": (x) => Object.assign(own(x), { state: "stopped", queued: [], at: now() }),

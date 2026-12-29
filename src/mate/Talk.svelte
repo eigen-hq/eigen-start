@@ -27,7 +27,7 @@
   // What comes shows at the end, unless they read further up.
   let box = $state<HTMLElement>(), low = $state(true), shown = "";
   const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const moved = $derived([c?.name, d.pending?.text, c?.words, c?.heard.text, c?.trail.now?.now, c?.next.length, c?.sent.length, t?.phase].join("|"));
+  const moved = $derived([c?.name, d.pending?.text, c?.words, c?.heard.text, c?.trail.now?.now, c?.next.length, c?.sent.length, t?.phase, c?.question?.id].join("|"));
   const down = (smooth = !still()) => box?.scrollTo({ top: box.scrollHeight, behavior: smooth ? "smooth" : "auto" });
   $effect(() => {
     void moved;
@@ -103,6 +103,10 @@
         {:else}
           {#if c.words}{@render words(c.words)}{:else if t.stopped}<p>{w.talk.stopped}</p>{:else if t.phase === "Failed"}<p>{w.talk.failed}</p>{/if}
           <div class="does">{@render buddy()}{@render acts(c.words, -1, count(c.now?.steps ?? []), t.finishedAt ?? "")}</div>
+          {#if c.question}{@const [line, ...rest] = c.question.text.split("\n")}
+            <div class="card"><h3>{line}</h3>{#if rest.join("").trim()}<div class="txt"><p>{rest.join("\n").trim()}</p></div>{/if}
+              <div class="bts"><button class="b p" onclick={() => void d.doing(c.answer(true))}><Icon name="check" size={16} />{w.talk.proposed}</button><button class="b no" onclick={() => void d.doing(c.answer(false))}>{w.talk.reject}</button></div></div>
+          {/if}
           {#if c.more.length}<div class="more">{#each c.more as text, i (i)}<button class="b" onclick={() => void d.say(text)}>{text}</button>{/each}</div>{/if}
         {/if}
       </div>
