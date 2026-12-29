@@ -34,6 +34,10 @@
   .model { position: relative; display: block; width: var(--bs); height: var(--bs); --up: 0; --off: 0px; }
   /* Larger than its place, for raised arms: ROOM in stage.ts. */
   canvas, img { position: absolute; inset: -18%; width: 136%; height: 136%; pointer-events: none; }
+  /* Without a graphics chip the picture stays, and breathes. */
+  img { transform-origin: 50% 86%; animation: breathe 3.6s ease-in-out infinite; }
+  @keyframes breathe { 50% { transform: scale(0.985, 1.02); } }
+  @media (prefers-reduced-motion: reduce) { img { animation: none; } }
   canvas { visibility: hidden; }
   .live canvas { visibility: visible; }
   .shade { position: absolute; left: 14%; right: 14%; bottom: 1%; height: 13%; border-radius: 50%; background: radial-gradient(closest-side, rgb(20 14 40 / 0.42), rgb(20 14 40 / 0.16) 55%, transparent); transform: translateX(var(--off)) scale(calc(1 - var(--up) * 0.45)); opacity: calc(1 - var(--up) * 0.8); }
