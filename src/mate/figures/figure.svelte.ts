@@ -8,8 +8,7 @@ export type Hue = keyof typeof HUES;
 const kept = keep<{ kind?: Kind; hue?: Hue }>("mate.figure", {});
 class Figure {
   private is = $state.raw(kept.get());
-  /** They have chosen; until then they are asked. */
-  chosen = $derived(!!this.is.kind);
+  /** The product's own face, until they pick another. */
   kind = $derived<Kind>(this.is.kind ?? "face");
   hue = $derived<Hue>(this.is.hue ?? "blue");
   set(v: { kind?: Kind; hue?: Hue }) {

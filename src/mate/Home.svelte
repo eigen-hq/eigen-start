@@ -30,7 +30,7 @@
   const says = $derived(waits.length ? m.today.waits(waits.length) : runs.length ? m.today.runs(runs.length) : today ? m.today.done(today) : m.today.free);
   const mood = $derived(d.mood !== "neutral" ? (d.mood === "think" && waits.length ? "ask" : d.mood) : waits.length ? "ask" : all.length ? "neutral" : "hello");
 
-  let dressing = $state(!figure.chosen), whole = $state(false), changing = $state(""), change = $state(""), open = $state<string[]>([]);
+  let dressing = $state(false), whole = $state(false), changing = $state(""), change = $state(""), open = $state<string[]>([]);
   const dressed = () => (figure.set({ kind: figure.kind }), (dressing = false), d.smile("happy", 1600));
   /** What is done, by its day. */
   const days = $derived.by(() => {
@@ -99,7 +99,7 @@
     <header class="hey">
       <div class="stage"><Buddy {mood} size={d.phone ? 132 : 176} look cheers={d.cheers} />
         <button class="ib brush" aria-expanded={dressing} aria-label={m.figure.title} title={m.figure.title} onclick={() => (dressing = !dressing)}><Icon name="palette" size={18} /></button></div>
-      <div class="tells"><p>{w.hello(new Date().getHours(), d.first).replace(/\.$/, "")}</p>{#key says}<h2 in:fly={{ y: 10, duration: ms(420), easing: backOut }}>{dressing && !figure.chosen ? m.figure.ask(d.name) : says}</h2>{/key}</div>
+      <div class="tells"><p>{w.hello(new Date().getHours(), d.first).replace(/\.$/, "")}</p>{#key says}<h2 in:fly={{ y: 10, duration: ms(420), easing: backOut }}>{dressing ? m.figure.ask(d.name) : says}</h2>{/key}</div>
     </header>
 
     {#if dressing}<section class="card pick" transition:fly={{ y: 12, duration: ms(260) }}><Dress group="home" /><button class="b p" onclick={dressed}>{m.figure.done}</button></section>{/if}
