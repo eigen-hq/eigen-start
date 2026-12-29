@@ -246,6 +246,29 @@ test("says what an answer waits for, and goes on by itself", async ({ page }) =>
   await expect(main.getByRole("link", { name: "In der Console ansehen" })).toHaveAttribute("href", /\/ai$/);
 });
 
+test("a provider's model hears what they dictate once, when they are done", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const c = new AudioContext(), o = c.createOscillator(), to = c.createMediaStreamDestination();
+      o.connect(to), o.start(), await c.resume();
+      return to.stream;
+    };
+  });
+  const sent: string[] = [];
+  await page.route("**/v0/transcriptions*", (r) => {
+    const part = new URL(r.request().url()).searchParams.has("part");
+    sent.push(part ? "part" : "whole");
+    return r.fulfill({ json: part ? { text: "", segments: [], whole: true } : { text: "Was steht heute an?", segments: [] } });
+  });
+  await page.goto("/?scene=mate");
+  await page.getByRole("button", { name: "Sprechen" }).click();
+  await expect.poll(() => sent.length, { timeout: 10_000 }).toBe(1);
+  await page.waitForTimeout(2500); // two more passes would fit in here
+  await page.locator(".mic.on").click();
+  await expect(line(page)).toHaveValue("Was steht heute an?");
+  expect(sent).toEqual(["part", "whole"]);
+});
+
 test("reads an answer aloud with a voice of the device alone, until they ask on", async ({ page }) => {
   await page.addInitScript(() => {
     const said: string[] = [], voice = (name: string, lang: string, localService: boolean) => ({ name, lang, localService, default: false, voiceURI: name });
