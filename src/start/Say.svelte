@@ -3,6 +3,7 @@
   // things done. It stands in the same place on every side of the page.
   import Icon from "@cell/ui/Icon.svelte";
   import { ApiError } from "../lib/api/client.ts";
+  import { aloud } from "../lib/aloud.svelte.ts";
   import { canSpeak, listen, type Listening } from "../lib/voice.ts";
   import { w } from "../lib/words/index.ts";
   import { still, type Ui } from "./ui.svelte.ts";
@@ -33,6 +34,7 @@
     const base = ui.q ? `${ui.q.trimEnd()} ` : "";
     try {
       ui.listening = true;
+      aloud.stop();
       mic = await listen({
         heard: (done, growing) => ((ui.q = `${base}${done}${growing}`), ui.typed()),
         writing: () => {},

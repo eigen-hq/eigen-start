@@ -115,3 +115,13 @@ export function plain(text: string, own = false): string {
   };
   return prose(text, undefined, own).map(block).join("\n\n");
 }
+
+/** What one would say of it: no addresses, a table row as a sentence. */
+export const spoken = (text: string, own = false) =>
+  plain(text, own)
+    .replace(/ \(https?:\/\/\S+\)/g, "")
+    .replace(/https?:\/\/\S+/g, "")
+    .replace(/\t+/g, ", ")
+    .split(/\n+/)
+    .map((x) => x.trim())
+    .filter((x) => /[\p{L}\p{N}]/u.test(x));
