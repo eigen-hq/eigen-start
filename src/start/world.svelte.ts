@@ -97,7 +97,7 @@ export class World {
   get asleep(): { title: string; why: string; page: string; off: boolean } | null {
     const o = this.own, say = w.start.mate;
     if (!this.ai || !o || this.mate || o.unavailable || o.state === "stopped" || o.state === "removing") return null;
-    const [title, why] = o.state === "off" ? say.off : (o.reached ? say.reached : o.state === "paused" ? say.paused : o.state === "signedOut" ? say.signedOut : say.other)(o.name ?? "");
+    const [title, why] = o.state === "off" ? say.off : (o.reached ? say.reached : o.state === "paused" ? say.paused : o.state === "signedOut" ? say.signedOut : o.state === "waiting" ? say.waiting : say.other)(o.name ?? "");
     return { title: title!, why: why!, page: o.page, off: o.state === "off" };
   }
   /** The tools their assistant could work in too, as long as it works in none. */

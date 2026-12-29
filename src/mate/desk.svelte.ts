@@ -85,7 +85,7 @@ export class Desk {
     if (o.state === "off" || o.state === "stopped" || o.state === "removing") return say(s[o.state]);
     if (o.reached) return say(s.reached(n), undefined, () => this.go("settings"));
     if (o.paused || o.state === "paused") return say(s.paused(n), undefined, () => void this.set({ paused: false }).catch(this.oops));
-    if (o.state === "signedOut" || o.state === "noAddress") return say(s[o.state](n));
+    if (o.state === "signedOut" || o.state === "noAddress" || o.state === "waiting") return say(s[o.state](n));
     return say(s.other(n));
   });
   running = $derived(this.chats.filter((c) => c.state === "running"));
