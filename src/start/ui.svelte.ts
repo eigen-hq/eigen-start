@@ -165,8 +165,11 @@ export class Ui {
     this.watching = true;
     history.pushState({ over: true }, "", "/screen");
   };
+  /** A link led straight to the screen: there is nothing to go back to. */
+  private straight = false;
   unwatch = async () => {
     this.watching = false;
+    this.straight = !(history.state as { over?: boolean } | null)?.over;
     if ((history.state as { over?: boolean } | null)?.over) await new Promise((gone) => (addEventListener("popstate", gone, { once: true }), history.back()));
     else history.replaceState(null, "", this.path);
   };
@@ -461,15 +464,15 @@ export class Ui {
    */
   handBack = async (talk: string | undefined, text: string) => {
     if (talk && this.talk === talk) return void (await this.conversation?.load());
-    if (talk) return text ? this.open(talk) : void (await this.w.readChats());
-    if (!text) return;
+    if (talk) return text || this.straight ? this.open(talk) : void (await this.w.readChats());
+    if (!text && !this.straight) return;
     if (!this.conversation?.own) {
       if (!this.w.talks.some((t) => t.kind === "own")) await this.w.readChats();
       const last = this.w.talks.find((t) => t.kind === "own" && !t.unasked);
       if (!last) return;
       this.open(last.id);
     }
-    await this.say(text);
+    if (text) await this.say(text);
   };
   fresh = () => (void this.go("work", "start"), this.focus());
   say = async (text: string, files: string[] = []) => {

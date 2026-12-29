@@ -32,6 +32,14 @@ test("one watches it work, reads what it brings, and finds it again", async ({ p
   await expect(page.getByRole("img", { name: /Umsatz|April/ }).first()).toBeVisible();
 });
 
+test("a link straight to its screen comes out in the conversation", async ({ page }) => {
+  await page.goto("/screen?scene=mate");
+  const screen = page.getByRole("dialog", { name: "Bildschirm von Mika" });
+  await screen.getByRole("button", { name: "Übernehmen" }).click({ timeout: 15_000 });
+  await screen.getByRole("button", { name: "Fertig" }).click();
+  await expect(page).toHaveURL(/\/talk\//);
+  await expect(page.getByRole("main").getByText("Ich bin fertig, mach weiter.").first()).toBeVisible();
+});
 test("one says yes, no or something else to what it wants to do, and picks its figure", async ({ page }) => {
   await page.goto("/?scene=mate");
   await page.getByRole("button", { name: "Aussehen" }).click();
