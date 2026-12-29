@@ -74,7 +74,9 @@
     }
   }
   async function have(yours: boolean) {
-    hands = must(await api.PUT("/v0/me/assistant/screen/{view}", { params: { path: { view } }, body: { yours } })).hands;
+    const now = must(await api.PUT("/v0/me/assistant/screen/{view}", { params: { path: { view } }, body: { yours } }));
+    hands = now.hands;
+    return now.talk;
   }
   async function take() {
     note = "";
@@ -93,14 +95,15 @@
     note = `${f.title} ${f.why}`;
   };
   async function leave(done = false) {
+    let talk: string | undefined;
     try {
-      if (mine) await have(false);
+      // It waits for exactly this, and goes on by itself.
+      if (mine) talk = await have(false);
     } catch (e) {
       if (done) return sorry(e);
     }
     ui.unwatch();
-    // It waits for exactly this.
-    if (done) void ui.handBack(w.screen.go);
+    void ui.handBack(talk, done ? w.screen.go : "");
   }
 
   // What they copied here goes there with the keys they know; the viewer

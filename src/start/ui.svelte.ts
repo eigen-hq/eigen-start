@@ -454,8 +454,15 @@ export class Ui {
     if (this.view === "back") void this.spin(put, -1);
     else put();
   };
-  /** Says text to their own assistant in the conversation that shows, or, where a link in a mail or another window led here, in the one they had last. */
-  handBack = async (text: string) => {
+  /**
+   * They gave the screen back, and their own assistant goes on in talk: that one
+   * shows. Where none waited for them, text is said in the one that shows or,
+   * where a link in a mail or another window led here, in the one they had last.
+   */
+  handBack = async (talk: string | undefined, text: string) => {
+    if (talk && this.talk === talk) return void (await this.conversation?.load());
+    if (talk) return text ? this.open(talk) : void (await this.w.readChats());
+    if (!text) return;
     if (!this.conversation?.own) {
       if (!this.w.talks.some((t) => t.kind === "own")) await this.w.readChats();
       const last = this.w.talks.find((t) => t.kind === "own" && !t.unasked);

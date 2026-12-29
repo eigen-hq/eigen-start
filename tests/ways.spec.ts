@@ -751,11 +751,26 @@ for (const phone of [false, true])
       await expect(page).toHaveURL(/\/ask\//);
       await expect(page.getByRole("main").getByText("Ich bin fertig, mach weiter.").first()).toBeVisible();
       await expect(page.getByRole("main").getByText("Der Tisch ist reserviert").first()).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByRole("main").getByText("Ich bin fertig, mach weiter.")).toHaveCount(1);
       // From the link in a mail it is the first page they see, and it goes on all the same.
       await page.goto("/screen?scene=mate");
       await screen.getByRole("button", { name: "Übernehmen" }).click({ timeout: 15_000 });
       await screen.getByRole("button", { name: "Fertig" }).click();
       await expect(page).toHaveURL(/\/ask\//);
       await expect(page.getByRole("main").getByText("Ich bin fertig, mach weiter.").first()).toBeVisible();
+    });
+    test("closing the screen they took over lets it go on too", async ({ page }) => {
+      await page.goto("/?scene=mate");
+      const line = page.locator(".say input").first();
+      await line.fill("Such uns für Freitag einen Tisch für vier");
+      await line.press("Enter");
+      await page.getByRole("button", { name: "Bildschirm übernehmen" }).click({ timeout: 15_000 });
+      const screen = page.getByRole("dialog", { name: "Bildschirm von Mika" });
+      await screen.getByRole("button", { name: "Übernehmen" }).click({ timeout: 15_000 });
+      await expect(screen.getByRole("button", { name: "Fertig" })).toBeVisible();
+      await screen.getByRole("button", { name: "Schließen" }).click();
+      await expect(page).toHaveURL(/\/ask\//);
+      await expect(page.getByRole("main").getByText("Ich bin fertig, mach weiter.")).toHaveCount(1);
+      await expect(page.getByRole("main").getByText("Der Tisch ist reserviert").first()).toBeVisible({ timeout: 15_000 });
     });
   });

@@ -201,7 +201,13 @@ const routes: Record<string, (x: Call) => unknown> = {
   },
   "GET me/assistant/files/*": () => ({}),
   "GET me/assistant/screen": ({ c, q }) => ({ on: true, hands: !c.hands ? "assistant" : c.hands === q.get("view") ? "you" : "elsewhere" }),
-  "PUT me/assistant/screen/*": ({ c, id, body }) => ((c.hands = body.yours ? id : ""), { on: true, hands: body.yours ? "you" : "assistant" }),
+  "PUT me/assistant/screen/*": ({ c, id, body, origin }) => {
+    c.hands = body.yours ? id : "";
+    // Given back, it goes on where its last answer led to the screen.
+    const t = body.yours ? undefined : c.chats.find((x) => JSON.stringify(x.entries?.at(-1) ?? "").includes("/screen)"));
+    if (t && t.state !== "running") answerOwn(t, "Ich bin fertig, mach weiter.", (e) => streams.get(t.id)?.forEach((r) => sse(r, e)), origin);
+    return { on: true, hands: body.yours ? "you" : "assistant", ...(t && { talk: t.id }) };
+  },
   "GET me/tools": ({ c }) => c.tools,
   "GET me/assistants": ({ c }) => c.assistants,
   "DELETE me/assistants/*": ({ c, id }) => void (c.assistants = c.assistants.filter((a) => a.id !== id)),
