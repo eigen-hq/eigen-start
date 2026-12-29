@@ -33,6 +33,10 @@ test("one watches it work, reads what it brings, and finds it again", async ({ p
 });
 
 test("a link straight to its screen comes out in the conversation", async ({ page }) => {
+  await page.goto("/?scene=mate");
+  await line(page).fill("Such uns für Freitag einen Tisch für vier");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("link", { name: "Bildschirm übernehmen" })).toHaveCSS("display", "inline", { timeout: 15_000 }); // a word of its sentence
   await page.goto("/screen?scene=mate");
   const screen = page.getByRole("dialog", { name: "Bildschirm von Mika" });
   await screen.getByRole("button", { name: "Übernehmen" }).click({ timeout: 15_000 });
