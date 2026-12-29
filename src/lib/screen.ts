@@ -99,3 +99,10 @@ export function fit(viewer: object, place: DOMRect): boolean {
   (viewer.constructor as unknown as Sized).messages.setDesktopSize(v._sock, Math.round(Math.min(1920, place.width * by)), Math.round(Math.min(1200, place.height * by)), v._screenID, v._screenFlags);
   return true;
 }
+
+/** Whether a link leads to the screen of one's own assistant: on this page, or on the other of the two that show it. */
+export function isScreen(href: string): boolean {
+  if (!URL.canParse(href)) return false;
+  const at = new URL(href), up = (h: string) => /^(?:start|assistant)\.(.+)$/.exec(h)?.[1];
+  return at.pathname === "/screen" && (at.origin === location.origin || (!!up(at.host) && at.protocol === location.protocol && up(at.host) === up(location.host)));
+}

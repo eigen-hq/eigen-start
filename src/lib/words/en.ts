@@ -191,7 +191,7 @@ export const en: Words = {
     mine: "By you",
     kinds: { document: "Document", ticket: "Task", person: "Contact", company: "Company" },
   },
-  side: { fresh: "Something new", running: "Running for you", talks: "Conversations", none: "Later you see here what I am working on for you.", end: (t) => `End ${t}`, ended: "Ended", human: "Ask a person", humanAsk: "I would like to talk to a person about this." },
+  side: { fresh: "Something new", large: "Open large", running: "Running for you", talks: "Conversations", none: "Later you see here what I am working on for you.", end: (t) => `End ${t}`, ended: "Ended", human: "Ask a person", humanAsk: "I would like to talk to a person about this." },
   state: { run: "I am at it", later: (when) => `Continues ${when}`, wait: "I need you for a moment", failed: "Did not work", stopped: "Stopped", mine: "Just now" },
   screen: {
     title: (n: string) => `${n}'s screen`,
@@ -579,7 +579,7 @@ export const en: Words = {
     look: "Light or dark",
     looks: { system: "Like my device", light: "Light", dark: "Dark" },
     mate: "Your assistant",
-    mateSet: "Settings",
+    mateOpen: "Open",
     mateOn: "Turn on",
     ai: "Do you already work with another AI?",
     aiWhy: "It can then do the same as you here, and no more.",

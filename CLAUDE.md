@@ -12,6 +12,8 @@ principles and its guardrails are in eigen-platform's `CLAUDE.md`; they hold her
 - **A laptop.** Its screen holds apps and answers, its edge says how the computer is, its back what to
   do about it. Something new finds its place in this picture, or it is not needed.
 - **One line for everything.** No second search, no chat window beside it, no menu of functions.
+- **The assistant's page is the exception.** `src/mate` has an address of its own and room: conversations,
+  its computer, and what it does, keeps and remembers. What the laptop needs stays in the laptop.
 
 ## Rules
 
@@ -25,7 +27,7 @@ principles and its guardrails are in eigen-platform's `CLAUDE.md`; they hold her
 - **Everybody can use it** (WCAG 2.2 AA). Sizes are in `rem`, so larger letters in the browser make all of
   the page larger; only hairlines and shadows are in `px`. What happens without a new page is said
   (`say` of `@cell/ui/keyboard`), a pull also goes with taps, and a new place or state gets a line in
-  `tests/a11y.spec.ts`.
+  `tests/a11y.spec.ts` (the assistant's page: `tests/mate.spec.ts`).
 - **The page's security policy allows no inline styles or scripts and no data: addresses.** Set a style
   with `style:`, never with `style="..."`.
 - Language of code, docs and commits: English. Commits: Conventional Commits.

@@ -13,6 +13,8 @@ The name is a working title. It stands in one place, `src/brand.ts`.
   and who decides; one that is new to them arrives on the open page by itself.
 - **One line.** Opens an app, finds what is in all of them at once, answers questions, takes on a task.
   Whoever turned on an assistant of their own speaks with that one, watches its screen while it works at a website, and takes it over to sign in there.
+- **Their own assistant, large.** A second page (`assistant.html`) for whoever wants more room than the laptop
+  has: the same conversations with its computer beside them, what it does by itself, its files, what it remembers, its tools.
 - **What waits for them.** One list out of every app and the platform itself, most urgent first, answered
   right there. The number stands on the first page, on the app's tile and in the tab.
 - **A word on their phone.** Whoever connects a phone or browser hears there what waits while no page is
@@ -22,14 +24,14 @@ The name is a working title. It stands in one place, `src/brand.ts`.
   that is kept about them in one file.
 
 It only shows what the platform's API gives this person. There is no server of its own, no database
-and no key: static files that the platform hands out on `start.<domain>`. `public/sw.js` only shows what
+and no key: static files that the platform hands out on `start.<domain>` and, the assistant's page, on `assistant.<domain>`. `public/sw.js` only shows what
 the platform sends to a phone or browser; it keeps no page and no answer.
 
 ## Work on it
 
 ```
 npm ci
-npm run dev        # http://localhost:5220, without a cell
+npm run dev        # http://localhost:5220, without a cell; the assistant's page: http://assistant.localhost:5220/?scene=mate
 npm run check      # types and unit tests
 npm run e2e        # the ways people take and whether everybody can take them, in a browser
 KEYS=1 npm run e2e -- ways   # the same ways without a mouse, for who only listens
@@ -53,6 +55,7 @@ To release, raise `version` in `package.json` and merge to `main`: the workflow 
 | Folder | What is in it |
 |---|---|
 | `src/start` | The page: `world` is what it knows, `ui` where the person is, the rest are views |
+| `src/mate` | The assistant's own page: `desk` is what it knows and where the person is, the rest are views |
 | `src/lib` | Sign-in, the API, live news, dates, prose; `words/` holds every word people read |
 | `src/ds` | Building blocks only this page has; the shared ones are in `@cell/ui` |
 | `mock` | The made-up bakery behind `npm run dev` |

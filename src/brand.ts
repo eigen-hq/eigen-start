@@ -4,4 +4,6 @@ export const BRAND = {
   product: "Eigen",
   /** The browser tab and the home screen. */
   page: "Eigen Start",
+  /** The same for the assistant's own page. */
+  mate: "Eigen Assistent",
 };

@@ -14,6 +14,7 @@
   let { ui }: { ui: Ui } = $props();
   const s = $derived(ui.w), r = $derived(s.requests.find((x) => x.id === ui.talk));
   const e = $derived(ui.entry), app = $derived(e?.app ? s.item(e.app) : undefined);
+  const large = $derived(ui.mode === "start" ? s.large() : ui.mode === "talk" && ui.conversation?.own ? s.large(ui.conversation.name) : "");
   // Where the agent is at it, a person can still take over.
   const human = $derived(s.ai && ui.mode === "talk" && !!ui.conversation?.t && !ui.conversation.own && !ui.conversation.closed && !ui.conversation.busy);
 </script>
@@ -45,6 +46,7 @@
 {#if !ui.phone}
   <div class="tr0">
     {#if human}<button class="b hm" onclick={() => ui.say(w.side.humanAsk)}><Icon name="user" size={14} />{w.side.human}</button>{/if}
+    {#if large}<a class="xx" href={large} title={w.side.large} aria-label={w.side.large}><Icon name="full" size={16} /></a>{/if}
     <button class="xx" aria-label={w.close} onclick={ui.home}><Icon name="x" size={18} /></button>
   </div>
 {/if}
