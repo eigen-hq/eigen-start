@@ -93,6 +93,8 @@ crown = step(1.35, 1.75, m[:, 1]) * step(0.42, 0.1, m[:, 0])
 long = 0.15 + 0.035 * step(0.9, 0.4, m[:, 1])
 for w, l in ((belly, 0.115), (isArm, 0.095), (isEar, 0.085), (face, 0.052), (muzzle, 0.030), (isFoot, 0.055), (inEar, 0.03), (tips, 0.022), (crown, 0.34)):
     long = mix(long, l, w)
+# Nothing hangs into its mouth.
+long = mix(long, 0.005, step(1.25, 0.85, near(V(0, 0.805, 0.70), V(0.18, 0.075, 0.3))))
 long *= step(ER + 0.004, ER + 0.075, dEye) * 0.93 + 0.07
 long *= mix(1, 0.25, step(0.05, 0.0, m[:, 1]))
 long = np.where(dEye < ER + 0.012, 0, long)
@@ -147,8 +149,8 @@ def lips(wide, up, thick, bend, at=0.835):
     edge = np.sqrt(np.clip(1 - u ** 2, 0, 1))
     x, y = u * wide, at + bend * (u ** 2) + up * edge - w * thick * edge ** 0.8 - w * 0.012
     return np.stack([x, y, ground(x, y) + 0.040 - 0.02 * edge * np.sin(w * np.pi) * min(1, thick * 8)], -1).reshape(-1, 3), u.ravel(), w.ravel()
-soft, u, w = lips(0.125, 0, 0.010, 0.040)
-glad, sad, open_ = lips(0.185, 0, 0.016, 0.075)[0], lips(0.115, 0.0, 0.012, -0.075, 0.850)[0], lips(0.150, 0.012, 0.165, 0.045)[0]
+soft, u, w = lips(0.130, 0, 0.017, 0.040)
+glad, sad, open_ = lips(0.185, 0, 0.016, 0.075)[0], lips(0.115, 0.0, 0.018, -0.070, 0.850)[0], lips(0.150, 0.012, 0.165, 0.045)[0]
 i = (np.arange(32)[:, None] * 11 + np.arange(10)).ravel()
 mt = np.concatenate([np.stack([i, i + 1, i + 11], 1), np.stack([i + 1, i + 12, i + 11], 1)])
 tongue = step(1.0, 0.75, np.hypot(u / 0.72, (w - 1.0) / 0.52))
