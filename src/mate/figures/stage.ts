@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { colours, eye, fur, type Look } from "./fur.ts";
+import type { Guest } from "./guest.ts";
 import { nearest, type State } from "./states.ts";
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -114,13 +115,15 @@ const sight = new IntersectionObserver((all) => {
 });
 
 /** Puts a figure on a canvas. */
-export async function perform(el: HTMLCanvasElement, url: string, size: number, hue: number): Promise<Figure> {
+export async function perform(el: HTMLCanvasElement, url: string, size: number, hue: number, theirs?: { vrm: boolean }): Promise<Figure> {
   const r = renderer();
   if (!r) throw new Error("no 3D here");
-  const file = await load(url), { clone } = await import("three/examples/jsm/utils/SkeletonUtils.js");
-  const body = clone(file.scene), look: Look = colours(), big = size > 90, wides: { value: number }[] = [], furs: ReturnType<typeof fur>[] = [], scene = new THREE.Scene(), own: { dispose(): void }[] = [];
+  // One somebody brought keeps its own bones to itself: it is moved as a whole.
+  const guest: Guest | null = theirs ? await (await import("./guest.ts")).guest(url, theirs.vrm) : null;
+  const file = guest ?? await load(url), { clone } = await import("three/examples/jsm/utils/SkeletonUtils.js");
+  const body = guest?.scene ?? clone(file.scene), look: Look = colours(), big = size > 90, wides: { value: number }[] = [], furs: ReturnType<typeof fur>[] = [], scene = new THREE.Scene(), own: { dispose(): void }[] = [];
   body.traverse((o) => {
-    if (!(o instanceof THREE.Mesh)) return;
+    if (guest || !(o instanceof THREE.Mesh)) return;
     const x = (o.material as THREE.Material).userData as { fur?: object; eye?: object };
     if (x.fur) furs.push(fur(o, look, big ? 34 : size > 60 ? 18 : 10));
     else if (x.eye) wides.push(eye(o, look));
@@ -135,10 +138,13 @@ export async function perform(el: HTMLCanvasElement, url: string, size: number, 
   back.position.set(2.4, 2.2, -2.6);
   scene.add(key, back);
   // Any figure fits: as large as it stands there.
-  const box = new THREE.Box3().setFromObject(file.scene), tall = box.max.y - box.min.y || 1, mid = (box.max.y + box.min.y) / 2;
+  const box = guest ? new THREE.Box3(new THREE.Vector3(), new THREE.Vector3(0, guest.tall, 0)) : new THREE.Box3().setFromObject(file.scene), tall = box.max.y - box.min.y || 1, mid = (box.max.y + box.min.y) / 2;
   const cam = new THREE.PerspectiveCamera(20, 1, 0.1, 100), away = (tall * 0.6 * ROOM) / Math.tan((10 * Math.PI) / 180);
-  cam.position.set(0, mid + tall * 0.12, away);
-  cam.lookAt(0, mid + tall * 0.05, 0);
+  // A person that small is only a stroke: from the chest up one knows them.
+  const bust = !!guest?.live && !big;
+  if (bust) el.parentElement?.style.setProperty("--up", "1.25"), (el.style.clipPath = "inset(0 13.2% 13.2%)");
+  cam.position.set(0, bust ? tall * 0.84 : mid + tall * 0.12, bust ? away * 0.36 : away);
+  cam.lookAt(0, bust ? tall * 0.84 : mid + tall * 0.05, 0);
   const tint = (hue: number) => {
     // In shadow yellow turns to amber, not to mud.
     const warm = hue > 55 && hue < 125;
@@ -146,7 +152,7 @@ export async function perform(el: HTMLCanvasElement, url: string, size: number, 
     colour(warm ? 0.6 : 0.46, 0.15, warm ? hue - 28 : hue + 2, look.deep.value);
   };
   tint(hue);
-  const node = (n: string) => body.getObjectByName(n), root = node("root") ?? body, trunk = node("body"), head = node("head"), eyes = [node("eyeL"), node("eyeR")], lids = [node("lidL"), node("lidR")], ears = [node("earL"), node("earR")], arms = [node("armL"), node("armR")];
+  const node = (n: string) => (guest ? undefined : body.getObjectByName(n)), root = node("root") ?? body, trunk = node("body"), head = node("head"), eyes = [node("eyeL"), node("eyeR")], lids = [node("lidL"), node("lidR")], ears = [node("earL"), node("earR")], arms = [node("armL"), node("armR")];
   const mix = new THREE.AnimationMixer(body), clips = new Map(file.animations.map((a) => [a.name, mix.clipAction(a)]));
   let now: THREE.AnimationAction | undefined, state: State = "idle", follow = true, held: { x: number; y: number } | null = null, petted = 0;
   const play = (s: State, soft = 0.38) => {
@@ -170,6 +176,7 @@ export async function perform(el: HTMLCanvasElement, url: string, size: number, 
     play(held ? "wow" : glad ? "happy" : state, held ? 0.15 : 0.38);
     for (const a of added) a.n.quaternion.copy(a.q), a.n.scale.copy(a.s);
     mix.update(quiet ? 0.6 : dt);
+    if (quiet) guest?.live?.(0, 0, { state, x: 0, y: 0, glad: false, held: false, still: true });
     for (const a of added) a.q.copy(a.n.quaternion), a.s.copy(a.n.scale);
     if (!quiet) {
       // Its eyes go first, the head comes after.
@@ -195,7 +202,7 @@ export async function perform(el: HTMLCanvasElement, url: string, size: number, 
       // Its place on the page moves, so that no edge cuts it off.
       const unit = size / (tall * 1.2);
       el.style.transform = `translate(${(x * unit).toFixed(1)}px, ${(-Math.max(0, y) * unit).toFixed(1)}px)`;
-      el.parentElement?.style.setProperty("--up", Math.min(1, py / tall).toFixed(3));
+      if (!bust) el.parentElement?.style.setProperty("--up", Math.min(1, py / tall).toFixed(3));
       el.parentElement?.style.setProperty("--off", `${(px * unit).toFixed(1)}px`);
       const drag = pull(sp.hang, vy, 70, 7, dt), flop = pull(sp.flop, vx + lean * 0.05, 70, 7, dt);
       look.wind.value.set(-flop * 0.5, -Math.max(-0.7, Math.min(0.7, drag * 0.42)), 0);
@@ -204,6 +211,12 @@ export async function perform(el: HTMLCanvasElement, url: string, size: number, 
         trunk.scale.z *= 1 - stretch * 0.55;
         trunk.scale.y *= 1 + stretch;
         trunk.rotateOnAxis(Z, lean * rad);
+      }
+      if (guest) {
+        const breath = guest.live || clips.size ? 0 : Math.sin(t * 2) * 0.012;
+        body.scale.set(1 - stretch * 0.55 - breath * 0.5, 1 + stretch + breath, 1 - stretch * 0.55 - breath * 0.5);
+        body.rotation.set(0, yaw * rad * (guest.live ? 0.3 : 1), lean * rad);
+        guest.live?.(dt, t, { state, x: gx, y: gy, glad, held: !!held, still: false });
       }
       head?.rotateOnAxis(Y, yaw * rad).rotateOnAxis(X, nod * rad);
       for (const e of eyes) e?.rotateOnAxis(Y, ex * rad).rotateOnAxis(X, ey * rad);
@@ -244,6 +257,7 @@ export async function perform(el: HTMLCanvasElement, url: string, size: number, 
       sight.unobserve(el);
       mix.stopAllAction();
       for (const o of own) o.dispose();
+      guest?.drop();
     },
   };
 }

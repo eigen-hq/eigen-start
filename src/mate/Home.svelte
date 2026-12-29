@@ -17,7 +17,7 @@
   import Composer from "./Composer.svelte";
   import type { Desk } from "./desk.svelte.ts";
   import Dress from "./Dress.svelte";
-  import { figure } from "./figures/figure.svelte.ts";
+  import { owns } from "./figures/own.svelte.ts";
   import { stills } from "./figures/rig.ts";
   import { mark } from "./marks.ts";
   import { clears, type Work } from "./work.svelte.ts";
@@ -31,7 +31,23 @@
   const mood = $derived(d.mood !== "neutral" ? (d.mood === "think" && waits.length ? "ask" : d.mood) : waits.length ? "ask" : all.length ? "neutral" : "hello");
 
   let dressing = $state(false), whole = $state(false), changing = $state(""), change = $state(""), open = $state<string[]>([]);
-  const dressed = () => (figure.set({ kind: figure.kind }), (dressing = false), d.smile("happy", 1600));
+  const top = () => page?.scrollTo({ top: 0, behavior: stills() ? "auto" : "smooth" });
+  const dressed = () => ((dressing = false), top(), d.smile("happy", 1600));
+  // One that came alive meanwhile steps on with a bow.
+  let born = $state("");
+  $effect(() => {
+    if (!owns.born) return;
+    born = m.figure.own.born(owns.born.name);
+    owns.born = null;
+    d.cheers++;
+    d.smile("hello", 4000);
+    top();
+    say(born);
+    setTimeout(() => (born = ""), 6000);
+  });
+  $effect(() => {
+    if (d.trick) top();
+  });
   /** What is done, by its day. */
   const days = $derived.by(() => {
     const out: { title: string; items: Work[] }[] = [];
@@ -97,12 +113,12 @@
 <div class="today" bind:this={page} role="region" aria-label={m.nav.today} tabindex="0">
   <div class="tcol">
     <header class="hey">
-      <div class="stage"><Buddy {mood} size={d.phone ? 132 : 176} look cheers={d.cheers} />
+      <div class="stage"><Buddy {mood} size={d.phone ? 132 : 176} look cheers={d.cheers} show={d.trick} />
         <button class="ib brush" aria-expanded={dressing} aria-label={m.figure.title} title={m.figure.title} onclick={() => (dressing = !dressing)}><Icon name="palette" size={18} /></button></div>
-      <div class="tells"><p>{w.hello(new Date().getHours(), d.first).replace(/\.$/, "")}</p>{#key says}<h2 in:fly={{ y: 10, duration: ms(420), easing: backOut }}>{dressing ? m.figure.ask(d.name) : says}</h2>{/key}</div>
+      <div class="tells"><p>{w.hello(new Date().getHours(), d.first).replace(/\.$/, "")}</p>{#key born || says}<h2 in:fly={{ y: 10, duration: ms(420), easing: backOut }}>{born || (dressing ? m.figure.ask(d.name) : says)}</h2>{/key}</div>
     </header>
 
-    {#if dressing}<section class="card pick" transition:fly={{ y: 12, duration: ms(260) }}><Dress group="home" /><button class="b p" onclick={dressed}>{m.figure.done}</button></section>{/if}
+    {#if dressing}<section class="card pick" transition:fly={{ y: 12, duration: ms(260) }}><Dress {d} group="home" /><button class="b p" onclick={dressed}>{m.figure.done}</button></section>{/if}
 
     {#if waits.length}<section aria-label={m.today.waiting}><ul class="cards">
       {#each waits as x (x.id)}

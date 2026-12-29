@@ -49,6 +49,37 @@ const inbox = (c: Cell): S["Inbox"] => {
   return { count: items.length, items, later: c.waits.filter(off).map((i) => ({ ...i, later: c.later[i.id] })), unreached: c.unreached };
 };
 
+type Fig = S["MyFigure"];
+type Scene1 = Fig["scenes"][number];
+const brought = new Map<string, Buffer>();
+const fig = (c: Cell, id: string) => c.figures.figures.find((f) => f.id === id) ?? (() => { throw gone(); })();
+/** Plays the AI that makes a figure: whatever goes in, a cat comes out (tools/figures/minka.ts). */
+const lives = (c: Cell, f: Fig) => {
+  setTimeout(() => (f.still = "base"), 4000);
+  setTimeout(() => {
+    f.state = "ready";
+    for (const s of f.scenes) s.state = "ready";
+    c.figures.own = f.id;
+  }, 9000);
+  return f;
+};
+const figure = (c: Cell, q: URLSearchParams, data: Buffer, de: boolean): Fig => {
+  const id = `f${Date.now()}`, file = q.get("name") ?? "", name = file.replace(/\.[^.]*$/, ""), kind = /\.(glb|vrm)$/i.test(file) ? "model" : /pet|\.zip$/i.test(file) || (data.toString("latin1", 0, 4) === "RIFF" && data.length > 0 && /sheet/i.test(file)) ? "pet" : "made";
+  const f: Fig = { id, kind, name: name || (q.get("about") ?? "").slice(0, 40), state: "ready", scenes: [], moves: [], at: now() };
+  if (kind !== "made") {
+    if (file.endsWith(".zip")) throw new Refusal(400, "invalid", de ? "Das ist kein Codex Pet" : "This is no Codex pet");
+    Object.assign(f, { file: "figure", vrm: /vrm$/i.test(file) });
+    c.figures.own = id;
+  } else {
+    Object.assign(f, { state: "making", back: "#00B140", ...(data.length && { still: "source" }) });
+    f.scenes = [...["idle", "work", "happy", "ask", "sleep"].map((name): Scene1 => ({ name, state: "making", now: true })), { name: "season-christmas", season: "christmas", state: "making", now: true }];
+    lives(c, f);
+  }
+  brought.set(id, data);
+  c.figures.figures.unshift(f);
+  return f;
+};
+
 /** What waits first, then what runs, then what is done, the newest first. */
 const works = (c: Cell) => {
   const chats = c.chats.filter((t) => t.state === "running").map((t) => ({ id: t.id, at: t.at, state: "running" as const, title: t.title, talk: t.id, asked: true })), order = ["waits", "running", "done"];
@@ -220,6 +251,18 @@ const routes: Record<string, (x: Call) => unknown> = {
     return x;
   },
   "DELETE me/assistant/work/*": ({ c, id }) => void (c.work = c.work.filter((y) => y.id !== id)),
+  "GET me/assistant/figures": ({ c }) => c.figures,
+  "PATCH me/assistant/figures": ({ c, body }) => Object.assign(c.figures, body, body.set !== undefined && { own: "" }),
+  "POST me/assistant/figures": ({ c, q, body, de }) => figure(c, q, body.raw as Buffer, de),
+  "DELETE me/assistant/figures/*": ({ c, id }) => void ((c.figures.figures = c.figures.figures.filter((f) => f.id !== id)), c.figures.own === id && (c.figures.own = "")),
+  "POST me/assistant/figures/*/retry": ({ c, id }) => lives(c, Object.assign(fig(c, id), { state: "making" as const, why: undefined })),
+  "POST me/assistant/figures/*/scenes": ({ c, id, body }) => {
+    const f = fig(c, id), s: Scene1 = { name: `s-${Date.now()}`, wish: String(body.wish), state: "making", now: true };
+    f.scenes.push(s);
+    setTimeout(() => (s.state = "ready"), 5000);
+    return f;
+  },
+  "DELETE me/assistant/figures/*/scenes/*": ({ c, id, at }) => Object.assign(fig(c, id), { scenes: fig(c, id).scenes.filter((s) => s.name !== at) }),
   "GET me/assistant/notes": ({ c }) => c.remembers,
   "POST me/assistant/notes": ({ c, body }) => (c.remembers = [{ id: `n${Date.now()}`, about: "person", text: String(body.text) }, ...c.remembers]),
   "PATCH me/assistant/notes/*": ({ c, id, body }) => (c.remembers = c.remembers.map((n) => (n.id === id ? { ...n, id: `n${Date.now()}`, text: String(body.text) } : n))),
@@ -259,7 +302,7 @@ async function read(r: IncomingMessage): Promise<Record<string, unknown>> {
   try {
     return JSON.parse(Buffer.concat(all).toString()) as Record<string, unknown>;
   } catch {
-    return {};
+    return { raw: Buffer.concat(all) };
   }
 }
 
@@ -386,6 +429,12 @@ export function mock(): Plugin {
           res.setHeader("Content-Type", "application/octet-stream");
           return void res.end(readFileSync(new URL("chart.png", import.meta.url)));
         }
+        const film = /^\/v0\/me\/assistant\/figures\/([^/]+)\/files\/([\w-]+)$/.exec(p);
+        if (film) {
+          const [, id = "", name = ""] = film, played = (f: string) => readFileSync(new URL(`figure/${f}`, import.meta.url));
+          res.setHeader("Content-Type", "application/octet-stream");
+          return void res.end(name === "source" || name === "figure" ? brought.get(id) : name === "base" ? played("base.png") : played(`${/^(idle|work|happy|ask|sleep)$/.test(name) ? name : "bauble"}.webm`));
+        }
         if (p.startsWith("/mock-file/")) {
           c.joins = 1;
           res.setHeader("Content-Disposition", `attachment; filename="${p.slice(11)}"`);
@@ -424,12 +473,12 @@ export function mock(): Plugin {
           return void res.end(Buffer.from([0x50, 0x4b, 5, 6, ...Array<number>(18).fill(0)]));
         }
         // Where in the address the thing itself stands.
-        const which = parts[0] !== "me" ? 1 : parts[1] === "sign-in" || (parts[1] === "assistant" && ["talks", "files", "screen", "notes", "skills", "routines", "work"].includes(parts[2]!)) ? 3 : 2;
-        const keys = [parts.join("/"), parts.map((x, i) => (i === which || ((parts[2] === "ratings" || parts[2] === "tools") && i === 3) ? "*" : x)).join("/")];
+        const which = parts[0] !== "me" ? 1 : parts[1] === "sign-in" || (parts[1] === "assistant" && ["talks", "files", "screen", "notes", "skills", "routines", "work", "figures"].includes(parts[2]!)) ? 3 : 2;
+        const keys = [parts.join("/"), parts.map((x, i) => (i === which || ((parts[2] === "ratings" || parts[2] === "tools") && i === 3) || (parts[4] === "scenes" && i === 5) ? "*" : x)).join("/")];
         const f = keys.map((k) => routes[`${r.method} ${k}`]).find(Boolean);
         try {
           if (!f) throw new Refusal(501, "not-in-mock", `The mock does not play ${r.method} ${p}`);
-          const out = await f({ c, id: parts[which] ?? "", at: parts[3] ?? "", q: url.searchParams, body: await read(r), de: /^de/.test(r.headers["accept-language"] ?? ""), origin: url.origin });
+          const out = await f({ c, id: parts[which] ?? "", at: parts[parts[4] === "scenes" ? 5 : 3] ?? "", q: url.searchParams, body: await read(r), de: /^de/.test(r.headers["accept-language"] ?? ""), origin: url.origin });
           res.statusCode = out === undefined ? 204 : 200;
           if (out === undefined) return void res.end();
           res.setHeader("Content-Type", "application/json");

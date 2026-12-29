@@ -14,6 +14,7 @@ import { m } from "../lib/words/mate.ts";
 import { beginOwn, FILE, FILES, give, OwnConversation } from "../start/own.svelte.ts";
 import { shelf, type Item } from "../start/shelf.ts";
 import { short } from "../start/talks.ts";
+import { figure } from "./figures/figure.svelte.ts";
 import { answerWork, clearWork, readWork, type Answer, type Work } from "./work.svelte.ts";
 
 type S = Schemas;
@@ -55,6 +56,8 @@ export class Desk {
   /** The turn whose steps show; -1 is the last. */
   turn = $state(-1);
   phone = $state(false);
+  /** One thing its figure does, called for by its person. */
+  trick = $state("");
   listening = $state(false);
   toast = $state.raw<{ text: string; why?: string } | null>(null);
   private passing = $state<Mood | "">("");
@@ -139,6 +142,7 @@ export class Desk {
       await this.readChats();
       await this.readWork().catch(() => undefined);
       void this.readRoutines().catch(() => undefined);
+      void figure.read().catch(() => undefined);
     }
     this.arrive();
     this.ready = true;

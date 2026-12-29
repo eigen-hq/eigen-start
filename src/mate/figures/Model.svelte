@@ -4,19 +4,19 @@
   import { onMount } from "svelte";
   import type { Figure } from "./stage.ts";
   import type { State } from "./states.ts";
-  let { src, poster, state: doing = "idle", size, hue, look = true, onready }: { /** A GLB with a clip per state. */ src: string; poster?: string; state?: State; size: number; hue: number; look?: boolean; onready?: (f: Figure | null) => void } = $props();
+  let { src, poster, state: doing = "idle", size, hue, look = true, theirs, onready, onfail }: { /** A GLB with a clip per state. */ src: string; poster?: string; state?: State; size: number; hue: number; look?: boolean; /** Somebody brought it: no names to rely on. */ theirs?: { vrm: boolean }; onready?: (f: Figure | null) => void; onfail?: () => void } = $props();
   let el = $state<HTMLCanvasElement>(), it = $state.raw<Figure>();
   onMount(() => {
     let gone = false;
     void import("./stage.ts").then(async (s) => {
-      if (s.software()) return;
-      const f = await s.perform(el!, src, size, hue);
+      if (s.software() && !theirs) return; // fur is too much without a chip, a plain model is not
+      const f = await s.perform(el!, src, size, hue, theirs);
       if (gone) return f.drop();
       f.state(doing);
       f.look(look);
       it = f;
       onready?.(f);
-    }).catch(() => undefined);
+    }).catch(() => gone || onfail?.());
     return () => ((gone = true), it?.drop(), onready?.(null));
   });
   $effect(() => it?.state(doing));

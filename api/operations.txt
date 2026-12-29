@@ -69,6 +69,14 @@ endMySession
 endMySessions
 # their own assistant in the cell
 getMyAssistant
+listMyFigures
+chooseMyFigure
+addMyFigure
+deleteMyFigure
+retryMyFigure
+getMyFigureFile
+addMyFigureScene
+deleteMyFigureScene
 listMyTalks
 startMyTalk
 getMyTalk

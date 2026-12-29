@@ -4,16 +4,18 @@
   import Mascot from "@cell/ui/Mascot.svelte";
   import type { Mood } from "@cell/ui/mascot";
   import { DRAWS } from "./figures/draw.ts";
+  import Mine, { type Moves } from "./figures/Mine.svelte";
   import Model from "./figures/Model.svelte";
-  import type { Figure } from "./figures/stage.ts";
+  import { owns, type Own } from "./figures/own.svelte.ts";
   import { stateOf } from "./figures/states.ts";
   import { MODELS } from "./figures/models.ts";
   import { figure, HUES } from "./figures/figure.svelte.ts";
   import { alive, hold, jump, pet, stills, type Kind } from "./figures/rig.ts";
-  let { mood = "neutral", size = 40, kind, look = false, cheers = 0 }: { mood?: Mood; size?: number; kind?: Kind; look?: boolean; /** Counts what there is to be glad about. */ cheers?: number } = $props();
+  let { mood = "neutral", size = 40, kind, own, still = false, show = "", look = false, cheers = 0 }: { mood?: Mood; size?: number; kind?: Kind; /** One of their own in place of the one it wears. */ own?: Own; still?: boolean; /** One thing it does, at once. */ show?: string; look?: boolean; /** Counts what there is to be glad about. */ cheers?: number } = $props();
   const is = $derived(kind ?? figure.kind), id = $props.id();
+  const mine = $derived(own ?? (kind ? null : owns.worn));
   let svg = $state<SVGSVGElement>(), box = $state<HTMLElement>();
-  let body: Figure | null = null;
+  let body: Moves | null = null;
   let from: { x: number; y: number; moved: boolean } | null = null;
   const big = $derived(size > 90);
   function down(e: PointerEvent) {
@@ -58,7 +60,8 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <span class="bud" class:big bind:this={box} style:--bs={`${size / 16}rem`} aria-hidden="true" onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}>
-  {#if is === "face"}<Mascot {mood} size={size * 0.86} {look} />
+  {#if mine && !owns.dark.includes(mine.id)}{#key mine.id}<Mine f={mine} state={stateOf(mood)} {size} {still} {show} {look} hue={HUES[figure.hue]} onready={(f) => (body = f)} />{/key}
+  {:else if is === "face"}<Mascot {mood} size={size * 0.86} {look} />
   {:else if is === "fluff"}<Model src={MODELS[is].src} poster={MODELS[is].picture(figure.hue)} state={stateOf(mood)} {size} hue={HUES[figure.hue]} onready={(f) => (body = f)} />
   {:else}{#key is}
     <svg viewBox="0 0 200 200" bind:this={svg} use:alive={{ draw: DRAWS[is as Exclude<Kind, "face" | "fluff">], mood, big }}>

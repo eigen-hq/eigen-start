@@ -1,5 +1,6 @@
 // The page a person's own assistant has for itself, at an address of its own:
 // what it is asked, seen doing and left to do there, and that everybody can use it.
+import { readFileSync } from "node:fs";
 import { audit } from "@cell/ui/a11y";
 import { devices, expect, test, type Page } from "./walk.ts";
 
@@ -49,6 +50,22 @@ test("one says yes, no or something else to what it wants to do, and picks its f
   await expect(page.locator(".card")).toHaveCount(0);
   await page.goto("/settings");
   await expect(page.getByRole("radio", { name: "Flausch" })).toBeChecked();
+});
+
+test("a picture becomes its figure and learns something new", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto("/?scene=mate");
+  await page.getByRole("button", { name: "Aussehen" }).click();
+  await page.getByRole("button", { name: "Eigene" }).click();
+  await page.getByLabel("Bild auswählen").setInputFiles({ name: "Minka.png", mimeType: "image/png", buffer: readFileSync("mock/figure/base.png") });
+  await page.getByRole("button", { name: "Zum Leben erwecken" }).click();
+  await expect(page.getByRole("heading", { name: "Minka ist da" })).toBeVisible({ timeout: 25_000 });
+  await expect(page.getByRole("radio", { name: "Minka" })).toBeChecked();
+  await page.getByRole("textbox", { name: "Was soll sie noch tun?" }).fill("Jongliert");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Jongliert", exact: true })).toBeVisible({ timeout: 15_000 });
+  await page.goto("/"); // with the scene named, the day would begin again
+  await expect(page.locator(".stage .clips canvas")).toBeVisible();
 });
 
 test("what it does by itself, keeps and remembers is theirs to change", async ({ page }) => {
