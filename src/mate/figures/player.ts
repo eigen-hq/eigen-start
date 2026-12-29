@@ -34,7 +34,12 @@ export class Player {
     if (this.gone) return bitmap.close();
     this.still = { bitmap, key: s.key };
     this.framed(s.frame);
-    if (!this.now) draw(this.canvas, bitmap, s.key);
+    this.redraw();
+  }
+  /** A canvas of another size is empty: what it showed comes back at once. */
+  redraw() {
+    if (this.now && this.now.film.v.readyState >= 2) draw(this.canvas, this.now.film.v, this.now.film.key);
+    else if (this.still) draw(this.canvas, this.still.bitmap, this.still.key);
   }
   private film(name: string): Promise<Film> {
     const had = this.films.get(name);

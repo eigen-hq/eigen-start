@@ -270,6 +270,7 @@ html, body, #app { height: 100%; } body { overflow: hidden; background: var(--bg
 .dress .plus { align-content: start; width: 100%; color: var(--t2); } .dress .plus:hover, .dress .plus[aria-expanded="true"] { background: var(--shade); color: var(--ink); }
 .dress .plus span { display: grid; place-items: center; width: 5.25rem; height: 5.25rem; border: 2px dashed var(--edge); border-radius: 1.75rem; } .dress .plus:hover span { border-color: var(--c3); color: var(--c3); }
 .egg { position: relative; display: grid; place-items: center; width: var(--bs); height: var(--bs); overflow: hidden; border-radius: 32%; background: color-mix(in oklch, var(--c2) 22%, transparent); color: var(--c3); flex: none; }
+.egg .clips { width: 82%; height: 82%; animation: develop 1.4s var(--ease) both; }
 .egg img { width: 100%; height: 100%; object-fit: cover; animation: develop 1.4s var(--ease) both; }
 .egg:not(.bad)::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 0.55) 50%, transparent 62%) no-repeat; background-size: 250% 100%; animation: gleam 2.4s ease-in-out infinite; } .egg.bad { filter: grayscale(0.9); opacity: 0.7; }
 @keyframes gleam { from { background-position: 130% 0; } to { background-position: -60% 0; } } @keyframes develop { from { filter: blur(14px) saturate(0.2); } to { filter: none; } }
@@ -285,7 +286,7 @@ html, body, #app { height: 100%; } body { overflow: hidden; background: var(--bg
 .tricks ul, .tricks .hint { display: flex; flex-wrap: wrap; gap: 0.5rem; } .tricks li { display: flex; align-items: center; gap: 0.5rem; max-width: 100%; min-height: 2.25rem; padding-left: 0.875rem; border-radius: 1.125rem; background: color-mix(in oklch, var(--c2) 16%, transparent); font-size: 0.875rem; font-weight: 500; } .tricks li > :is(.see, span) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .tricks li.soon { color: var(--t2); } .tricks li.bad span { text-decoration: line-through; } .tricks li .ib { width: 2.25rem; height: 2.25rem; margin-left: -0.375rem; border-radius: 50%; } .mate[data-device="phone"] .tricks li .ib { width: 2.75rem; height: 2.75rem; }
 .tricks form { display: flex; gap: 0.5rem; } .tricks .hint button { min-height: 2rem; padding: 0 0.875rem; border-radius: 1rem; box-shadow: inset 0 0 0 1px var(--hair); font-size: 0.8125rem; color: var(--t2); } .tricks .hint button:hover { background: var(--shade); color: var(--ink); }
 .tricks .line { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 0.25rem; font-size: 0.875rem; } .tricks .end { display: flex; justify-content: flex-end; }
-@media (prefers-reduced-motion: reduce) { .egg::after, .egg img { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .egg::after, .egg img, .egg .clips { animation: none !important; } }
 /* While one picks, nothing else asks for a look. */
 .mate .tcol:has(> .pick) > section:not(.pick) { display: none; } .mate .pick:has(.make) > .b { display: none; }
 .mate[data-device="phone"] .pick .figs { position: relative; display: flex; overflow-x: auto; scrollbar-width: none; margin: 0 -1.25rem; padding: 3px 1.25rem; width: calc(100% + 2.5rem); } .mate[data-device="phone"] .pick .figs > * { flex: 0 0 6.25rem; }

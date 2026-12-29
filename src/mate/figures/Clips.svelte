@@ -24,6 +24,10 @@
     if (player && !still && !stills() && ready.length) player.set(want, size > 90 && extras ? extras.split(" ") : []);
   });
   $effect(() => {
+    void dots;
+    player?.redraw();
+  });
+  $effect(() => {
     if (show) player?.show(show);
   });
 </script>
