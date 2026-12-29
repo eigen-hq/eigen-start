@@ -353,6 +353,7 @@ export const de = {
     ready: (app: string) => `${app} ist da.`,
     question: (app: string) => `Eine Frage zu ${app}.`,
     urgent: (what: string) => `Das eilt: ${what}`,
+    urgents: (n: number) => `${n} Dinge eilen`,
     answer: (app: string) => `Es gibt eine Antwort zu ${app}.`,
     fresh: (apps: string[]) => (apps.length > 2 ? `Neu für dich: ${apps.length} Apps.` : `Neu für dich: ${apps.join(" und ")}.`),
     device: (name: string) => `${name} braucht dich kurz.`,

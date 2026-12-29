@@ -168,7 +168,8 @@ test("what waits in every app is answered in one list, and can be taken back", a
 
 test("what cannot wait is said, and what is decided elsewhere leads there", async ({ page }) => {
   await page.goto("/?scene=many");
-  await page.getByRole("button", { name: /^Das eilt: Familie Brandt/ }).click();
+  // Two at once are one word: what else is new comes right after it.
+  await page.getByRole("button", { name: "2 Dinge eilen" }).click();
   await expect(page).toHaveURL("/waiting");
   await expect(page.locator(".wt").first()).toContainText("Eilt");
   await expect(page.getByText("Termine antwortet gerade nicht.")).toBeVisible();

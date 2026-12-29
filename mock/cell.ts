@@ -192,7 +192,7 @@ function waits(now: number, host: string, scene: Scene): S["InboxItem"][] {
     { id: "request:r9", kind: "request", title: "Greta Hoff möchte Canva benutzen", why: "Für die Aushänge im Laden", by: { kind: "person", name: "greta.hoff" }, at: iso(now - 4 * HOUR), open: { operation: "getRequest", params: { id: "r9" } }, actions: [] },
     a("rechnung", "erpnext", "ERPNext", "Die Rechnung an das Café Anton ist seit zwei Wochen offen", "340 € für Brote im November. Eine freundliche Erinnerung liegt bereit.", ["Erinnerung schicken", "Noch warten"], { due: dayEnd(now, -3) }),
     ...day.slice(1),
-    a("beleg", "paperless", "Paperless-ngx", "Wohin gehört dieser Beleg?", "Ein Kassenzettel über 23,40 € vom Baumarkt, ohne Hinweis, wofür er war.", [], { priority: 7 }),
+    a("beleg", "paperless", "Paperless-ngx", "Wohin gehört dieser Beleg?", "Ein Kassenzettel über 23,40 € vom Baumarkt, ohne Hinweis, wofür er war.", [], { priority: scene === "many" ? 1 : 7 }),
   ];
 }
 

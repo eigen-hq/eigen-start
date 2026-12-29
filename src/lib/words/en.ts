@@ -325,6 +325,7 @@ export const en: Words = {
     ready: (app) => `${app} is there.`,
     question: (app) => `A question about ${app}.`,
     urgent: (what) => `This is urgent: ${what}`,
+    urgents: (n) => `${n} urgent things`,
     answer: (app) => `There is an answer about ${app}.`,
     fresh: (apps) => (apps.length > 2 ? `New for you: ${apps.length} apps.` : `New for you: ${apps.join(" and ")}.`),
     device: (name) => `${name} needs you for a moment.`,
