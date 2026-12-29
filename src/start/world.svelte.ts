@@ -404,8 +404,9 @@ export class World {
     }
     if (!mate) l.push(...done);
     // Once per matter, and only what cannot wait: the rest is counted below the greeting.
-    const urgent = this.open.find((x) => x.urgent && x.app && !this.seen.includes(`wait:${x.id}`));
-    if (urgent) l.unshift({ key: `wait:${urgent.id}`, text: w.news.urgent(urgent.title), go: { to: "waits" }, mood: "ask" });
+    // Many at once are one word, or each would keep back what else is new.
+    const urgent = this.open.filter((x) => x.urgent && x.app && !this.seen.includes(`wait:${x.id}`));
+    if (urgent.length) l.unshift({ key: urgent.map((x) => `wait:${x.id}`).join(" "), text: urgent.length > 1 ? w.news.urgents(urgent.length) : w.news.urgent(urgent[0]!.title), go: { to: "waits" }, mood: "ask" });
     // An app they asked for has its own word above.
     const asked = new Set(this.requests.filter((r) => r.state === "ready" && is(r.changedAt)).map((r) => r.app?.name));
     const fresh = this.items.filter((i) => i.url && !i.state && !i.own && this.isNew(i.name) && !asked.has(i.name) && !this.seen.includes(`new:${i.name}`));
