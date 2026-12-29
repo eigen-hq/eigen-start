@@ -1,0 +1,137 @@
+// Fur and eyes for a figure's materials. Fur is drawn in shells: the body
+// again and again, each time a little further out, with only the hairs left
+// of it. Both are extras in the GLB: without them it is an ordinary model.
+import * as THREE from "three";
+
+/** Hairs in a block that repeats on all sides: how far to the nearest, and which. */
+let hairs: THREE.Data3DTexture | undefined;
+function block() {
+  if (hairs) return hairs;
+  const N = 96, C = 24, S = N / C, seed = new Float32Array(C * C * C * 4);
+  let r = 7;
+  const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < seed.length; i++) seed[i] = rnd();
+  const out = new Uint8Array(N * N * N * 4), w = (x: number) => (x + C) % C;
+  for (let z = 0, o = 0; z < N; z++)
+    for (let y = 0; y < N; y++)
+      for (let x = 0; x < N; x++, o += 4) {
+        const px = x / S, py = y / S, pz = z / S, cx = Math.floor(px), cy = Math.floor(py), cz = Math.floor(pz);
+        let best = 9, id = 0;
+        for (let k = -1; k < 2; k++)
+          for (let j = -1; j < 2; j++)
+            for (let i = -1; i < 2; i++) {
+              const s = (w(cx + i) + C * (w(cy + j) + C * w(cz + k))) * 4;
+              const dx = cx + i + 0.15 + seed[s]! * 0.7 - px, dy = cy + j + 0.15 + seed[s + 1]! * 0.7 - py, dz = cz + k + 0.15 + seed[s + 2]! * 0.7 - pz, d = dx * dx + dy * dy + dz * dz;
+              if (d < best) (best = d), (id = s);
+            }
+        out[o] = Math.min(255, Math.sqrt(best) * 230);
+        out[o + 1] = seed[id + 3]! * 255;
+        out[o + 2] = seed[id]! * 255;
+        out[o + 3] = 255;
+      }
+  hairs = new THREE.Data3DTexture(out, N, N, N);
+  hairs.wrapS = hairs.wrapT = hairs.wrapR = THREE.RepeatWrapping;
+  hairs.minFilter = hairs.magFilter = THREE.LinearFilter;
+  hairs.needsUpdate = true;
+  return hairs;
+}
+
+export type Look = { tint: { value: THREE.Color }; deep: { value: THREE.Color }; cream: { value: THREE.Color }; wind: { value: THREE.Vector3 }; time: { value: number } };
+export const colours = (): Look => ({ tint: { value: new THREE.Color() }, deep: { value: new THREE.Color() }, cream: { value: new THREE.Color("#fff0dc") }, wind: { value: new THREE.Vector3() }, time: { value: 0 } });
+
+/** Turns a body into fur: the same mesh, in as many shells as asked. */
+export function fur(mesh: THREE.Mesh, look: Look, most: number) {
+  const x = (mesh.material as THREE.Material).userData.fur as { cell: number }, from = mesh.geometry;
+  // Short hair needs few of them.
+  const longest = Math.max(...((from.attributes._long?.array as Float32Array | undefined) ?? [0.1])), shells = Math.max(5, Math.round(most * Math.min(1, longest / 0.12)));
+  const g = new THREE.InstancedBufferGeometry();
+  g.index = from.index;
+  for (const [k, a] of Object.entries(from.attributes)) g.setAttribute(k === "_long" ? "hair" : k === "color" ? "coat" : k, a);
+  // Which of the shells it is, from the outside in: what a hair hides needs no drawing.
+  g.setAttribute("shell", new THREE.InstancedBufferAttribute(Float32Array.from({ length: shells }, (_, i) => i), 1));
+  const last = { value: shells - 1 };
+  g.instanceCount = shells;
+  mesh.geometry = g;
+  mesh.frustumCulled = false;
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0 });
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, look, { last, hairs: { value: block() }, cell: { value: 1 / (x.cell * 24) } });
+    s.vertexShader = s.vertexShader
+      .replace("#include <common>", `#include <common>
+attribute float shell; attribute float hair; attribute vec4 coat;
+uniform vec3 wind; uniform float time, last;
+varying vec3 vRest; varying float vShell; varying vec4 vCoat; varying float vLong; varying vec3 vOut;`)
+      .replace("#include <begin_vertex>", `#include <begin_vertex>
+float out_ = 1.0 - shell / last;
+vRest = position; vShell = out_; vCoat = coat; vLong = hair;`)
+      // Combed after the skeleton has moved it, so that hair always hangs down.
+      .replace("#include <skinning_vertex>", `#include <skinning_vertex>
+vec3 up = normalize(objectNormal);
+float clump = sin(position.x * 17.0 + sin(position.y * 13.0) * 2.0) * sin(position.y * 15.0 + position.z * 11.0);
+vec3 fall = vec3(0.0, -0.95, 0.12) + wind + vec3(sin(time * 1.3 + position.y * 4.0) * 0.05, 0.0, clump * 0.22);
+fall += vec3(position.x * 0.5 + clump * 0.22, 0.0, 0.0);
+fall -= up * dot(fall, up);
+// The tuft on top is too stiff to lie down.
+fall *= 1.0 - 0.62 * smoothstep(0.17, 0.30, hair);
+float h = out_ * hair;
+transformed += up * h * (1.0 - 0.22 * out_ * length(fall)) + fall * h * out_ * 0.62;
+vOut = normalize(normalMatrix * normalize(up + fall * out_ * 0.55));`);
+    s.fragmentShader = s.fragmentShader
+      .replace("#include <common>", `#include <common>
+precision highp sampler3D;
+uniform sampler3D hairs; uniform float cell; uniform vec3 tint, deep, cream;
+varying vec3 vRest; varying float vShell; varying vec4 vCoat; varying float vLong; varying vec3 vOut;`)
+      .replace("#include <color_fragment>", `
+vec4 lock = texture(hairs, vRest * cell);
+float own = 0.62 + 0.38 * lock.g, up = vShell / own;
+// Thick at the root, a point at the tip.
+if (vShell > 0.001 && (up > 1.0 || lock.r > 0.66 * (1.0 - up * up * 0.86))) discard;
+vec3 coat = mix(deep, tint, clamp(vCoat.r * 1.25 - 0.2 + (lock.b - 0.5) * 0.24 * smoothstep(0.0, 0.1, vLong), 0.0, 1.0));
+coat = mix(coat, cream * (0.94 + 0.12 * lock.b), vCoat.g);
+coat = mix(coat, vec3(0.86, 0.38, 0.36), vCoat.b * 0.8);
+// Little light gets down between the hairs; the tips are bleached by it.
+float dim = mix(0.36, 1.0, smoothstep(0.0, 0.75, vShell + (1.0 - smoothstep(0.02, 0.09, vLong)) * 0.7));
+coat *= pow(vec3(dim * vCoat.a), mix(vec3(0.85, 0.95, 0.9), vec3(0.55, 0.72, 0.88), vCoat.g));
+coat = mix(coat, coat * 1.35 + 0.02, smoothstep(0.55, 1.0, vShell));
+diffuseColor.rgb = coat;`)
+      .replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vOut); vec3 nonPerturbedNormal = normal;")
+      .replace("#include <opaque_fragment>", `
+// Light from behind shines through the outer hairs.
+float rim = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.6);
+outgoingLight += (coat * 1.1 + 0.06) * rim * vShell * 0.75 * vCoat.a;
+#include <opaque_fragment>`);
+  };
+  mesh.material = m;
+  return { all: shells, set: (n: number) => ((g.instanceCount = n), (last.value = n - 1)) };
+}
+
+/** An eye that looks along +Z: iris and pupil lie deep under a wet, clear front. */
+export function eye(mesh: THREE.Mesh, look: Look) {
+  const { iris, pupil } = (mesh.material as THREE.Material).userData.eye as { iris: number; pupil: number };
+  const m = new THREE.MeshPhysicalMaterial({ roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.02 });
+  mesh.geometry.computeBoundingSphere();
+  const radius = mesh.geometry.boundingSphere!.radius;
+  const wide = { value: 1 };
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, look, { wide, iris: { value: iris }, pupil: { value: pupil }, radius: { value: radius } });
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vIn, vEye; uniform float radius;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvIn = position / radius; vEye = (inverse(modelViewMatrix) * vec4(0.0, 0.0, 0.0, 1.0)).xyz / radius;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vIn, vEye; uniform float iris, pupil, wide; uniform vec3 tint, deep;").replace("#include <color_fragment>", `
+vec3 at = normalize(vIn), ray = refract(normalize(vIn - vEye), at, 0.75);
+// Where the bent view meets the flat iris behind the front.
+float depth = sqrt(1.0 - iris * iris) * 0.92, k = (at.z - depth) / max(0.05, -ray.z);
+vec2 q = at.z > 0.0 ? at.xy + ray.xy * max(k, 0.0) * 0.8 : vec2(9.0);
+float r = length(q) / iris, a = atan(q.y, q.x);
+vec3 white = mix(vec3(0.97, 0.965, 0.95), vec3(0.72, 0.60, 0.58), smoothstep(0.35, -0.2, at.z));
+white *= mix(0.62, 1.0, smoothstep(0.75, 0.1, at.y));
+float rays = 0.5 + 0.5 * sin(a * 41.0 + sin(a * 9.0) * 3.0), fine = 0.5 + 0.5 * sin(a * 97.0 + r * 6.0);
+vec3 brown = mix(vec3(0.115, 0.045, 0.018), vec3(0.52, 0.25, 0.075), smoothstep(-0.7, 0.9, -q.y / iris) * 0.9);
+vec3 ring = brown * (0.72 + 0.35 * rays * smoothstep(1.0, 0.4, r) + 0.18 * fine);
+ring += vec3(0.42, 0.20, 0.05) * smoothstep(0.75, 0.0, length(q / iris - vec2(0.05, -0.55))) * 0.55;
+ring *= mix(1.0, 0.16, smoothstep(0.78, 1.0, r));
+float p = pupil / iris * wide;
+ring = mix(vec3(0.004), ring, smoothstep(p - 0.05, p + 0.05, r));
+diffuseColor.rgb = mix(ring, white, smoothstep(0.96, 1.05, r));`);
+  };
+  mesh.material = m;
+  return wide;
+}

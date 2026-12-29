@@ -74,43 +74,6 @@ const blob: Draw = (set, s, t, still) => {
   snore(set, s, t, still);
 };
 
-/** A ball of fur: every hair swings after what it does. */
-const hairs = (count: number, r: number, long: number) => Array.from({ length: count }, (_, i) => {
-  const k = (sin(i * 127.1) * 43758.5) % 1, a = ((i + k * 0.5) / count) * TAU;
-  return { a, r: r + k * 3, l: long * (0.8 + Math.abs(k) * 0.45), p: k * 6 };
-});
-const outer = hairs(64, 50, 23), inner = hairs(40, 34, 18);
-function fur(list: typeof outer, s: S, t: number, still: boolean, up: number) {
-  let d = "";
-  for (const { a, r, l, p } of list) {
-    const c = cos(a), q = sin(a), wind = still ? 0 : sin(t * 2.4 + p + a * 2) * 3 + s.work * sin(t * 16 + p * 3) * 1.6, w = 5.4;
-    const x = 100 + c * r, y = 122 + q * r + up, tx = 100 + c * (r + l) - s.vx * 0.035 + wind * -q - s.lean * 0.25, ty = 122 + q * (r + l) + up - Math.min(300, Math.max(-300, s.vy)) * 0.03 + wind * c + 5;
-    d += `M${n(x - q * w)} ${n(y + c * w)}Q${n((x + tx) / 2 - q * 4 + c * 3)} ${n((y + ty) / 2 + c * 4 + q * 3)} ${n(tx)} ${n(ty)}Q${n((x + tx) / 2 + q * 2 + c * 3)} ${n((y + ty) / 2 - c * 2 + q * 3)} ${n(x + q * w)} ${n(y - c * w)}Z`;
-  }
-  return d;
-}
-const fluff: Draw = (set, s, t, still) => {
-  shade(set, s, 50);
-  stand(set, s, breathe(s, t, still));
-  const up = Math.min(0, s.y);
-  set("fur", "d", fur(outer, s, t, still, up));
-  set("fur2", "d", fur(inner, s, t, still, up));
-  set("ball", "transform", `translate(0 ${n(up)})`);
-  const tap = still ? 0 : s.work * Math.max(0, sin(t * 9)) * 6;
-  set("fl", "transform", `translate(${n(82 - s.vx * 0.01)} ${n(181 + up * 0.86)}) rotate(${n(-tap)})`);
-  set("fr", "transform", `translate(${n(118 - s.vx * 0.01)} ${n(181 + up * 0.86)}) rotate(${n(tap)})`);
-  set("face", "transform", `translate(${n(s.lx * 6)} ${n(s.ly * 5 + up)})`);
-  eyes(set, s, 112, 19, 12, s.eye > 1 ? 1 + (s.eye - 1) * 0.4 : 1);
-  for (const p of ["el", "er"])    set(`${p}p`, "transform", `translate(${n(s.lx * 5.5)} ${n(s.ly * 5.5)})`);
-  mouth(set, s, 100, 137, 7.5, t);
-  cheeks(set, s);
-  for (const [p, x, k, a] of [["al", 52, -1, s.left], ["ar", 148, 1, s.right]] as const) {
-    const w = still ? 0 : s.wave * sin(t * 9) * 20 * (k > 0 ? 1 : 0) + s.work * sin(t * 13 + k) * 14;
-    set(p, "transform", `translate(${x} ${n(132 + up)}) rotate(${n(k * (-130 * a + 18) + w)})`);
-  }
-  snore(set, s, t, still);
-};
-
 /** A little laptop on two legs: its lid is its head, half shut while it sleeps. */
 const flip: Draw = (set, s, t, still) => {
   shade(set, s, 44);
@@ -192,4 +155,4 @@ const line: Draw = (set, s, t, still) => {
   mouth(set, s, 100, 121, 8, t);
   snore(set, s, t, still);
 };
-export const DRAWS: Record<Exclude<Kind, "face">, Draw> = { blob, fluff, flip, line };
+export const DRAWS: Record<Exclude<Kind, "face" | "fluff">, Draw> = { blob, flip, line };

@@ -15,6 +15,8 @@ export type Work = {
   app?: string;
   /** The call it is at. */
   now?: { name: string; args: string };
+  /** When it comes back to it by itself. */
+  again?: string;
 };
 export type Answer = { yes: boolean } | { text: string };
 
