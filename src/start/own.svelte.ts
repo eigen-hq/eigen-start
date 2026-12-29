@@ -64,11 +64,16 @@ export class OwnConversation extends Conversation {
     this.entries = (c.entries ?? []).filter((e) => e.item.type !== "function_call" || !ASIDE.has(e.item.name ?? ""));
     if (ran && !this.busy) this.ended();
   }
+  /** What a word or a stop answers with. A read from before it knows nothing of that, and would take it off again. */
+  private told(c: Chat) {
+    void this.guard(Promise.resolve());
+    this.put(c);
+    this.moved();
+  }
   override async load() {
     try {
-      const got = await this.guard(api.GET("/v0/me/assistant/talks/{id}", { params: { path: { id: this.name } } }).then(must));
+      const got = await this.guard(api.GET("/v0/me/assistant/talks/{id}", { params: { path: { id: this.name } } }).then(must).then(async (c) => (await this.written(), c)));
       if (got === STALE) return;
-      await this.written();
       this.put(got);
       this.sent = this.sent.filter((s) => !this.holds(s));
       this.heard = settled(this.heard);
@@ -106,15 +111,14 @@ export class OwnConversation extends Conversation {
     const text = words || files.join(", ");
     this.sent = [...this.sent, text];
     try {
-      this.put(must(await api.POST("/v0/me/assistant/talks/{id}/messages", { params: { path: { id: this.name } }, body: { text: words, files } })));
+      this.told(must(await api.POST("/v0/me/assistant/talks/{id}/messages", { params: { path: { id: this.name } }, body: { text: words, files } })));
     } finally {
       this.sent = this.sent.filter((s) => s !== text);
     }
   }
   override async stop() {
     const waited = this.next;
-    this.put(must(await api.POST("/v0/me/assistant/talks/{id}/stop", { params: { path: { id: this.name } } })));
-    this.moved();
+    this.told(must(await api.POST("/v0/me/assistant/talks/{id}/stop", { params: { path: { id: this.name } } })));
     return waited.filter((s) => !this.holds(s)).join("\n");
   }
 }
