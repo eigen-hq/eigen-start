@@ -208,6 +208,7 @@ export const de = {
   },
   side: {
     fresh: "Etwas Neues",
+    large: "Groß öffnen",
     running: "Läuft für dich",
     talks: "Gespräche",
     none: "Hier steht später, woran ich für dich arbeite.",
@@ -609,7 +610,7 @@ export const de = {
     look: "Hell oder dunkel",
     looks: { system: "Wie mein Gerät", light: "Hell", dark: "Dunkel" },
     mate: "Dein Assistent",
-    mateSet: "Einstellungen",
+    mateOpen: "Öffnen",
     mateOn: "Einschalten",
     ai: "Du arbeitest schon mit einer anderen KI?",
     aiWhy: "Sie kann dann dasselbe wie du hier, und nicht mehr.",

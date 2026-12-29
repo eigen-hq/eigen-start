@@ -105,7 +105,12 @@ export class World {
     const o = this.own, t = this.tools;
     if (!this.mate || !o || !t || t.tools.length) return null;
     const titles = t.offers.filter((x) => !x.login).map((x) => x.title);
-    return titles.length ? { titles: titles.slice(0, 3), more: Math.max(0, titles.length - 3), page: `${o.page}#tools` } : null;
+    return titles.length ? { titles: titles.slice(0, 3), more: Math.max(0, titles.length - 3), page: o.desk ? `${o.desk}/tools` : `${o.page}#tools` } : null;
+  }
+  /** Where it has the whole window: its own page, in this conversation. */
+  large(talk?: string) {
+    const at = this.mate && this.own?.desk;
+    return at ? `${at}/${talk ? `talk/${encodeURIComponent(talk)}` : ""}` : "";
   }
   get company() {
     return this.who.outside?.company ?? this.place.company;

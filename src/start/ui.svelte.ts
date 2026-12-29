@@ -165,9 +165,9 @@ export class Ui {
     this.watching = true;
     history.pushState({ over: true }, "", "/screen");
   };
-  unwatch = () => {
+  unwatch = async () => {
     this.watching = false;
-    if ((history.state as { over?: boolean } | null)?.over) history.back();
+    if ((history.state as { over?: boolean } | null)?.over) await new Promise((gone) => (addEventListener("popstate", gone, { once: true }), history.back()));
     else history.replaceState(null, "", this.path);
   };
 

@@ -2,6 +2,7 @@
   // An agent's prose with its marks and links (see prose.ts): no HTML.
   import { prose, type Block, type Inline, type Leads } from "./prose.ts";
   import Picture from "./Picture.svelte";
+  import { isScreen } from "./screen.ts";
   import { w } from "./words/index.ts";
   import Icon from "@cell/ui/Icon.svelte";
   let { text, leads, onfile, onopen, onpicture, onscreen }: { text: string; leads?: Leads; /** One's own assistant wrote it: its sources are links, its files come with a press. */ onfile?: (name: string) => void; /** A PDF opens to be read, with a second press beside it that keeps it. */ onopen?: (name: string) => void; /** Its pictures show where they are named. */ onpicture?: (name: string) => Promise<Blob>; /** Its screen opens over the page. */ onscreen?: () => void } = $props();
@@ -12,7 +13,7 @@
 
 {#snippet line(parts: Inline[])}
   <!-- one line on purpose: whitespace between the tags would show in the text -->
-  {#each parts as x, i (i)}{#if x.t === "text"}{x.v}{:else if x.t === "bold"}<strong>{@render line(x.parts)}</strong>{:else if x.t === "code"}<code>{x.v}</code>{:else if x.t === "file"}{#if onpicture && /\.(png|jpe?g|webp|gif)$/i.test(x.name)}<Picture label={x.v} load={() => onpicture(x.name)} onpress={() => onfile?.(x.name)}>{@render file(x.v, x.name)}</Picture>{:else if onopen && /\.pdf$/i.test(x.name)}<span class="two"><button type="button" class="file" onclick={() => onopen(x.name)}><Icon name="clip" size={16} />{x.v}</button><button type="button" class="file" aria-label={w.talk.save(x.v)} title={w.talk.save(x.v)} onclick={() => onfile?.(x.name)}><Icon name="arrow" size={16} /></button></span>{:else}{@render file(x.v, x.name)}{/if}{:else if onscreen && x.href === `${location.origin}/screen`}<button type="button" class="file" onclick={onscreen}><Icon name="desktop" size={16} />{x.v}</button>{:else if x.site !== undefined}<a class="lk" href={x.href} target="_blank" rel="noopener noreferrer">{x.v}</a>{#if x.site}<small>{" "}{x.site}</small>{/if}{:else}<a class="lk" href={x.href}>{x.v}</a>{/if}{/each}
+  {#each parts as x, i (i)}{#if x.t === "text"}{x.v}{:else if x.t === "bold"}<strong>{@render line(x.parts)}</strong>{:else if x.t === "code"}<code>{x.v}</code>{:else if x.t === "file"}{#if onpicture && /\.(png|jpe?g|webp|gif)$/i.test(x.name)}<Picture label={x.v} load={() => onpicture(x.name)} onpress={() => onfile?.(x.name)}>{@render file(x.v, x.name)}</Picture>{:else if onopen && /\.pdf$/i.test(x.name)}<span class="two"><button type="button" class="file" onclick={() => onopen(x.name)}><Icon name="clip" size={16} />{x.v}</button><button type="button" class="file" aria-label={w.talk.save(x.v)} title={w.talk.save(x.v)} onclick={() => onfile?.(x.name)}><Icon name="arrow" size={16} /></button></span>{:else}{@render file(x.v, x.name)}{/if}{:else if onscreen && isScreen(x.href)}<button type="button" class="file" onclick={onscreen}><Icon name="desktop" size={16} />{x.v}</button>{:else if x.site !== undefined}<a class="lk" href={x.href} target="_blank" rel="noopener noreferrer">{x.v}</a>{#if x.site}<small>{" "}{x.site}</small>{/if}{:else}<a class="lk" href={x.href}>{x.v}</a>{/if}{/each}
 {/snippet}
 
 {#snippet draw(blocks: Block[])}

@@ -10,8 +10,7 @@
   import { fault } from "../lib/fault.ts";
   import { fit, keyOf, Wire } from "../lib/screen.ts";
   import { w } from "../lib/words/index.ts";
-  import type { Ui } from "./ui.svelte.ts";
-  let { ui }: { ui: Ui } = $props();
+  let { name, phone, onclose, ondone }: { /** The assistant's. */ name: string; phone: boolean; onclose: () => void | Promise<void>; /** They gave it back: the assistant goes on in talk by itself. Without one, says is what they say with Done. */ ondone: (talk: string | undefined, says: string) => void } = $props();
 
   const view = crypto.randomUUID();
   let stage = $state<HTMLElement>(), rfb: RFB | undefined, wire: Wire | undefined, n = 0, tries = 0, gone = false;
@@ -82,9 +81,9 @@
     note = "";
     try {
       await have(true);
-      say(w.screen.yours(ui.w.mate));
+      say(w.screen.yours(name));
       await tick();
-      if (ui.phone) typing?.focus();
+      if (phone) typing?.focus();
       else rfb?.focus();
     } catch (e) {
       sorry(e);
@@ -102,8 +101,9 @@
     } catch (e) {
       if (done) return sorry(e);
     }
-    ui.unwatch();
-    void ui.handBack(talk, done ? w.screen.go : "");
+    // What shows next takes its place in the history only once this one left it.
+    await onclose();
+    ondone(talk, done ? w.screen.go : "");
   }
 
   // What they copied here goes there with the keys they know; the viewer
@@ -132,17 +132,17 @@
 
 <svelte:window onkeydowncapture={keys} onpaste={paste} />
 
-<div class="mirror" role="dialog" aria-label={w.screen.title(ui.w.mate)} tabindex="-1" use:dialog>
+<div class="mirror" role="dialog" aria-label={w.screen.title(name)} tabindex="-1" use:dialog>
   <div class="top">
-    <div><h2>{w.screen.title(ui.w.mate)}</h2>{#if note}<p role="alert">{note}</p>{:else if there && hands !== "assistant"}<p>{mine ? w.screen.yours(ui.w.mate) : w.screen.elsewhere}</p>{/if}</div>
+    <div><h2>{w.screen.title(name)}</h2>{#if note}<p role="alert">{note}</p>{:else if there && hands !== "assistant"}<p>{mine ? w.screen.yours(name) : w.screen.elsewhere}</p>{/if}</div>
     {#if there}{#if mine}<button class="b p" onclick={() => leave(true)}>{w.screen.done}</button>{:else}<button class="b p" onclick={take}>{w.screen.take}</button>{/if}{/if}
     <button class="xx" aria-label={w.close} onclick={() => leave()}><Icon name="x" size={18} /></button>
   </div>
-  <div class="stage" class:mine bind:this={stage} hidden={!there} role={mine ? "application" : "img"} aria-label={w.screen.title(ui.w.mate)}></div>
+  <div class="stage" class:mine bind:this={stage} hidden={!there} role={mine ? "application" : "img"} aria-label={w.screen.title(name)}></div>
   {#if failed}{@const f = fault(failed)}
     <div class="wait"><p><b>{f.title}</b></p><p>{f.why}</p><button class="b p" onclick={() => ((tries = 0), void open())}>{w.fail.again}</button></div>
   {:else if !there}<div class="wait" role="status"><span class="tk-dots" aria-hidden="true"><i></i><i></i><i></i></span><p>{w.screen.opens}</p></div>{/if}
-  {#if ui.phone && mine && there}<input class="type" bind:this={typing} placeholder={w.screen.type} aria-label={w.screen.type} autocapitalize="off" autocomplete="off" spellcheck="false" onbeforeinput={put} onkeydown={(e) => e.key === "Enter" && (e.preventDefault(), rfb?.sendKey(0xff0d, "Enter"))} />{/if}
+  {#if phone && mine && there}<input class="type" bind:this={typing} placeholder={w.screen.type} aria-label={w.screen.type} autocapitalize="off" autocomplete="off" spellcheck="false" onbeforeinput={put} onkeydown={(e) => e.key === "Enter" && (e.preventDefault(), rfb?.sendKey(0xff0d, "Enter"))} />{/if}
 </div>
 
 <style>
