@@ -346,8 +346,11 @@ test("gives files along and gets some back, with sources to look at", async ({ p
   await expect(main.locator(".tk-q")).toContainText("Preise.csv");
   await expect(main.getByRole("link", { name: "Preise für Kuchen und Torten" })).toHaveAttribute("rel", "noopener noreferrer", { timeout: 15_000 });
   await expect(main.getByRole("link", { name: "torten.example" })).toBeVisible();
+  const seen = page.waitForEvent("popup");
+  await main.getByRole("button", { name: "Angebot Brandt.pdf", exact: true }).click();
+  await (await seen).close();
   const got = page.waitForEvent("download");
-  await main.getByRole("button", { name: "Angebot Brandt.pdf" }).click();
+  await main.getByRole("button", { name: "Angebot Brandt.pdf herunterladen" }).click();
   expect((await got).suggestedFilename()).toBe("Angebot Brandt.pdf");
   // A file alone is a message too; the agent of the company takes none.
   await page.locator("input[type=file]").setInputFiles(file("Nur.csv"));
@@ -375,6 +378,9 @@ test("offers to turn on their own assistant, and says what keeps it", async ({ p
   await page.goto("/ask?scene=mate");
   await expect(line(page)).toHaveAttribute("placeholder", "Frag Mika");
   await expect(page.getByRole("link", { name: /^Verbinde deine Tools/ })).toHaveAttribute("href", /#tools$/);
+  // The console sends somebody here with the first words, and they press send.
+  await page.goto("/ask?scene=mate&say=" + encodeURIComponent("Kannst du mit Lexware arbeiten?"));
+  await expect(page.locator(".s-lap input[type=text]").first()).toHaveValue("Kannst du mit Lexware arbeiten?");
   await page.goto("/ask?scene=asleep");
   await expect(page.getByRole("link", { name: /^Mika ist abgemeldet/ })).toBeVisible();
   // What they write meanwhile goes to the agent.

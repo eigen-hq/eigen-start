@@ -101,11 +101,11 @@ export class World {
     return { title: title!, why: why!, page: o.page, off: o.state === "off" };
   }
   /** The tools their assistant could work in too, as long as it works in none. */
-  get tooling(): { titles: string[]; page: string } | null {
+  get tooling(): { titles: string[]; more: number; page: string } | null {
     const o = this.own, t = this.tools;
     if (!this.mate || !o || !t || t.tools.length) return null;
     const titles = t.offers.filter((x) => !x.login).map((x) => x.title);
-    return titles.length ? { titles, page: `${o.page}#tools` } : null;
+    return titles.length ? { titles: titles.slice(0, 3), more: Math.max(0, titles.length - 3), page: `${o.page}#tools` } : null;
   }
   get company() {
     return this.who.outside?.company ?? this.place.company;
@@ -406,7 +406,7 @@ export class World {
     // Once per matter, and only what cannot wait: the rest is counted below the greeting.
     // Many at once are one word, or each would keep back what else is new.
     const urgent = this.open.filter((x) => x.urgent && x.app && !this.seen.includes(`wait:${x.id}`));
-    if (urgent.length) l.unshift({ key: urgent.map((x) => `wait:${x.id}`).join(" "), text: urgent.length > 1 ? w.news.urgents(urgent.length) : w.news.urgent(urgent[0]!.title), go: { to: "waits" }, mood: "ask" });
+    if (urgent.length) l.unshift({ key: urgent.map((x) => `wait:${x.id}`).join(" "), text: urgent.length > 1 ? w.news.urgents(urgent.length) : w.news.urgent(urgent[0]!.label || this.item(urgent[0]!.app)?.label || urgent[0]!.app), go: { to: "waits" }, mood: "ask" });
     // An app they asked for has its own word above.
     const asked = new Set(this.requests.filter((r) => r.state === "ready" && is(r.changedAt)).map((r) => r.app?.name));
     const fresh = this.items.filter((i) => i.url && !i.state && !i.own && this.isNew(i.name) && !asked.has(i.name) && !this.seen.includes(`new:${i.name}`));

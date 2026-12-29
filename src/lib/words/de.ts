@@ -22,7 +22,7 @@ export const de = {
   no: "Nein",
   and: und,
 
-  head: { home: "Zur ersten Seite", past: "Unsere Gespräche", me: "Du und deine Einstellungen", ask: "Mich etwas fragen", find: "Etwas finden", hush: "Ausblenden" },
+  head: { home: "Zur ersten Seite", past: "Unsere Gespräche", talks: "Gespräche", me: "Du und deine Einstellungen", ask: "Mich etwas fragen", find: "Etwas finden", hush: "Ausblenden" },
 
   home: {
     first: (company: string) => (company ? `Willkommen bei ${company}.` : "Willkommen."),
@@ -151,6 +151,7 @@ export const de = {
     first: "Du kannst mich alles fragen.",
     sub: "Zum Beispiel",
     tools: "Verbinde deine Tools",
+    toolsMore: (some: string[], n: number) => `${some.join(", ")} und ${n} weitere`,
     quiet: "Was suchst du?",
     quietSub: "Ich finde Apps und was in ihnen steht. Fragen beantworte ich, sobald deine Firma eine KI angeschlossen hat.",
     // [Symbol, Frage, wozu, nur mit einer App für …]
@@ -231,6 +232,7 @@ export const de = {
   },
   talk: {
     thinking: "Ich denke nach",
+    save: (file: string) => `${file} herunterladen`,
     you: "Du",
     answer: "Antwort",
     here: "Gespräch",
@@ -354,7 +356,7 @@ export const de = {
     says: (who: string, what: string) => `${who}: ${what}`,
     ready: (app: string) => `${app} ist da.`,
     question: (app: string) => `Eine Frage zu ${app}.`,
-    urgent: (what: string) => `Das eilt: ${what}`,
+    urgent: (app: string) => `In ${app} eilt etwas`,
     urgents: (n: number) => `${n} Dinge eilen`,
     answer: (app: string) => `Es gibt eine Antwort zu ${app}.`,
     fresh: (apps: string[]) => (apps.length > 2 ? `Neu für dich: ${apps.length} Apps.` : `Neu für dich: ${apps.join(" und ")}.`),
