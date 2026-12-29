@@ -22,7 +22,7 @@ export const en: Words = {
   no: "No",
   and,
 
-  head: { home: "To the first page", past: "Our conversations", me: "You and your settings", ask: "Ask me something", find: "Find something", hush: "Hide" },
+  head: { home: "To the first page", past: "Our conversations", talks: "Conversations", me: "You and your settings", ask: "Ask me something", find: "Find something", hush: "Hide" },
 
   home: {
     first: (company) => (company ? `Welcome to ${company}.` : "Welcome."),
@@ -139,6 +139,7 @@ export const en: Words = {
     first: "You can ask me anything.",
     sub: "For example",
     tools: "Connect your tools",
+    toolsMore: (some: string[], n: number) => `${some.join(", ")} and ${n} more`,
     quiet: "What are you looking for?",
     quietSub: "I find apps and what is written in them. I answer questions as soon as your company has connected an AI.",
     asks: [
@@ -207,6 +208,7 @@ export const en: Words = {
   },
   talk: {
     thinking: "I am thinking",
+    save: (file: string) => `Download ${file}`,
     you: "You",
     answer: "Answer",
     here: "Conversation",
@@ -326,7 +328,7 @@ export const en: Words = {
     says: (who, what) => `${who}: ${what}`,
     ready: (app) => `${app} is there.`,
     question: (app) => `A question about ${app}.`,
-    urgent: (what) => `This is urgent: ${what}`,
+    urgent: (app) => `Something in ${app} is urgent`,
     urgents: (n) => `${n} urgent things`,
     answer: (app) => `There is an answer about ${app}.`,
     fresh: (apps) => (apps.length > 2 ? `New for you: ${apps.length} apps.` : `New for you: ${apps.join(" and ")}.`),

@@ -6,7 +6,7 @@
   import type RFB from "@novnc/novnc";
   import Icon from "@cell/ui/Icon.svelte";
   import { dialog, say } from "@cell/ui/keyboard";
-  import { api, must, type Schemas } from "../lib/api/client.ts";
+  import { api, ApiError, must, type Schemas } from "../lib/api/client.ts";
   import { fault } from "../lib/fault.ts";
   import { fit, keyOf, Wire } from "../lib/screen.ts";
   import { w } from "../lib/words/index.ts";
@@ -32,8 +32,10 @@
     now.addEventListener("disconnect", () => {
       if (gone || now !== rfb) return;
       there = false;
-      if (++tries > 3) return void (failed = way.why ?? new Error(w.screen.lost));
-      setTimeout(() => gone || void open(), 700 * tries);
+      // Its computer may be starting anew, on another machine: that takes a minute or two.
+      const starts = way.why instanceof ApiError && way.why.problem.code === "screen-off";
+      if (++tries > (starts ? 30 : 3)) return void (failed = way.why ?? new Error(w.screen.lost));
+      setTimeout(() => gone || void open(), starts ? 4000 : 700 * tries);
     });
   }
   $effect(() => {

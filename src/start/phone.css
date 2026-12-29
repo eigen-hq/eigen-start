@@ -29,6 +29,7 @@
 .s-lap[data-device="phone"].near .glow { opacity: 0; }
 .s-lap[data-device="phone"].near[data-k="lost"] .call { opacity: 1; }
 .s-lap[data-device="phone"].near .brand { visibility: hidden; position: absolute; } .s-lap[data-device="phone"] .hr { margin-left: auto; }
+.s-lap[data-device="phone"] .tks { padding: 0 0.625rem; } .s-lap[data-device="phone"] .tks span { display: none; }
 .s-lap[data-device="phone"].near .bk { display: grid; order: -1; position: absolute; left: 0.625rem; top: 0.625rem; }
 .s-lap[data-device="phone"].near .past { display: grid; }
 .s-lap[data-device="phone"][data-view="work"] .av, .s-lap[data-device="phone"]:is([data-view="me"], [data-view="all"]) .past, .s-lap[data-device="phone"]:is([data-who="guest"], [data-who="noai"]) .past { display: none; }

@@ -139,6 +139,24 @@ export function pictured(name: string): Promise<Blob> {
   got.catch(() => pictures.delete(name));
   return got;
 }
+/**
+ * Opens a PDF of it in a tab of its own, where the browser shows it. The tab
+ * comes with the press, or the browser takes it for an advertisement; without
+ * one it goes to their downloads. Only ever as a PDF: nothing in it runs here.
+ */
+export async function read(name: string): Promise<void> {
+  const tab = open("", "_blank");
+  if (!tab) return take(name);
+  tab.opener = null;
+  try {
+    const at = URL.createObjectURL(new Blob([await fetched(name)], { type: "application/pdf" }));
+    tab.location.href = at;
+    setTimeout(() => URL.revokeObjectURL(at), 600_000);
+  } catch (e) {
+    tab.close();
+    throw e;
+  }
+}
 /** Takes one of its files into their downloads. */
 export async function take(name: string): Promise<void> {
   const file = await fetched(name);

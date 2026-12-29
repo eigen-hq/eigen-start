@@ -147,7 +147,14 @@ export class Ui {
     if (was && path === this.path) return;
     if (this.watching) return;
     if (a === "ask" && b && b === this.talk && this.view === "work") return; // it is open, and what they just said is on its way
-    if (a === "ask") return b ? this.open(b, false) : this.set("work", "start");
+    if (a === "ask" && !b) {
+      // A page of the console leads here with the first words; they send them.
+      const words = new URLSearchParams(location.search).get("say");
+      this.set("work", "start");
+      if (words) (this.q = words.slice(0, 4000)), history.replaceState(null, "", "/ask");
+      return;
+    }
+    if (a === "ask") return this.open(b, false);
     if (a === "computer" && (this.w.mine || this.w.kind === "none")) return (this.dev = b || (this.w.mine?.id ?? "new")), this.set("back");
     this.set(a === "apps" ? "all" : a === "waiting" ? "inbox" : a === "me" ? "me" : a === "phone" ? (this.phone ? "tell" : "mob") : "home");
   };

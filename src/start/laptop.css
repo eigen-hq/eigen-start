@@ -17,6 +17,8 @@
 .s-lap .av { transition: transform var(--d2) var(--ease); }
 .s-lap .hd .av:hover { transform: scale(1.06); }
 .s-lap .ib { display: none; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; }
+.s-lap .tks { display: inline-flex; gap: 0.5rem; width: auto; padding: 0 0.875rem; border-radius: 999px; font-size: 0.875rem; font-weight: 500; }
+.s-lap .tks:hover { background: var(--tint2); }
 
 /* The light of its screen lies in the room. */
 .s-lap .room { position: absolute; inset: 0; z-index: -1; overflow: hidden; transition: opacity 0.9s var(--ease); }
