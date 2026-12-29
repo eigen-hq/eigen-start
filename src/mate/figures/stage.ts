@@ -153,6 +153,9 @@ export async function perform(el: HTMLCanvasElement, url: string, size: number, 
     now = next;
   };
   play("idle", 0);
+  // The clips leave alone what does not change in them: what is added on top
+  // is taken off again before they go on, or it would add up.
+  const added = [trunk, head, ...eyes, ...lids, ...ears, ...arms].filter((n) => !!n).map((n) => ({ n, q: n.quaternion.clone(), s: n.scale.clone() }));
   const sp = { x: still0(), y: still0(), tall: still0(), lean: still0(), yaw: still0(), nod: still0(), ex: still0(), ey: still0(), hang: still0(), flop: still0() };
   let blinkAt = performance.now() / 1000 + 1 + Math.random() * 3, dart = { x: 0, y: 0, at: 0 }, was = { x: 0, y: 0 };
   const X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1), Y = new THREE.Vector3(0, 1, 0), pixels = () => Math.round(size * ROOM * Math.min(2, Math.max(1, devicePixelRatio)));
@@ -161,7 +164,9 @@ export async function perform(el: HTMLCanvasElement, url: string, size: number, 
     const quiet = calm.matches;
     const glad = petted > t && state !== "sleep";
     play(held ? "wow" : glad ? "happy" : state, held ? 0.15 : 0.38);
+    for (const a of added) a.n.quaternion.copy(a.q), a.n.scale.copy(a.s);
     mix.update(quiet ? 0.6 : dt);
+    for (const a of added) a.q.copy(a.n.quaternion), a.s.copy(a.n.scale);
     if (!quiet) {
       // Its eyes go first, the head comes after.
       const seen = follow && state !== "sleep" && performance.now() - pointer.at < 3500;
@@ -175,7 +180,7 @@ export async function perform(el: HTMLCanvasElement, url: string, size: number, 
         gx = dart.x;
         gy = dart.y;
       }
-      const yaw = pull(sp.yaw, gx * (seen ? 26 : 10), 60, 13, dt), nod = pull(sp.nod, gy * (seen ? 15 : 6), 60, 13, dt), ex = pull(sp.ex, gx * 24, 420, 34, dt), ey = pull(sp.ey, gy * 19, 420, 34, dt), rad = Math.PI / 180;
+      const yaw = pull(sp.yaw, gx * (seen ? 26 : 10), 60, 13, dt), nod = pull(sp.nod, gy * (seen ? (state === "think" ? 5 : 13) : 6), 60, 13, dt), ex = pull(sp.ex, gx * 24, 420, 34, dt), ey = pull(sp.ey, gy * 19, 420, 34, dt), rad = Math.PI / 180;
       const x = pull(sp.x, held?.x ?? 0, 150, 11, dt), y = pull(sp.y, held?.y ?? 0, 190, 13, dt);
       if (y < 0 && !held) (sp.y.x = 0), (sp.tall.v -= Math.min(5, Math.abs(sp.y.v) * 0.9)), (sp.y.v = Math.abs(sp.y.v) * 0.16);
       const stretch = pull(sp.tall, Math.max(-0.12, Math.min(0.16, sp.y.v * 0.045)), 260, 11, dt), lean = pull(sp.lean, -sp.x.v * 7, 110, 9, dt);
