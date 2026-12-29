@@ -6,6 +6,6 @@ if (q.has("dark")) document.body.style.background = "#121317";
 if (q.has("clear")) document.body.style.background = "none";
 const w = window as any; w.all = [];
 for (const s of (q.get("s") ?? "idle").split(",")) {
-  const c = document.createElement("canvas"); c.style.cssText = `width:${size*1.36}px;height:${size*1.36}px;margin:${-size*.18}px`; document.getElementById("app")!.append(c);
+  const c = document.createElement("canvas"); c.style.cssText = `width:${size*1.36}px;height:${size*1.36}px;margin:0`; document.getElementById("app")!.append(c);
   void perform(c, `/src/mate/figures/models/${q.get("f") ?? "fluff"}.glb`, size, hue).then((f) => { f.state(s as never); f.look(q.has("look")); w.all.push(f); }).catch((e) => console.log("ERR", e));
 }

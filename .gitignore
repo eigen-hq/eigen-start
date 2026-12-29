@@ -5,3 +5,4 @@ test-results
 playwright-report
 pack
 start.tar.gz
+__pycache__/

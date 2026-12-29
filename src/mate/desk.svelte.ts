@@ -292,20 +292,26 @@ export class Desk {
     this.watching = true;
     history.pushState({ over: true }, "", "/screen");
   };
+  /** A link led straight to its screen: there is nothing to go back to. */
+  private straight = false;
   unwatch = async () => {
     this.watching = false;
+    this.straight = !(history.state as { over?: boolean } | null)?.over;
     if ((history.state as { over?: boolean } | null)?.over) await new Promise((gone) => (addEventListener("popstate", gone, { once: true }), history.back()));
     else history.replaceState(null, "", this.conversation ? `/talk/${encodeURIComponent(this.conversation.name)}` : "/");
   };
-  /** They gave its screen back, and it goes on in talk by itself; where none waited, they say it. */
+  /**
+   * They gave its screen back, and it goes on in talk by itself; where none waited, they say it.
+   * Where a link led straight here, they come out in the conversation it is about.
+   */
   handBack = async (talk: string | undefined, says: string) => {
     if (talk && this.conversation?.name === talk) return void (await this.conversation.load());
-    if (talk && says) return void this.show(talk);
-    if (!says) return;
-    const last = this.conversation?.name ?? this.chats.find((c) => !c.unasked)?.id;
-    if (!last) return;
-    if (this.conversation?.name !== last) this.show(last);
-    await this.say(says);
+    if (!says && !this.straight) return;
+    if (!this.chats.length) await this.read();
+    const to = talk ?? this.conversation?.name ?? this.chats.find((c) => !c.unasked)?.id;
+    if (!to) return;
+    if (this.conversation?.name !== to) this.talk(to);
+    if (says && !talk) await this.say(says);
   };
 
   /* ---- What they say ---- */

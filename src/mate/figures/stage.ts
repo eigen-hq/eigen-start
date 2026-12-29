@@ -4,7 +4,7 @@
 // Loaded only once somebody has such a figure.
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { colours, eye, fur, type Look } from "./fur.ts";
+import { colours, eye, fur, glow, jelly, knit, skin, type Look } from "./fur.ts";
 import type { Guest } from "./guest.ts";
 import { nearest, type State } from "./states.ts";
 
@@ -20,7 +20,7 @@ function renderer() {
   }
   gl.setClearColor(0, 0);
   gl.toneMapping = THREE.NeutralToneMapping;
-  gl.toneMappingExposure = 1.3;
+  gl.toneMappingExposure = 1.12;
   // A photo studio: a large soft window, a strip from the side, a warm floor.
   const s = new THREE.Scene(), box = (w: number, h: number, at: [number, number, number], c: string, power: number) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(power), side: THREE.DoubleSide }));
@@ -124,9 +124,13 @@ export async function perform(el: HTMLCanvasElement, url: string, size: number, 
   const body = guest?.scene ?? clone(file.scene), look: Look = colours(), big = size > 90, wides: { value: number }[] = [], furs: ReturnType<typeof fur>[] = [], scene = new THREE.Scene(), own: { dispose(): void }[] = [];
   body.traverse((o) => {
     if (guest || !(o instanceof THREE.Mesh)) return;
-    const x = (o.material as THREE.Material).userData as { fur?: object; eye?: object };
+    const x = (o.material as THREE.Material).userData as Partial<Record<"fur" | "eye" | "skin" | "glow" | "jelly" | "knit", object>>;
     if (x.fur) furs.push(fur(o, look, big ? 34 : size > 60 ? 18 : 10));
     else if (x.eye) wides.push(eye(o, look));
+    else if (x.skin) skin(o, look);
+    else if (x.glow) glow(o, look);
+    else if (x.jelly) jelly(o, look);
+    else if (x.knit) knit(o, look);
     else return;
     own.push(o.material as THREE.Material);
   });
@@ -136,7 +140,7 @@ export async function perform(el: HTMLCanvasElement, url: string, size: number, 
   const key = new THREE.DirectionalLight("#fff3e4", 2.3), back = new THREE.DirectionalLight("#dbe6ff", 1.7);
   key.position.set(-2.2, 3.4, 3.2);
   back.position.set(2.4, 2.2, -2.6);
-  scene.add(key, back);
+  scene.add(key, back, new THREE.HemisphereLight("#ffffff", "#ffe3d6", 0.9));
   // Any figure fits: as large as it stands there.
   const box = guest ? new THREE.Box3(new THREE.Vector3(), new THREE.Vector3(0, guest.tall, 0)) : new THREE.Box3().setFromObject(file.scene), tall = box.max.y - box.min.y || 1, mid = (box.max.y + box.min.y) / 2;
   const cam = new THREE.PerspectiveCamera(20, 1, 0.1, 100), away = (tall * 0.6 * ROOM) / Math.tan((10 * Math.PI) / 180);
@@ -146,13 +150,13 @@ export async function perform(el: HTMLCanvasElement, url: string, size: number, 
   cam.position.set(0, bust ? tall * 0.84 : mid + tall * 0.12, bust ? away * 0.36 : away);
   cam.lookAt(0, bust ? tall * 0.84 : mid + tall * 0.05, 0);
   const tint = (hue: number) => {
-    // In shadow yellow turns to amber, not to mud.
+    // Soft colours, as plush and candy have them; in shadow yellow turns to amber, not to mud.
     const warm = hue > 55 && hue < 125;
-    colour(warm ? 0.82 : 0.68, 0.17, hue, look.tint.value);
-    colour(warm ? 0.6 : 0.46, 0.15, warm ? hue - 28 : hue + 2, look.deep.value);
+    colour(warm ? 0.9 : 0.8, 0.105, hue, look.tint.value);
+    colour(warm ? 0.74 : 0.62, 0.115, warm ? hue - 22 : hue + 2, look.deep.value);
   };
   tint(hue);
-  const node = (n: string) => (guest ? undefined : body.getObjectByName(n)), root = node("root") ?? body, trunk = node("body"), head = node("head"), eyes = [node("eyeL"), node("eyeR")], lids = [node("lidL"), node("lidR")], ears = [node("earL"), node("earR")], arms = [node("armL"), node("armR")];
+  const node = (n: string) => (guest ? undefined : body.getObjectByName(n)), root = node("root") ?? body, trunk = node("body"), head = node("head"), eyes = [node("eyeL"), node("eyeR")], lids = [node("lidL"), node("lidR")], ears = [node("earL"), node("earR")], arms = [node("armL"), node("armR")], face = node("face");
   const mix = new THREE.AnimationMixer(body), clips = new Map(file.animations.map((a) => [a.name, mix.clipAction(a)]));
   let now: THREE.AnimationAction | undefined, state: State = "idle", follow = true, held: { x: number; y: number } | null = null, petted = 0;
   const play = (s: State, soft = 0.38) => {
@@ -165,7 +169,7 @@ export async function perform(el: HTMLCanvasElement, url: string, size: number, 
   play("idle", 0);
   // The clips leave alone what does not change in them: what is added on top
   // is taken off again before they go on, or it would add up.
-  const added = [trunk, head, ...eyes, ...lids, ...ears, ...arms].filter((n) => !!n).map((n) => ({ n, q: n.quaternion.clone(), s: n.scale.clone() }));
+  const added = [trunk, head, face, ...eyes, ...lids, ...ears, ...arms].filter((n) => !!n).map((n) => ({ n, q: n.quaternion.clone(), s: n.scale.clone(), p: n.position.clone() }));
   const sp = { x: still0(), y: still0(), tall: still0(), lean: still0(), yaw: still0(), nod: still0(), ex: still0(), ey: still0(), hang: still0(), flop: still0() };
   let blinkAt = performance.now() / 1000 + 1 + Math.random() * 3, dart = { x: 0, y: 0, at: 0 }, was = { x: 0, y: 0 };
   const X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1), Y = new THREE.Vector3(0, 1, 0), pixels = () => Math.round(size * ROOM * Math.min(2, Math.max(1, devicePixelRatio)));
@@ -174,10 +178,10 @@ export async function perform(el: HTMLCanvasElement, url: string, size: number, 
     const quiet = calm.matches;
     const glad = petted > t && state !== "sleep";
     play(held ? "wow" : glad ? "happy" : state, held ? 0.15 : 0.38);
-    for (const a of added) a.n.quaternion.copy(a.q), a.n.scale.copy(a.s);
+    for (const a of added) a.n.quaternion.copy(a.q), a.n.scale.copy(a.s), a.n.position.copy(a.p);
     mix.update(quiet ? 0.6 : dt);
     if (quiet) guest?.live?.(0, 0, { state, x: 0, y: 0, glad: false, held: false, still: true });
-    for (const a of added) a.q.copy(a.n.quaternion), a.s.copy(a.n.scale);
+    for (const a of added) a.q.copy(a.n.quaternion), a.s.copy(a.n.scale), a.p.copy(a.n.position);
     if (!quiet) {
       // Its eyes go first, the head comes after.
       const seen = follow && state !== "sleep" && performance.now() - pointer.at < 3500;
@@ -219,12 +223,18 @@ export async function perform(el: HTMLCanvasElement, url: string, size: number, 
         guest.live?.(dt, t, { state, x: gx, y: gy, glad, held: !!held, still: false });
       }
       head?.rotateOnAxis(Y, yaw * rad).rotateOnAxis(X, nod * rad);
-      for (const e of eyes) e?.rotateOnAxis(Y, ex * rad).rotateOnAxis(X, ey * rad);
-      ears.forEach((e, i) => e?.rotateOnAxis(Z, (i ? -1 : 1) * Math.max(-30, Math.min(30, drag * 14)) * rad));
+      // On a screen the eyes are pictures: they move over it, and close by getting flat.
+      if (face) {
+        const turn = eyes[0]?.rotation, over = ex / 24 + (turn?.y ?? 0) / rad / 24, down = ey / 19 + (turn?.x ?? 0) / rad / 19;
+        face.position.x += Math.max(-1, Math.min(1, over)) * 0.11, face.position.y -= Math.max(-1, Math.min(1, down)) * 0.07;
+        for (const e of eyes) e?.rotation.set(0, 0, 0);
+      } else for (const e of eyes) e?.rotateOnAxis(Y, ex * rad).rotateOnAxis(X, ey * rad);
+      ears.forEach((e, i) => e?.rotateOnAxis(Z, (i ? -1 : 1) * Math.max(-9, Math.min(48, drag * -16)) * rad));
       arms.forEach((e, i) => e?.rotateOnAxis(Z, (i ? 1 : -1) * Math.max(-34, Math.min(34, drag * 12)) * rad));
       if (t > blinkAt + 0.17) blinkAt = t + 1.6 + Math.random() * 4.2;
       const shut = t < blinkAt || state === "sleep" ? 0 : Math.sin(Math.min(1, (t - blinkAt) / 0.17) * Math.PI);
-      for (const l of lids) if (l) l.rotation.x += (62 * rad - l.rotation.x) * shut;
+      if (face) for (const e of eyes) if (e) e.scale.y *= 1 - 0.93 * shut;
+      for (const l of lids) if (l) l.rotation.x += (78 * rad - l.rotation.x) * shut;
       for (const w of wides) w.value += ((glad || held ? 1.28 : state === "think" ? 0.9 : 1.05) - w.value) * Math.min(1, dt * 5);
       look.time.value = t;
     }

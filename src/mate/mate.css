@@ -3,22 +3,7 @@
 .mate[data-tone="dark"] { --ct: oklch(0.8 0.11 var(--hue)); --al1: #4b4d53; --al2: #393b40; --al3: #242529; }
 /* ---- Its figure ---- */
 .bud { position: relative; display: inline-grid; place-items: center; width: var(--bs); height: var(--bs); flex: none; }
-.bud > svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .bud.big { cursor: grab; touch-action: none; } .bud.big:active { cursor: grabbing; }
-.bud .shade { fill: rgb(0 0 0 / 0.13); } .mate[data-tone="dark"] .bud .shade { fill: rgb(0 0 0 / 0.5); }
-.bud .s1 { stop-color: var(--c1); } .bud .s2 { stop-color: var(--c2); } .bud .s3 { stop-color: var(--c3); }
-.bud .rim { fill: none; stroke: rgb(255 255 255 / 0.35); stroke-width: 2; }
-.bud .drop { fill: var(--c2); } .bud .gl { fill: #fff; }
-.bud .eye { fill: #17181c; } .bud .mouth { fill: #17181c; stroke: #17181c; stroke-width: 3.6; stroke-linejoin: round; }
-.bud .lids { fill: none; stroke: #17181c; stroke-width: 4.5; stroke-linecap: round; } .bud .lids.lit { stroke: var(--c1); } .bud .lids.ink { stroke: var(--ink); }
-.bud .cheek { fill: oklch(0.72 0.17 12); }
-.bud .foot { fill: oklch(0.42 0.1 var(--hue)); }
-.bud .case { fill: var(--c2); } .bud .pane { fill: #14151a; } .bud .deck { fill: var(--c3); } .bud .keys { stroke: rgb(255 255 255 / 0.5); stroke-width: 2.4; stroke-dasharray: 5 3; }
-.bud .lit { fill: var(--c1); } .bud .mouth.lit { stroke: var(--c1); }
-.bud .limb { fill: none; stroke: oklch(0.42 0.1 var(--hue)); stroke-width: 6.5; stroke-linecap: round; } .bud .hand { fill: var(--c1); stroke: oklch(0.42 0.1 var(--hue)); stroke-width: 3; }
-.mate[data-tone="dark"] .bud :is(.limb, .hand) { stroke: oklch(0.66 0.13 var(--hue)); } .mate[data-tone="dark"] .bud .foot { fill: oklch(0.55 0.12 var(--hue)); }
-.bud .line { fill: none; stroke: var(--c3); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; } .bud .ink { fill: var(--ink); } .bud .mouth.ink { stroke: var(--ink); }
-.bud .zz path { fill: none; stroke: var(--ct); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
 .bud .cf { position: absolute; left: 50%; top: 45%; width: 0.5rem; height: 0.75rem; border-radius: 0.125rem; background: var(--c2); pointer-events: none; } .bud .c1 { background: var(--g1); } .bud .c2 { background: var(--g3); border-radius: 50%; height: 0.5rem; } .bud .c3 { background: var(--g4); }
 
 /* ---- Choosing it ---- */
