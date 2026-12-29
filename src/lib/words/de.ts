@@ -268,6 +268,8 @@ export const de = {
     offGo: "Damit erneut versuchen",
     copy: "Kopieren",
     copied: "Kopiert",
+    aloud: "Vorlesen",
+    hush: "Vorlesen beenden",
     propose: "Soll ich das so machen?",
     proposed: "Ja, mach das",
     reject: "Nein",

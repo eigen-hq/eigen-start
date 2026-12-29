@@ -246,6 +246,31 @@ test("says what an answer waits for, and goes on by itself", async ({ page }) =>
   await expect(main.getByRole("link", { name: "In der Console ansehen" })).toHaveAttribute("href", /\/ai$/);
 });
 
+test("reads an answer aloud with a voice of the device alone, until they ask on", async ({ page }) => {
+  await page.addInitScript(() => {
+    const said: string[] = [], voice = (name: string, lang: string, localService: boolean) => ({ name, lang, localService, default: false, voiceURI: name });
+    const synth = Object.assign(new EventTarget(), {
+      getVoices: () => [voice("far", "de-DE", false), voice("english", "en-US", true), voice("near", "de_DE", true)],
+      speak: (u: { text: string; voice: { name: string } }) => said.push(`${u.voice.name}: ${u.text}`),
+      cancel: () => said.push("quiet"),
+    });
+    Object.defineProperty(window, "speechSynthesis", { value: synth });
+    Object.assign(window, { said, SpeechSynthesisUtterance: class { constructor(public text: string) {} } });
+  });
+  const said = () => page.evaluate(() => (window as unknown as { said: string[] }).said);
+  await page.goto("/?scene=mate");
+  await line(page).fill("Was muss ich heute wissen?");
+  await line(page).press("Enter");
+  await page.getByRole("button", { name: "Vorlesen", exact: true }).click({ timeout: 15_000 });
+  expect((await said())[0]).toMatch(/^near: /);
+  expect((await said()).join(" ")).not.toMatch(/https?:|\*\*|quiet/);
+  await page.getByRole("button", { name: "Vorlesen beenden" }).click();
+  expect((await said()).at(-1)).toBe("quiet");
+  await page.getByRole("button", { name: "Vorlesen", exact: true }).click();
+  await page.getByRole("button", { name: "Entwirf die Antwort an Hartmann" }).click();
+  await expect.poll(async () => (await said()).filter((x) => x === "quiet").length).toBe(2);
+});
+
 test("talks with their own assistant: a press goes on, stop ends it, and the list has it", async ({ page }) => {
   await page.goto("/?scene=mate");
   const main = page.getByRole("main");

@@ -243,6 +243,8 @@ export const en: Words = {
     offGo: "Again, with that",
     copy: "Copy",
     copied: "Copied",
+    aloud: "Read aloud",
+    hush: "Stop reading",
     propose: "Shall I do it like this?",
     proposed: "Yes, do that",
     reject: "No",

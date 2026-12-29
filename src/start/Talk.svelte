@@ -4,6 +4,7 @@
   import AppIcon from "@cell/ui/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { say } from "@cell/ui/keyboard";
+  import { aloud } from "../lib/aloud.svelte.ts";
   import { ago } from "../lib/dates.ts";
   import { fault } from "../lib/fault.ts";
   import type { Seen } from "../lib/looking.ts";
@@ -74,6 +75,11 @@
   const onpicture = $derived(c?.own ? pictured : undefined);
   const onfile = $derived(c?.own ? (name: string) => doing(take(name)) : undefined);
   const onscreen = $derived(c?.own ? ui.watch : undefined);
+  // It falls silent when they go elsewhere or ask on.
+  $effect(() => {
+    void [ui.talk, c?.busy];
+    return () => aloud.stop();
+  });
   async function copy(text: string) {
     await navigator.clipboard.writeText(plain(text, c?.own));
     ui.tell(w.talk.copied);
@@ -147,6 +153,7 @@
           {#if at !== undefined || (c.own && c.words)}
             <div class="acts">
               <button class="stp" title={w.talk.copy} aria-label={w.talk.copy} onclick={() => copy(c.words)}><Icon name="copy" size={16} /></button>
+              {#if aloud.can && c.words}{@const on = aloud.now === c.words}<button class="stp" title={on ? w.talk.hush : w.talk.aloud} aria-label={on ? w.talk.hush : w.talk.aloud} onclick={() => (on ? aloud.stop() : aloud.read(c.words, c.own))}><Icon name={on ? "stop" : "sound"} size={16} /></button>{/if}
               {#if at !== undefined}
               <button class="stp" title={w.talk.helped} aria-label={w.talk.helped} aria-pressed={mine?.rating === "up"} onclick={() => doing(c.rate(at, mine?.rating === "up" ? "" : "up").then(() => ((asksWhy = false), ui.smile())))}><Icon name="good" size={16} /></button>
               <button class="stp" title={w.talk.not} aria-label={w.talk.not} aria-pressed={mine?.rating === "down"} onclick={() => doing(c.rate(at, mine?.rating === "down" ? "" : "down").then(() => (asksWhy = mine?.rating === "down")))}><Icon name="bad" size={16} /></button>
