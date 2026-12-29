@@ -50,6 +50,9 @@
     return () => aloud.stop();
   });
 
+  /** New words come up in the same place: whoever reads or measures them keeps hold of it. */
+  const rises = (el: HTMLElement, _: string) => ({ update: () => void (still() || el.animate([{ opacity: 0, transform: "translateY(0.625rem)" }, {}], { duration: 350, easing: "ease-out" })) });
+
   const onfile = (name: string) => void d.doing(take(name)), onopen = (name: string) => void d.doing(read(name));
   let copied = $state("");
   async function copy(text: string) {
@@ -77,7 +80,7 @@
 {/snippet}
 {#snippet error(e: unknown, again: () => void)}{@const f = fault(e)}<div class="a" role="alert"><p><b>{f.title}</b></p><p>{f.why}</p><button class="b" onclick={again}>{w.fail.again}</button></div>{/snippet}
 {#snippet buddy()}<Buddy mood={d.pending ? "think" : d.mood} size={60} look={!d.busy} cheers={glad} />{/snippet}
-{#snippet thinks(text: string)}<div class="does">{@render buddy()}{#key text}<p class="agentv">{text}</p>{/key}</div>{/snippet}
+{#snippet thinks(text: string)}<div class="does">{@render buddy()}<p class="agentv" use:rises={text}>{text}</p></div>{/snippet}
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div class="thread" role="region" aria-label={w.talk.here} tabindex="0" bind:this={box} onscroll={scrolled} onloadcapture={() => low && down(false)}>
