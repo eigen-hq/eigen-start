@@ -55,8 +55,8 @@ To release, raise `version` in `package.json` and merge to `main`: the workflow 
 | Folder | What is in it |
 |---|---|
 | `src/start` | The page: `world` is what it knows, `ui` where the person is, the rest are views |
-| `src/mate` | The assistant's own page: `desk` is what it knows and where the person is, `work` what it has in hand, the rest are views. `figures` holds what it can look like: models in 3D (`Model`, `stage`, `fur`, files in `models`), the older drawings (`rig`, `draw`), and the names of what any figure can do (`states`) |
-| `tools/figures` | Sculpts the models: `fluff.py` writes the GLB, `stage.html` shows it on a sheet (`npm run dev`, then `/tools/figures/stage.html?s=idle,hello`), `pictures.cjs` takes its picture in each colour |
+| `src/mate` | The assistant's own page: `desk` is what it knows and where the person is, `work` what it has in hand, the rest are views. `figures` holds what it can look like: models in 3D (`Model`, `stage`, `fur`, files in `models`), the older drawings (`rig`, `draw`), the names of what any figure can do (`states`), and those people bring: films of one colour that is taken away live (`Clips`, `keyer`, `player`), Codex pets (`Sheet`), GLB and VRM (`guest`) |
+| `tools/figures` | Sculpts the models: `fluff.py` writes the GLB, `stage.html` shows it on a sheet (`npm run dev`, then `/tools/figures/stage.html?s=idle,hello`), `pictures.cjs` takes its picture in each colour; `minka.ts` draws the cat that plays the AI's work in `mock/figure` |
 | `src/lib` | Sign-in, the API, live news, dates, prose; `words/` holds every word people read |
 | `src/ds` | Building blocks only this page has; the shared ones are in `@cell/ui` |
 | `mock` | The made-up bakery behind `npm run dev` |

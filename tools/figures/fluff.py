@@ -119,7 +119,8 @@ wa = step(0.10, -0.02, arm) * step(0.52, 0.72, m[:, 0] - 0.35 * (m[:, 1] - 0.86)
 along = np.clip(((m - SHOULDER) @ (HAND - SHOULDER)) / ((HAND - SHOULDER) @ (HAND - SHOULDER)), 0, 1)
 wh = step(0.38, 0.68, along)
 we, wf = step(1.50, 1.68, m[:, 1]) * step(0.36, 0.5, m[:, 0]), isFoot
-head = step(0.55, 1.15, m[:, 1])
+# All of what is around the mouth goes with the head, or a nod would push the mouth into it.
+head = np.maximum(step(0.50, 1.05, m[:, 1]), step(1.9, 1.0, near(V(0, 0.88, 0.66), V(0.27, 0.15, 0.4))))
 rest = (1 - wa) * (1 - wf) * (1 - we)
 for s, on in (("L", L), ("R", ~L)):
     W["arm" + s], W["hand" + s], W["ear" + s], W["foot" + s] = wa * (1 - wh) * on, wa * wh * on, we * on, wf * on
@@ -246,7 +247,7 @@ clip("hello", 1.6, lambda a: dict(tall=0.025 * S(2 * a), lean=3 * S(a), tilt=-7 
 clip("ask", 2.4, lambda a: dict(y=0.05 * hump(2 * a), tall=0.03 * S(2 * a - 0.6), ar=(26, 122 + 5 * S(2 * a), 0), hr=8 + 8 * S(2 * a), al=(8, 4, 0), tilt=5 + 2 * S(a), nod=-5, smile=0.7, open=0.12, lid=-0.1, up=0.04, brow=-6, ears=-8))
 clip("think", 2.4, lambda a: dict(tall=0.012 * S(4 * a), nod=11 + 2 * S(a), yaw=4 * S(a), al=(62 + 9 * S(6 * a), 2, -26), ar=(62 + 9 * S(6 * a + 2.6), 2, -26), hl=22 + 8 * S(6 * a), hr=22 + 8 * S(6 * a + 2.6), ex=8, ey=7 * S(a), smile=0.15, ears=4 * S(2 * a), lid=0.06, up=-0.022, brow=9))
 clip("happy", 0.8, lambda a: dict(y=0.22 * hump(a, 0.8), tall=0.10 * S(a - 0.5) - 0.02, al=(15, 116 + 16 * S(a - 0.8), 0), ar=(15, 116 + 16 * S(a - 0.8), 0), hl=15, hr=15, fl=18 * hump(a), fr=18 * hump(a), smile=1, open=1, low=0.8, lid=0.10, up=0.03, brow=3, nod=-6, ears=14 * S(a - 1.4)))
-clip("sorry", 4, lambda a: dict(tall=-0.045 + 0.008 * S(2 * a), nod=15, tilt=6 + S(a), al=(40, -4, -34), ar=(40, -4, -34), hl=30, hr=30, sad=1, smile=0, lid=0.10, brow=-27, up=0.02, ears=32, ex=-14, ey=4 * S(a)))
+clip("sorry", 4, lambda a: dict(tall=-0.045 + 0.008 * S(2 * a), nod=15, tilt=6 + S(a), al=(40, -4, -34), ar=(40, -4, -34), hl=30, hr=30, sad=1, smile=0, lid=0.10, brow=-27, up=0.02, ears=32, ex=-3, ey=4 * S(a)))
 clip("sleep", 5, lambda a: dict(tall=-0.09 + 0.032 * S(a), nod=16 + 2 * S(a), tilt=5, al=(6, -3, 0), ar=(6, -3, 0), lid=0.84, low=0.1, up=-0.02, brow=-5, ears=24, smile=0.35, open=0.05 * hump(a)))
 clip("wow", 2, lambda a: dict(tall=0.07 + 0.01 * S(4 * a), al=(48, 46, -10), ar=(48, 46, -10), hl=40, hr=40, open=1, smile=0, lid=-0.16, low=-0.08, up=0.06, nod=-6, ears=-16))
 clip("listen", 3, lambda a: dict(tilt=-12 + 1.5 * S(a), lean=-4, tall=0.02 + 0.008 * S(2 * a), nod=3 + 3 * hump(2 * a), ears=-14, twitch=6 * S(2 * a), smile=0.45, up=0.02 + 0.01 * S(2 * a), brow=-5, lid=-0.04))

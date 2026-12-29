@@ -53,7 +53,11 @@ const load = (url: string) => {
 };
 
 type Spring = { x: number; v: number };
-const pull = (s: Spring, to: number, k: number, c: number, dt: number) => ((s.v += ((to - s.x) * k - s.v * c) * dt), (s.x += s.v * dt), s.x);
+/** In small steps: at few pictures a second one large step throws a stiff spring out of its place. */
+function pull(s: Spring, to: number, k: number, c: number, dt: number) {
+  for (let n = Math.ceil(dt / 0.012), h = dt / n; n > 0; n--) (s.v += ((to - s.x) * k - s.v * c) * h), (s.x += s.v * h);
+  return s.x;
+}
 const still0 = (): Spring => ({ x: 0, v: 0 });
 
 const pointer = { x: 0, y: 0, at: -1e9 };
