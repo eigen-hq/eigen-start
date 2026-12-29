@@ -253,13 +253,16 @@ export class Desk {
     this.watching = true;
     history.pushState({ over: true }, "", "/screen");
   };
-  unwatch = () => {
+  unwatch = async () => {
     this.watching = false;
-    if ((history.state as { over?: boolean } | null)?.over) history.back();
+    if ((history.state as { over?: boolean } | null)?.over) await new Promise((gone) => (addEventListener("popstate", gone, { once: true }), history.back()));
     else history.replaceState(null, "", this.conversation ? `/talk/${encodeURIComponent(this.conversation.name)}` : "/");
   };
-  /** They did on its screen what only they could: it waits for exactly this. */
-  handBack = async (says: string) => {
+  /** They gave its screen back, and it goes on in talk by itself; where none waited, they say it. */
+  handBack = async (talk: string | undefined, says: string) => {
+    if (talk && this.conversation?.name === talk) return void (await this.conversation.load());
+    if (talk && says) return void this.show(talk);
+    if (!says) return;
     const last = this.conversation?.name ?? this.chats.find((c) => !c.unasked)?.id;
     if (!last) return;
     if (this.conversation?.name !== last) this.show(last);

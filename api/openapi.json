@@ -4561,6 +4561,10 @@
        "elsewhere"
       ],
       "description": "Who works on it: the assistant, the window that asks, or another window of theirs."
+     },
+     "talk": {
+      "type": "string",
+      "description": "The conversation that goes on now that they gave it back; missing where none waited for them."
      }
     }
    },

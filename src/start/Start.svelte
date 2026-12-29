@@ -262,4 +262,4 @@
   {#if ui.entering}<Enter {ui} />{/if}
 </div>
 <!-- Beside the page, not in it: a press there is none here. -->
-{#if ui.watching}{#await import("./Screen.svelte") then { default: Screen }}<Screen name={s.mate} phone={ui.phone} onclose={ui.unwatch} ondone={(says) => void ui.handBack(says)} />{/await}{/if}
+{#if ui.watching}{#await import("./Screen.svelte") then { default: Screen }}<Screen name={s.mate} phone={ui.phone} onclose={ui.unwatch} ondone={(talk, says) => void ui.handBack(talk, says)} />{/await}{/if}

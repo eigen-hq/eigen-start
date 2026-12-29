@@ -95,4 +95,4 @@
 {/if}
 {#if over}<div class="drops" aria-hidden="true"><Mascot mood="wow" size={96} /><b>{m.drop}</b></div>{/if}
 {#if d.toast}<div class="toast" role={d.toast.why ? "alert" : "status"} use:lends><span><b>{d.toast.text}</b>{#if d.toast.why}<small>{d.toast.why}</small>{/if}</span><button class="ib" aria-label={w.close} onclick={() => (d.toast = null)}><Icon name="x" size={14} /></button></div>{/if}
-{#if d.watching && d.can}{#await import("../start/Screen.svelte") then { default: Screen }}<Screen name={d.name} phone={d.phone} onclose={d.unwatch} ondone={(says) => void d.handBack(says)} />{/await}{/if}
+{#if d.watching && d.can}{#await import("../start/Screen.svelte") then { default: Screen }}<Screen name={d.name} phone={d.phone} onclose={d.unwatch} ondone={(talk, says) => void d.handBack(talk, says)} />{/await}{/if}

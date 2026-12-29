@@ -10,7 +10,7 @@
   import { fault } from "../lib/fault.ts";
   import { fit, keyOf, Wire } from "../lib/screen.ts";
   import { w } from "../lib/words/index.ts";
-  let { name, phone, onclose, ondone }: { /** The assistant's. */ name: string; phone: boolean; onclose: () => void; /** They are done with what only they could do, and it goes on. */ ondone: (says: string) => void } = $props();
+  let { name, phone, onclose, ondone }: { /** The assistant's. */ name: string; phone: boolean; onclose: () => void | Promise<void>; /** They gave it back: the assistant goes on in talk by itself. Without one, says is what they say with Done. */ ondone: (talk: string | undefined, says: string) => void } = $props();
 
   const view = crypto.randomUUID();
   let stage = $state<HTMLElement>(), rfb: RFB | undefined, wire: Wire | undefined, n = 0, tries = 0, gone = false;
@@ -73,7 +73,9 @@
     }
   }
   async function have(yours: boolean) {
-    hands = must(await api.PUT("/v0/me/assistant/screen/{view}", { params: { path: { view } }, body: { yours } })).hands;
+    const now = must(await api.PUT("/v0/me/assistant/screen/{view}", { params: { path: { view } }, body: { yours } }));
+    hands = now.hands;
+    return now.talk;
   }
   async function take() {
     note = "";
@@ -92,14 +94,16 @@
     note = `${f.title} ${f.why}`;
   };
   async function leave(done = false) {
+    let talk: string | undefined;
     try {
-      if (mine) await have(false);
+      // It waits for exactly this, and goes on by itself.
+      if (mine) talk = await have(false);
     } catch (e) {
       if (done) return sorry(e);
     }
-    onclose();
-    // It waits for exactly this.
-    if (done) ondone(w.screen.go);
+    // What shows next takes its place in the history only once this one left it.
+    await onclose();
+    ondone(talk, done ? w.screen.go : "");
   }
 
   // What they copied here goes there with the keys they know; the viewer
