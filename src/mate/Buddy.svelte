@@ -4,10 +4,16 @@
   import Mascot from "@cell/ui/Mascot.svelte";
   import type { Mood } from "@cell/ui/mascot";
   import { DRAWS } from "./figures/draw.ts";
+  import Clips from "./figures/Clips.svelte";
   import { figure } from "./figures/figure.svelte.ts";
+  import { owns, type Own, type State } from "./figures/own.svelte.ts";
+  import Sheet from "./figures/Sheet.svelte";
   import { alive, hold, jump, pet, stills, type Kind } from "./figures/rig.ts";
-  let { mood = "neutral", size = 40, kind, look = false, cheers = 0 }: { mood?: Mood; size?: number; kind?: Kind; look?: boolean; /** Counts what there is to be glad about. */ cheers?: number } = $props();
+  let { mood = "neutral", size = 40, kind, own, still = false, show = "", look = false, cheers = 0 }: { mood?: Mood; size?: number; kind?: Kind; /** One of their own in place of what it wears. */ own?: Own; still?: boolean; show?: string; look?: boolean; /** Counts what there is to be glad about. */ cheers?: number } = $props();
   const is = $derived(kind ?? figure.kind), id = $props.id();
+  const mine = $derived(own ?? (kind ? null : owns.worn));
+  const NAMES: Partial<Record<Mood, State>> = { neutral: "idle", wink: "happy", worry: "sorry", urgent: "ask" };
+  const at = $derived((NAMES[mood] ?? mood) as State);
   let svg = $state<SVGSVGElement>(), box = $state<HTMLElement>();
   let from: { x: number; y: number; moved: boolean } | null = null;
   const big = $derived(size > 90);
@@ -21,6 +27,7 @@
     const k = 200 / size, x = (e.clientX - from.x) * k, y = (e.clientY - from.y) * k;
     if (!from.moved && Math.hypot(x, y) < 8) return;
     from.moved = true;
+    if (body) body.style.transform = `translate(${x / 2}%, ${Math.min(0, y) / 2}%) rotate(${Math.max(-14, Math.min(14, e.movementX))}deg)`;
     hold(svg, { x: Math.max(-140, Math.min(140, x)), y: Math.max(-120, Math.min(0, y)) });
   }
   function up() {
@@ -28,7 +35,14 @@
     from = null;
     hold(svg, null);
     if (was && !was.moved) jump(svg, 0.7);
+    if (body && was?.moved) springs([{ transform: body.style.transform }, { transform: "translateY(4%) scale(1.06, 0.94)", offset: 0.55 }, { transform: "translateY(-2%) scale(0.98, 1.02)", offset: 0.78 }, { transform: "none" }], 520);
+    else if (was) hop();
+    if (body) body.style.transform = "";
   }
+  // Their own figures move by themselves; being carried, tapped and glad comes from here.
+  let body = $state<HTMLElement>();
+  const springs = (k: Keyframe[], ms: number) => void (stills() || body?.animate(k, { duration: ms, easing: "cubic-bezier(.3,.7,.3,1)" }));
+  const hop = () => springs([{ transform: "none" }, { transform: "scale(1.07, 0.9)", offset: 0.18 }, { transform: "translateY(-14%) scale(0.95, 1.06)", offset: 0.45 }, { transform: "translateY(0) scale(1.06, 0.93)", offset: 0.75 }, { transform: "none" }], 620);
   function confetti() {
     if (!box || stills()) return;
     for (let i = 0; i < 18; i++) {
@@ -40,7 +54,7 @@
   }
   let had = -1;
   $effect(() => {
-    if (had >= 0 && cheers > had) jump(svg), confetti();
+    if (had >= 0 && cheers > had) jump(svg), hop(), confetti();
     had = cheers;
   });
 </script>
@@ -50,7 +64,8 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <span class="bud" class:big bind:this={box} style:--bs={`${size / 16}rem`} aria-hidden="true" onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}>
-  {#if is === "face"}<Mascot {mood} size={size * 0.86} {look} />
+  {#if mine}{#key mine.id}<span class="mine" bind:this={body}>{#if mine.kind === "made"}<Clips f={mine} state={at} {size} {still} {show} />{:else if mine.kind === "pet"}<Sheet f={mine} state={at} {size} {still} />{/if}</span>{/key}
+  {:else if is === "face"}<Mascot {mood} size={size * 0.86} {look} />
   {:else}{#key is}
     <svg viewBox="0 0 200 200" bind:this={svg} use:alive={{ draw: DRAWS[is], mood, big }}>
       {#if is !== "line"}<ellipse data-p="shade" ry="6" class="shade" />{/if}
