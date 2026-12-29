@@ -1,5 +1,7 @@
-// Which figure and colour the person gave their assistant; this browser keeps it.
+// Which figure and colour the person gave their assistant. The platform keeps
+// it for every browser of theirs, this one remembers it for the first moment.
 import { keep } from "../../lib/keep.ts";
+import { owns } from "./own.svelte.ts";
 import type { Kind } from "./rig.ts";
 export const KINDS: Kind[] = ["face", "blob", "fluff", "flip", "line"];
 /** Colours by their angle on the wheel. */
@@ -13,6 +15,14 @@ class Figure {
   hue = $derived<Hue>(this.is.hue ?? "blue");
   set(v: { kind?: Kind; hue?: Hue }) {
     this.is = { ...this.is, ...v };
+    kept.set(this.is);
+    return owns.choose({ ...(v.kind && { set: v.kind }), ...(v.hue && { hue: HUES[v.hue] }) });
+  }
+  /** What the platform has, from another browser too. */
+  async read() {
+    await owns.read();
+    const { set, hue } = owns.all ?? {}, kind = KINDS.find((k) => k === set), name = (Object.keys(HUES) as Hue[]).find((h) => HUES[h] === hue);
+    this.is = { ...this.is, ...(kind && { kind }), ...(name && { hue: name }) };
     kept.set(this.is);
   }
 }

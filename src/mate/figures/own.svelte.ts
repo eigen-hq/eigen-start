@@ -8,12 +8,6 @@ export type Own = Schemas["MyFigure"];
 type All = Schemas["MyFigures"];
 const kept = keep<All | null>("mate.figures", null);
 
-/** What the assistant is at, as every figure names it. */
-export type State = "idle" | "hello" | "listen" | "think" | "work" | "ask" | "happy" | "sorry" | "wow" | "sleep";
-const NEAR: Partial<Record<State, State[]>> = { work: ["think"], think: ["work"], hello: ["happy"], wow: ["happy"] };
-/** The nearest there is for a state a figure lacks. */
-export const nearest = (s: State, has: (s: State) => boolean): State => [s, ...(NEAR[s] ?? [])].find(has) ?? "idle";
-
 const files = new Map<string, Promise<Blob>>();
 /** A file of a figure, fetched once. */
 export function pull(id: string, name: string): Promise<Blob> {

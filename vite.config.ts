@@ -11,7 +11,7 @@ const packed: Plugin = {
   name: "packed",
   apply: "build",
   writeBundle({ dir }) {
-    for (const f of readdirSync(`${dir}/assets`)) if (/\.(js|css|svg)$/.test(f)) writeFileSync(`${dir}/assets/${f}.br`, brotliCompressSync(readFileSync(`${dir}/assets/${f}`)));
+    for (const f of readdirSync(`${dir}/assets`)) if (/\.(js|css|svg|glb)$/.test(f)) writeFileSync(`${dir}/assets/${f}.br`, brotliCompressSync(readFileSync(`${dir}/assets/${f}`)));
   },
 };
 

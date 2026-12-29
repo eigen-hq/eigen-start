@@ -1,7 +1,8 @@
 <script lang="ts">
   // A pet as Codex keeps it: a sheet of small pictures, a row for each thing it does.
-  import { pull, type Own, type State } from "./own.svelte.ts";
+  import { pull, type Own } from "./own.svelte.ts";
   import { stills } from "./rig.ts";
+  import { type State } from "./states.ts";
   let { f, state: is = "idle", size = 40, still = false }: { f: Own; state?: State; size?: number; still?: boolean } = $props();
   const W = 192, H = 208, even = (n: number, ms: number, last: number) => [...Array<number>(n - 1).fill(ms), last];
   /** The row, how long each of its pictures shows, and the pause before it begins again. */

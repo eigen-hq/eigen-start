@@ -4,17 +4,18 @@
   import Mascot from "@cell/ui/Mascot.svelte";
   import type { Mood } from "@cell/ui/mascot";
   import { DRAWS } from "./figures/draw.ts";
-  import Clips from "./figures/Clips.svelte";
-  import { figure } from "./figures/figure.svelte.ts";
-  import { owns, type Own, type State } from "./figures/own.svelte.ts";
-  import Sheet from "./figures/Sheet.svelte";
+  import Mine, { type Moves } from "./figures/Mine.svelte";
+  import Model from "./figures/Model.svelte";
+  import { owns, type Own } from "./figures/own.svelte.ts";
+  import { stateOf } from "./figures/states.ts";
+  import { MODELS } from "./figures/models.ts";
+  import { figure, HUES } from "./figures/figure.svelte.ts";
   import { alive, hold, jump, pet, stills, type Kind } from "./figures/rig.ts";
-  let { mood = "neutral", size = 40, kind, own, still = false, show = "", look = false, cheers = 0 }: { mood?: Mood; size?: number; kind?: Kind; /** One of their own in place of what it wears. */ own?: Own; still?: boolean; show?: string; look?: boolean; /** Counts what there is to be glad about. */ cheers?: number } = $props();
+  let { mood = "neutral", size = 40, kind, own, still = false, show = "", look = false, cheers = 0 }: { mood?: Mood; size?: number; kind?: Kind; /** One of their own in place of the one it wears. */ own?: Own; still?: boolean; /** One thing it does, at once. */ show?: string; look?: boolean; /** Counts what there is to be glad about. */ cheers?: number } = $props();
   const is = $derived(kind ?? figure.kind), id = $props.id();
   const mine = $derived(own ?? (kind ? null : owns.worn));
-  const NAMES: Partial<Record<Mood, State>> = { neutral: "idle", wink: "happy", worry: "sorry", urgent: "ask" };
-  const at = $derived((NAMES[mood] ?? mood) as State);
   let svg = $state<SVGSVGElement>(), box = $state<HTMLElement>();
+  let body: Moves | null = null;
   let from: { x: number; y: number; moved: boolean } | null = null;
   const big = $derived(size > 90);
   function down(e: PointerEvent) {
@@ -23,26 +24,21 @@
     box?.setPointerCapture(e.pointerId);
   }
   function move(e: PointerEvent) {
-    if (!from) return void (big && e.pointerType === "mouse" && Math.abs(e.movementX) > 1 && pet(svg, e.movementX));
+    if (!from) return void (big && e.pointerType === "mouse" && Math.abs(e.movementX) > 1 && (pet(svg, e.movementX), body?.pet(e.movementX)));
     const k = 200 / size, x = (e.clientX - from.x) * k, y = (e.clientY - from.y) * k;
     if (!from.moved && Math.hypot(x, y) < 8) return;
     from.moved = true;
-    if (body) body.style.transform = `translate(${x / 2}%, ${Math.min(0, y) / 2}%) rotate(${Math.max(-14, Math.min(14, e.movementX))}deg)`;
-    hold(svg, { x: Math.max(-140, Math.min(140, x)), y: Math.max(-120, Math.min(0, y)) });
+    const at = { x: Math.max(-140, Math.min(140, x)), y: Math.max(-120, Math.min(0, y)) };
+    hold(svg, at);
+    body?.hold({ x: at.x / 200, y: -at.y / 200 });
   }
   function up() {
     const was = from;
     from = null;
     hold(svg, null);
-    if (was && !was.moved) jump(svg, 0.7);
-    if (body && was?.moved) springs([{ transform: body.style.transform }, { transform: "translateY(4%) scale(1.06, 0.94)", offset: 0.55 }, { transform: "translateY(-2%) scale(0.98, 1.02)", offset: 0.78 }, { transform: "none" }], 520);
-    else if (was) hop();
-    if (body) body.style.transform = "";
+    body?.hold(null);
+    if (was && !was.moved) jump(svg, 0.7), body?.jump(0.7);
   }
-  // Their own figures move by themselves; being carried, tapped and glad comes from here.
-  let body = $state<HTMLElement>();
-  const springs = (k: Keyframe[], ms: number) => void (stills() || body?.animate(k, { duration: ms, easing: "cubic-bezier(.3,.7,.3,1)" }));
-  const hop = () => springs([{ transform: "none" }, { transform: "scale(1.07, 0.9)", offset: 0.18 }, { transform: "translateY(-14%) scale(0.95, 1.06)", offset: 0.45 }, { transform: "translateY(0) scale(1.06, 0.93)", offset: 0.75 }, { transform: "none" }], 620);
   function confetti() {
     if (!box || stills()) return;
     for (let i = 0; i < 18; i++) {
@@ -54,7 +50,7 @@
   }
   let had = -1;
   $effect(() => {
-    if (had >= 0 && cheers > had) jump(svg), hop(), confetti();
+    if (had >= 0 && cheers > had) jump(svg), body?.jump(), confetti();
     had = cheers;
   });
 </script>
@@ -64,10 +60,11 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <span class="bud" class:big bind:this={box} style:--bs={`${size / 16}rem`} aria-hidden="true" onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up}>
-  {#if mine}{#key mine.id}<span class="mine" bind:this={body}>{#if mine.kind === "made"}<Clips f={mine} state={at} {size} {still} {show} />{:else if mine.kind === "pet"}<Sheet f={mine} state={at} {size} {still} />{/if}</span>{/key}
+  {#if mine}{#key mine.id}<Mine f={mine} state={stateOf(mood)} {size} {still} {show} {look} hue={HUES[figure.hue]} onready={(f) => (body = f)} />{/key}
   {:else if is === "face"}<Mascot {mood} size={size * 0.86} {look} />
+  {:else if is === "fluff"}<Model src={MODELS[is].src} poster={MODELS[is].picture(figure.hue)} state={stateOf(mood)} {size} hue={HUES[figure.hue]} onready={(f) => (body = f)} />
   {:else}{#key is}
-    <svg viewBox="0 0 200 200" bind:this={svg} use:alive={{ draw: DRAWS[is], mood, big }}>
+    <svg viewBox="0 0 200 200" bind:this={svg} use:alive={{ draw: DRAWS[is as Exclude<Kind, "face" | "fluff">], mood, big }}>
       {#if is !== "line"}<ellipse data-p="shade" ry="6" class="shade" />{/if}
       {#if is === "blob"}
         <defs><radialGradient id="{id}-s" cx="0.36" cy="0.24" r="0.92"><stop offset="0" class="s1" /><stop offset="0.5" class="s2" /><stop offset="1" class="s3" /></radialGradient></defs>
@@ -77,15 +74,6 @@
           <g data-p="shine" class="gl"><ellipse cx="72" cy="82" rx="13" ry="7" transform="rotate(-38 72 82)" opacity="0.8" /><circle cx="56" cy="102" r="3.4" opacity="0.7" /></g>
           <g data-p="face"><g data-p="cheeks" class="cheek"><ellipse cx="66" cy="131" rx="8" ry="5" /><ellipse cx="134" cy="131" rx="8" ry="5" /></g>{@render oval("el")}{@render oval("er")}<path data-p="lids" class="lids" /><path data-p="mouth" class="mouth" /></g>
           <circle data-p="d2" r="9" class="drop" />
-        </g>
-      {:else if is === "fluff"}
-        <g data-p="all">
-          <ellipse data-p="fl" rx="13" ry="6.5" class="foot" /><ellipse data-p="fr" rx="13" ry="6.5" class="foot" />
-          <path data-p="al" d="M-6 0Q-9 34 0 44Q9 34 6 0Z" class="fur" /><path data-p="ar" d="M-6 0Q-9 34 0 44Q9 34 6 0Z" class="fur" />
-          <path data-p="fur" class="fur" /><g data-p="ball"><circle cx="100" cy="122" r="53" class="fur" /><circle cx="100" cy="119" r="38" class="fur2" /></g><path data-p="fur2" class="fur2" />
-          <g data-p="face"><g data-p="cheeks" class="cheek"><ellipse cx="62" cy="133" rx="8" ry="5" /><ellipse cx="138" cy="133" rx="8" ry="5" /></g>
-            {#each ["el", "er"] as p (p)}<g data-p={p}><circle r="18" class="white" /><g data-p="{p}p"><circle r="10.5" class="eye" /><circle cx="3.6" cy="-4" r="3.6" class="gl" /></g></g>{/each}
-            <path data-p="lids" class="lids" /><path data-p="mouth" class="mouth" /></g>
         </g>
       {:else if is === "flip"}
         <path data-p="leg0" class="limb" /><path data-p="leg1" class="limb" /><ellipse data-p="foot0" rx="11" ry="5.5" class="foot" /><ellipse data-p="foot1" rx="11" ry="5.5" class="foot" />

@@ -41,6 +41,8 @@ export type Cell = {
   assistants: S["Assistant"][];
   /** Their own assistant in the cell, and what they said to it. */
   own: S["MyAssistant"];
+  /** What it looks like, and which AI makes figures: none, or the played one. */
+  figures: S["MyFigures"];
   /** The window that has their assistant's screen in hand. */
   hands?: string;
   chats: (S["MyTalk"] & { entries: S["TranscriptEntry"][] })[];
@@ -222,7 +224,7 @@ const keeps = (now: number): Pick<Cell, "files" | "remembers" | "skills" | "rout
   return {
     work: [
       { id: "w1", at: ago(12), state: "waits", title: "Erinnerung an das Café Anton", app: "gmail", yes: "Senden", asked: false, talk: "talk-0self00000000001", text: "Hallo Herr Anton,\n\ndie Rechnung 2025-118 über 340 € für die Brote im November ist noch offen. Können Sie sie diese Woche überweisen?\n\nFalls sie schon unterwegs ist, vergessen Sie diese Mail einfach.\n\nViele Grüße\nLena Krämer, Bäckerei Krume" },
-      { id: "w2", at: ago(48), state: "waits", title: "Herr Weber will auf 16 Uhr verschieben", app: "google-calendar", yes: "Zusagen", asked: false, text: "Dein Kalender ist um 16 Uhr frei. Murat ist auch noch da." },
+      { id: "w2", at: ago(48), state: "waits", title: "Herr Weber will auf 16 Uhr verschieben", app: "google-calendar", yes: "Zusagen", asked: false, again: new Date(Date.now() + 2 * 86_400_000).toISOString(), text: "Dein Kalender ist um 16 Uhr frei. Murat ist auch noch da." },
       { id: "w3", at: ago(2), state: "running", title: "Mehlpreise für Januar vergleichen", asked: true, now: { name: "webSearch", args: "{}" } },
       { id: "w4", at: ago(75), state: "done", title: "Vier Belege vom Wochenende abgelegt", app: "paperless", asked: false },
       { id: "w5", at: ago(130), state: "done", title: "Lieferung für Donnerstag bestätigt", text: "Mühle Hartmann, 600 kg", app: "gmail", asked: false },
@@ -284,6 +286,7 @@ export function cell(scene: Scene, now: number, host: string): Cell {
       paused: false, limit: 5, maxLimit: 5, spent: 1.2, reached: false, currency: "EUR", quietFrom: "20:00", quietTo: "07:00", timeZone: "Europe/Berlin", software: "", memory: "400 MB", changing: false, desk: `${host.replace("localhost", "assistant.localhost")}`, page: `${host}/mock-app/console`,
     },
     tools: { tools: [], offers: [{ name: "notion", title: "Notion", for: "notes" }, { name: "linear", title: "Linear", for: "tasks" }, { name: "slack", title: "Slack", login: "google", for: "chat" }, { name: "airtable", title: "Airtable", for: "data" }, { name: "todoist", title: "Todoist", for: "tasks" }, { name: "miro", title: "Miro", for: "design" }, { name: "clickup", title: "ClickUp", for: "tasks" }, { name: "calendly", title: "Calendly", for: "calendar" }, { name: "mailchimp", title: "Mailchimp", for: "marketing" }, { name: "attio", title: "Attio", for: "customers" }, { name: "fireflies", title: "Fireflies", for: "meetings" }, { name: "deepl", title: "DeepL", for: "texts" }, { name: "webflow", title: "Webflow", for: "websites" }, { name: "zapier", title: "Zapier", for: "automation" }, { name: "gitlab", title: "GitLab", for: "software" }, { name: "gmail", title: "Gmail", login: "google", for: "mail" }, { name: "google-calendar", title: "Google Calendar", login: "google", for: "calendar" }] } as S["MyTools"],
+    figures: { seasons: true, canMake: true, figures: [] },
     ...(scene === "mate" ? keeps(now) : { files: [], remembers: [], skills: [], routines: [], work: [] }),
     chats: scene === "mate" ? [chat(now, "talk-0self00000000001", "Weber kommt erst um 16 Uhr", "", 20 * 60_000, "Herr Weber hat euer Treffen von 14 auf 16 Uhr verschoben. Die Zusage liegt in deinen Entwürfen, dein Kalender passt.", []), chat(now, "talk-brandt0000000001", "Antwort an Familie Brandt", "Entwirf eine Antwort an Familie Brandt", 5 * HOUR, "Der Entwurf liegt in deinem Postfach. Ich habe 80 Törtchen bis 11 Uhr zugesagt, wie du es mit Murat besprochen hast.", ["Schick sie ab", "Mach sie kürzer"]),
       chat(now, "talk-umsatz0000000001", "Umsatz bis April als Diagramm", "Mach mir ein Diagramm vom Umsatz bis April", 26 * HOUR, "Der April war mit 17.300 € der beste Monat, 22 % über dem Februar.\n\n[Umsatz bis April](files/Umsatz%20bis%20April.png)", ["Als PDF für die Steuerberaterin"]),

@@ -17,7 +17,7 @@
   import Composer from "./Composer.svelte";
   import type { Desk } from "./desk.svelte.ts";
   import Dress from "./Dress.svelte";
-  import { figure } from "./figures/figure.svelte.ts";
+  import { owns } from "./figures/own.svelte.ts";
   import { stills } from "./figures/rig.ts";
   import { mark } from "./marks.ts";
   import { clears, type Work } from "./work.svelte.ts";
@@ -31,7 +31,23 @@
   const mood = $derived(d.mood !== "neutral" ? (d.mood === "think" && waits.length ? "ask" : d.mood) : waits.length ? "ask" : all.length ? "neutral" : "hello");
 
   let dressing = $state(false), whole = $state(false), changing = $state(""), change = $state(""), open = $state<string[]>([]);
-  const dressed = () => (figure.set({ kind: figure.kind }), (dressing = false), d.smile("happy", 1600));
+  const top = () => page?.scrollTo({ top: 0, behavior: stills() ? "auto" : "smooth" });
+  const dressed = () => ((dressing = false), top(), d.smile("happy", 1600));
+  // One that came alive meanwhile steps on with a bow.
+  let born = $state("");
+  $effect(() => {
+    if (!owns.born) return;
+    born = m.figure.own.born(owns.born.name);
+    owns.born = null;
+    d.cheers++;
+    d.smile("hello", 4000);
+    top();
+    say(born);
+    setTimeout(() => (born = ""), 6000);
+  });
+  $effect(() => {
+    if (d.trick) top();
+  });
   /** What is done, by its day. */
   const days = $derived.by(() => {
     const out: { title: string; items: Work[] }[] = [];
@@ -97,12 +113,12 @@
 <div class="today" bind:this={page} role="region" aria-label={m.nav.today} tabindex="0">
   <div class="tcol">
     <header class="hey">
-      <div class="stage"><Buddy {mood} size={d.phone ? 132 : 176} look cheers={d.cheers} />
+      <div class="stage"><Buddy {mood} size={d.phone ? 132 : 176} look cheers={d.cheers} show={d.trick} />
         <button class="ib brush" aria-expanded={dressing} aria-label={m.figure.title} title={m.figure.title} onclick={() => (dressing = !dressing)}><Icon name="palette" size={18} /></button></div>
-      <div class="tells"><p>{w.hello(new Date().getHours(), d.first).replace(/\.$/, "")}</p>{#key says}<h2 in:fly={{ y: 10, duration: ms(420), easing: backOut }}>{dressing ? m.figure.ask(d.name) : says}</h2>{/key}</div>
+      <div class="tells"><p>{w.hello(new Date().getHours(), d.first).replace(/\.$/, "")}</p>{#key born || says}<h2 in:fly={{ y: 10, duration: ms(420), easing: backOut }}>{born || (dressing ? m.figure.ask(d.name) : says)}</h2>{/key}</div>
     </header>
 
-    {#if dressing}<section class="card pick" transition:fly={{ y: 12, duration: ms(260) }}><Dress group="home" /><button class="b p" onclick={dressed}>{m.figure.done}</button></section>{/if}
+    {#if dressing}<section class="card pick" transition:fly={{ y: 12, duration: ms(260) }}><Dress {d} group="home" /><button class="b p" onclick={dressed}>{m.figure.done}</button></section>{/if}
 
     {#if waits.length}<section aria-label={m.today.waiting}><ul class="cards">
       {#each waits as x (x.id)}
@@ -110,6 +126,7 @@
           <div class="top">{@render sign(x)}<h3>{x.title}<small>{x.asked ? ago(x.at) : `${m.today.self} | ${ago(x.at)}`}</small></h3>{#if x.talk}<button class="ib tk" aria-label={m.today.talk} title={m.today.talk} onclick={() => d.talk(x.talk!)}><Icon name="chat" size={18} /></button>{/if}</div>
           {#if x.text}<div class="txt" class:cut={!open.includes(x.id)}><p use:cuts={x.id}>{x.text}</p></div>{#if long[x.id] && !open.includes(x.id)}<button class="all" onclick={() => (open = [...open, x.id])}>{m.today.whole}</button>{/if}{/if}
           {#if x.link}<a class="lk" href={x.link.url} target="_blank" rel="noreferrer"><Icon name="open" size={14} />{x.link.title || new URL(x.link.url).hostname}</a>{/if}
+          {#if x.again}<p class="agn"><Icon name="clock" size={14} />{m.today.again(due(x.again))}</p>{/if}
           {#if changing === x.id}
             <form class="chg" onsubmit={(e) => (e.preventDefault(), alter(x))}><input type="text" use:focus bind:value={change} maxlength="4000" aria-label={m.today.how} placeholder={m.today.how} onkeydown={(e) => e.key === "Escape" && (e.stopPropagation(), (changing = change = ""))} /><button class="b p" disabled={!change.trim()}>{m.today.change}</button><button type="button" class="ib" aria-label={m.memory.cancel} onclick={() => (changing = change = "")}><Icon name="x" size={16} /></button></form>
           {:else}
@@ -128,7 +145,7 @@
     {#if done.length}<section><h3 class="hd">{m.today.finished}</h3>
       {#each days as g, i (i)}<h4>{g.title}</h4><ul class="dns">
         {#each g.items as x (x.id)}
-          <li animate:flip={{ duration: ms(380), easing: cubicOut }} in:comes out:fly={{ x: 40, duration: ms(220) }}><svelte:element this={x.talk ? "button" : x.link ? "a" : "div"} role={x.talk || x.link ? undefined : "group"} href={x.talk ? undefined : x.link?.url} target={x.talk || !x.link ? undefined : "_blank"} rel={x.talk || !x.link ? undefined : "noreferrer"} class="rn" onclick={() => x.talk && d.talk(x.talk)}>{@render sign(x)}<span><b>{x.title}</b>{#if x.text}<small>{x.text}</small>{/if}</span><small class="at">{#if !x.asked}<em>{m.today.self}</em>{/if}{atTime(x.at)}</small></svelte:element>{#if clears()}<button class="ib" aria-label={`${m.today.clear}: ${x.title}`} title={m.today.clear} onclick={() => void d.clear(x)}><Icon name="x" size={14} /></button>{/if}</li>
+          <li animate:flip={{ duration: ms(380), easing: cubicOut }} in:comes out:fly={{ x: 40, duration: ms(220) }}><svelte:element this={x.talk ? "button" : x.link ? "a" : "div"} role={x.talk || x.link ? undefined : "group"} href={x.talk ? undefined : x.link?.url} target={x.talk || !x.link ? undefined : "_blank"} rel={x.talk || !x.link ? undefined : "noreferrer"} class="rn" onclick={() => x.talk && d.talk(x.talk)}>{@render sign(x)}<span><b>{x.title}</b>{#if x.text}<small>{x.text}</small>{/if}{#if x.again}<small>{m.today.again(due(x.again))}</small>{/if}</span><small class="at">{#if !x.asked}<em>{m.today.self}</em>{/if}{atTime(x.at)}</small></svelte:element>{#if clears()}<button class="ib" aria-label={`${m.today.clear}: ${x.title}`} title={m.today.clear} onclick={() => void d.clear(x)}><Icon name="x" size={14} /></button>{/if}</li>
         {/each}</ul>{/each}
       {#if done.length > 6 && !whole}<button class="b more1" onclick={() => (whole = true)}>{m.home.all}</button>{/if}
     </section>{/if}

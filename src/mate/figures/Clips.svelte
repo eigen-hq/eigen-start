@@ -1,9 +1,10 @@
 <script lang="ts">
   // A figure the AI made from a picture or a few words, alive in its films.
   import type { Frame } from "./keyer.ts";
-  import { nearest, pull, type Own, type State } from "./own.svelte.ts";
+  import { pull, type Own } from "./own.svelte.ts";
   import { Player } from "./player.ts";
   import { stills } from "./rig.ts";
+  import { nearest, type State } from "./states.ts";
   let { f, state: is = "idle", size = 40, still = false, show = "" }: { f: Own; state?: State; size?: number; still?: boolean; /** One thing it does, at once. */ show?: string } = $props();
   let canvas = $state<HTMLCanvasElement>(), frame = $state.raw<Frame>({ x: 0.1, y: 0.1, w: 0.8, h: 0.8 }), player = $state.raw<Player>();
   const ready = $derived(f.scenes.filter((s) => s.state === "ready"));
@@ -20,7 +21,7 @@
     return () => p.end();
   });
   $effect(() => {
-    if (player && !still && !stills() && ready.length) player.set(want, extras ? extras.split(" ") : []);
+    if (player && !still && !stills() && ready.length) player.set(want, size > 90 && extras ? extras.split(" ") : []);
   });
   $effect(() => {
     if (show) player?.show(show);

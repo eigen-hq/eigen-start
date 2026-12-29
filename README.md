@@ -55,7 +55,8 @@ To release, raise `version` in `package.json` and merge to `main`: the workflow 
 | Folder | What is in it |
 |---|---|
 | `src/start` | The page: `world` is what it knows, `ui` where the person is, the rest are views |
-| `src/mate` | The assistant's own page: `desk` is what it knows and where the person is, `work` what it has in hand, the rest are views. `figures` draws the shapes it can have: one set of springs (`rig`), one drawing each (`draw`) |
+| `src/mate` | The assistant's own page: `desk` is what it knows and where the person is, `work` what it has in hand, the rest are views. `figures` holds what it can look like: models in 3D (`Model`, `stage`, `fur`, files in `models`), the older drawings (`rig`, `draw`), and the names of what any figure can do (`states`) |
+| `tools/figures` | Sculpts the models: `fluff.py` writes the GLB, `stage.html` shows it on a sheet (`npm run dev`, then `/tools/figures/stage.html?s=idle,hello`), `pictures.cjs` takes its picture in each colour |
 | `src/lib` | Sign-in, the API, live news, dates, prose; `words/` holds every word people read |
 | `src/ds` | Building blocks only this page has; the shared ones are in `@cell/ui` |
 | `mock` | The made-up bakery behind `npm run dev` |
