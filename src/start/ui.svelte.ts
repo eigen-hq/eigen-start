@@ -303,7 +303,10 @@ export class Ui {
     if (!ai) {
       // Without an agent all I can do is ask for an app: what is called like that goes first, what only mentions it after.
       const called = about.filter((h) => h.kind === "doc" && holds(h.doc.title, q));
-      return [...apps, ...closed, ...called, ...inside, ...ask, ...about.filter((h) => !called.includes(h)), ...like];
+      // A question waits until there is one; who looks for a thing finds that first.
+      const wait: Hit[] = this.only || (!sentence && (this.looking || this.asking)) ? [] : [{ kind: "ask", key: "ask", text: q }];
+      const rest = about.filter((h) => !called.includes(h));
+      return sentence ? [...wait, ...apps, ...closed, ...called, ...inside, ...ask, ...rest, ...like] : [...apps, ...closed, ...called, ...inside, ...ask, ...wait, ...rest, ...like];
     }
     // What the apps answer comes a moment later: the first few stay where they are.
     const found = [...about.slice(0, 3), ...inside, ...about.slice(3)];
@@ -314,7 +317,7 @@ export class Ui {
   /** What Enter takes: what they moved to, else the first. Not a guess, and no request to a colleague while something they may mean is there. */
   get sel() {
     const h = this.mode === "hits" ? this.hits[0] : undefined;
-    return this.at ?? (!h || vague(h) || (h.kind === "new" && this.hits.length > 1) ? -1 : 0);
+    return this.at ?? (!h || vague(h) || (h.kind === "new" && this.hits.some((x) => x.kind !== "new" && x.kind !== "ask")) ? -1 : 0);
   }
   set sel(i: number) {
     this.at = i;

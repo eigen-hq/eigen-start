@@ -153,7 +153,8 @@ export const de = {
     tools: "Verbinde deine Tools",
     toolsMore: (some: string[], n: number) => `${some.join(", ")} und ${n} weitere`,
     quiet: "Was suchst du?",
-    quietSub: "Ich finde Apps und was in ihnen steht. Fragen beantworte ich, sobald deine Firma eine KI angeschlossen hat.",
+    quietSub: "Ich finde Apps und was in ihnen steht. Fragen beantworte ich, sobald eine KI verbunden ist.",
+    connect: "KI verbinden",
     // [Symbol, Frage, wozu, nur mit einer App für …]
     asks: [
       ["search", "Wo steht, wie ich Urlaub nehme?", "Finden, was irgendwo steht", ""],
@@ -192,6 +193,7 @@ export const de = {
     everywhere: "Überall",
     list: "Treffer",
     count: (n: number) => (n === 1 ? "1 Treffer" : `${n} Treffer`),
+    askLater: "Beantworte ich, sobald eine KI verbunden ist",
     askWhy: "Das mache ich für dich oder finde es heraus",
     ask: "Fragen",
     request: "Anfragen",
@@ -218,7 +220,7 @@ export const de = {
     human: "Eine Person fragen",
     humanAsk: "Ich möchte mit einer Person darüber sprechen.",
   },
-  state: { run: "Ich bin dran", later: (when: string) => `Geht ${when} weiter`, wait: "Ich brauche dich kurz", failed: "Hat nicht geklappt", stopped: "Angehalten", mine: "Gerade eben" },
+  state: { run: "Ich bin dran", noAI: "Wartet auf eine KI", later: (when: string) => `Geht ${when} weiter`, wait: "Ich brauche dich kurz", failed: "Hat nicht geklappt", stopped: "Angehalten", mine: "Gerade eben" },
   screen: {
     title: (n: string) => `Bildschirm von ${n}`,
     watch: "Zusehen",
@@ -242,6 +244,9 @@ export const de = {
     how: "So bin ich vorgegangen",
     sources: "Im Netz gelesen",
     stop: "Anhalten",
+    noAI: "Dafür brauche ich eine KI. Sobald eine verbunden ist, antworte ich hier.",
+    noAITold: "Noch ist hier keine KI verbunden. Deine Admins wissen, dass jemand wartet. Sobald eine da ist, antworte ich hier.",
+    withdraw: "Frage zurückziehen",
     waits: "Ich arbeite gerade an anderen Gesprächen. Danach bist du hier dran.",
     stopped: "Angehalten. Schreib einfach weiter, dann mache ich weiter.",
     failed: "Das hat nicht geklappt. Schreib mir noch einmal, dann versuche ich es anders.",

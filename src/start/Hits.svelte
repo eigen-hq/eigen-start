@@ -30,7 +30,7 @@
           {@const a = h.doc.app ? ui.w.item(h.doc.app) : undefined}
           {#if h.doc.app}<AppIcon title={a?.label ?? h.doc.app} mark={a?.mark} size={40} />{:else}<span class="ic0"><Icon name="write" size={20} /></span>{/if}<span><b>{@render hl(h.doc.title)}</b><small>{sub(h)}</small>{#if h.doc.snippet}<small class="x">{@render hl(h.doc.snippet)}</small>{/if}</span>
         {:else if h.kind === "inside"}<AppIcon title={h.app.label} mark={h.app.mark} size={40} /><span><b>{@render hl(h.title)}</b><small>{@render hl([h.app.label, h.text].filter(Boolean).join(" | "))}</small></span>
-        {:else if h.kind === "ask"}<span class="ic0"><Mascot size={26} /></span><span><b>{h.text}</b><small>{w.hits.askWhy}</small></span>
+        {:else if h.kind === "ask"}<span class="ic0"><Mascot size={26} /></span><span><b>{h.text}</b><small>{ui.w.ai ? w.hits.askWhy : w.hits.askLater}</small></span>
         {:else}<span class="ic0"><Icon name="plus" size={20} /></span><span><b>{w.hits.new(h.text)}</b><small>{w.hits.noneNew}</small></span>{/if}
         {#if go(h)}<em>{go(h)}{#if !ui.phone}<kbd aria-hidden="true">↵</kbd>{/if}</em>{/if}
       </button>

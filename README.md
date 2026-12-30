@@ -39,9 +39,9 @@ npm run build
 ```
 
 `npm run dev` answers from a made-up bakery (`mock/`). `?scene=` shows another day there: `normal`,
-`first`, `many`, `two`, `broken`, `update`, `empty`, `nodev`, `noai`, `guest`, `mate` (their own assistant answers), `asleep` (it is signed out). Opening `/mock-open` in a second tab
+`first`, `many`, `two`, `broken`, `update`, `empty`, `nodev`, `noai`, `connect` (`noai` for an admin), `guest`, `mate` (their own assistant answers), `asleep` (it is signed out). Opening `/mock-open` in a second tab
 gives Lena the cash book, as an admin would, to see how it arrives; `/mock-close` closes her account, or
-locks it with `?as=locked`; `/mock-old` has her signed in for days, so what does lasting harm asks for it once more. A question with "Urlaub" waits for money for AI, one with "Hefe" for the AI
+locks it with `?as=locked`; `/mock-ai` connects the AI that `noai` lacks; `/mock-old` has her signed in for days, so what does lasting harm asks for it once more. A question with "Urlaub" waits for money for AI, one with "Hefe" for the AI
 itself, until `/mock-on` is opened.
 
 When the platform's API changes: `npm run api -- ../eigen-platform` takes over the calls listed in

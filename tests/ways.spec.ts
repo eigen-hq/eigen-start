@@ -69,7 +69,8 @@ test("the line asks every app at once, and says which one did not answer", async
   await line(page).fill("Zeppelin");
   await expect(page.getByText("Ich schaue in euren Apps nach")).toBeVisible();
   await expect(found).toHaveCount(0);
-  await expect(found).toHaveText([/^Nach einer App für „Zeppelin“ fragen/]);
+  // A question to the AI waits until there is one (E-1870).
+  await expect(found).toHaveText([/^Nach einer App für „Zeppelin“ fragen/, /^ZeppelinBeantworte ich, sobald eine KI verbunden ist/]);
 });
 
 test("what helps comes first, and Enter never takes a guess", async ({ page }) => {
@@ -89,10 +90,30 @@ test("what helps comes first, and Enter never takes a guess", async ({ page }) =
   await line(page).fill("Urlaub");
   await expect(taken).toContainText("Urlaub beantragen");
   await line(page).fill("Torten");
-  await expect(found).toHaveText([/^Nach einer App für „Torten“ fragen/, /^Was Bäckerei Krume macht/]);
+  await expect(found).toHaveText([/^Nach einer App für „Torten“ fragen/, /^TortenBeantworte ich/, /^Was Bäckerei Krume macht/]);
   await expect(taken).toHaveCount(0);
   await line(page).press("Enter");
   await expect(taken).toHaveText(/^Nach einer App für/);
+});
+
+test("asked before there is an AI: it waits, says so, and is answered once one is connected", async ({ page }) => {
+  await page.goto("/?scene=noai");
+  await line(page).fill("Was steht heute an?");
+  // Found or not, a question takes one Enter.
+  await expect(page.getByRole("option", { name: /Roggenmischbrot/ })).toBeVisible();
+  await line(page).press("Enter");
+  await expect(page.getByText("Deine Admins wissen, dass jemand wartet.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "KI verbinden" })).toHaveCount(0);
+  await page.evaluate(() => fetch("/mock-ai"));
+  await expect(page.getByText("Deine Admins wissen, dass jemand wartet.")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Kopieren" })).toBeVisible({ timeout: 20_000 });
+  // Who runs the cell connects it.
+  await page.goto("/?scene=connect");
+  await line(page).fill("Was steht heute an?");
+  await line(page).press("Enter");
+  await expect(page.getByRole("link", { name: "KI verbinden" })).toHaveAttribute("href", /\/ai$/);
+  await page.getByRole("button", { name: "Frage zurückziehen" }).click();
+  await expect(page.getByText("Angehalten.")).toBeVisible();
 });
 
 test("asks for an app and reads who decides and what comes then", async ({ page }) => {

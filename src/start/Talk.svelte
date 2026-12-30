@@ -40,6 +40,11 @@
   const own = $derived(ui.w.who.role === "admin" && ui.w.place.console);
   const held = $derived(c?.halted ? haltedBy(c.halted, own ? "" : ui.w.helper) : "");
   const solves = $derived(!!own && !!c?.halted && ["budget", "refused", "credit", "unknown"].includes(c.halted.reason) && new Date(c.halted.until).getTime() > Date.now());
+  // Nobody can think about it yet: it waits, and is answered once an AI is connected.
+  const noAI = $derived(!ui.w.ai && !c?.own && t?.phase === "Pending");
+  $effect(() => {
+    if (noAI) say(ui.w.toAI ? w.talk.noAI : w.talk.noAITold);
+  });
   $effect(() => {
     if (held) say(held);
   });
@@ -121,8 +126,8 @@
         <div class="tk-a">
           {#if c.trail.done.length || c.trail.now}<ul class="now">{#each c.trail.done.slice(-4) as x, i}{@render step(x, i)}{/each}{#if c.trail.now}{@render step(c.trail.now, 4, true)}{/if}</ul>{/if}
           {#if c.heard.text}<Prose text={c.heard.text} leads={ui.w.leads} {onfile} {onopen} {onpicture} {onscreen} />{/if}
-          {#if held}<p>{held}</p>{:else if c.waits}<p>{w.talk.waits}</p>{/if}
-          <span class="wait">{#if !held}{@render dots()}{:else if solves}<a class="b p" href={new URL("ai", own as string).href}>{w.talk.halted.look}</a>{/if}{#if c.screen}<button class="b" onclick={ui.watch}><Icon name="eye" size={16} />{w.screen.watch}</button>{/if}{#if !c.closed}<button class="lk" onclick={() => doing(c.stop().then((unread) => (ui.q ||= unread)))}>{w.talk.stop}</button>{/if}</span>
+          {#if noAI}<p>{ui.w.toAI ? w.talk.noAI : w.talk.noAITold}</p>{:else if held}<p>{held}</p>{:else if c.waits}<p>{w.talk.waits}</p>{/if}
+          <span class="wait">{#if noAI}{#if ui.w.toAI}<a class="b p" href={ui.w.toAI}>{w.start.connect}</a>{/if}{:else if !held}{@render dots()}{:else if solves}<a class="b p" href={new URL("ai", own as string).href}>{w.talk.halted.look}</a>{/if}{#if c.screen}<button class="b" onclick={ui.watch}><Icon name="eye" size={16} />{w.screen.watch}</button>{/if}{#if !c.closed}<button class="lk" onclick={() => doing(c.stop().then((unread) => (ui.q ||= unread)))}>{noAI ? w.talk.withdraw : w.talk.stop}</button>{/if}</span>
         </div>
       {:else}
         <div class="tk-a" class:came={!first}>

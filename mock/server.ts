@@ -138,7 +138,7 @@ const routes: Record<string, (x: Call) => unknown> = {
   "POST tasks": ({ c, body }) => {
     const t = blank(`ask-${Date.now().toString(36)}`, String(body.input), Date.now());
     c.tasks.unshift(t);
-    go(c, t, t.input);
+    if (c.caller.agentReady) go(c, t, t.input); // else it waits for an AI: /mock-ai connects one
     return view(t);
   },
   "GET tasks/*": (x) => view(task(x)),
@@ -416,6 +416,11 @@ export function mock(): Plugin {
           tell("apps");
           tell("requests");
           return void res.end("Open.");
+        }
+        if (p === "/mock-ai") {
+          c.caller.agentReady = true;
+          c.tasks.filter((t) => t.phase === "Pending" && !t.waits).forEach((t) => (go(c, t, t.input), moved(t)));
+          return void res.end("Connected.");
         }
         // Anna closes their account, or locks it with ?as=locked; a guest's day comes.
         if (p === "/mock-close") {

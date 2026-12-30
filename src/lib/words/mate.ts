@@ -174,9 +174,10 @@ const de = {
     removing: ["Dein Assistent wird entfernt", "", ""],
     waiting: (n: string) => [`${n} wartet auf Platz`, "", "Ansehen"],
     other: (n: string) => [`${n} antwortet gerade nicht`, "", "Ansehen"],
-    none: ["Hier gibt es noch keinen Assistenten", "Sobald deine Firma eine KI angeschlossen hat, kannst du ihn einschalten.", ""],
+    none: ["Dein Assistent braucht eine KI", "Sobald ein Admin eine verbunden hat, kannst du ihn einschalten.", ""],
+    noneAdmin: ["Dein Assistent braucht eine KI", "Danach kannst du ihn einschalten.", "KI verbinden"],
     guest: ["Assistenten sind für Personen, die hier arbeiten", "", ""],
-  } as { [k in "off" | "unavailable" | "stopped" | "removing" | "none" | "guest"]: string[] } & { [k in "paused" | "signedOut" | "reached" | "noAddress" | "waiting" | "other"]: (n: string) => string[] },
+  } as { [k in "off" | "unavailable" | "stopped" | "removing" | "none" | "noneAdmin" | "guest"]: string[] } & { [k in "paused" | "signedOut" | "reached" | "noAddress" | "waiting" | "other"]: (n: string) => string[] },
   often: {
     days: ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"],
     daily: (at: string) => `Jeden Tag um ${at}`,
@@ -334,7 +335,8 @@ const en: typeof de = {
     removing: ["Your assistant is being removed", "", ""],
     waiting: (n) => [`${n} is waiting for room`, "", "Have a look"],
     other: (n) => [`${n} does not answer right now`, "", "Have a look"],
-    none: ["There is no assistant here yet", "You can turn it on as soon as your company has connected an AI.", ""],
+    none: ["Your assistant needs an AI", "You can turn it on as soon as an admin has connected one.", ""],
+    noneAdmin: ["Your assistant needs an AI", "Then you can turn it on.", "Connect an AI"],
     guest: ["Assistants are for people who work here", "", ""],
   },
   often: {

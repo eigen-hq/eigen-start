@@ -88,6 +88,10 @@ export class World {
   get ai() {
     return !this.guest && !!this.who.agentReady;
   }
+  /** Where who runs the cell connects an AI while there is none; "" for everyone else. */
+  get toAI() {
+    return !this.guest && !this.ai && this.who.role === "admin" && this.place.console ? new URL("ai", this.place.console).href : "";
+  }
   /** Their own assistant by name, while it can answer: then the line speaks with it. */
   get mate() {
     const o = this.own;
@@ -132,7 +136,10 @@ export class World {
   initials = $derived(((this.full || (this.who?.username ?? "")).split(/[\s._-]+/).filter(Boolean).map((x) => [...x][0]).filter((_, i, l) => i === 0 || i === l.length - 1).join("") || "?").toUpperCase());
 
   items: Item[] = $derived(shelf(this.apps, this.requests));
-  talks = $derived(talks(this.tasks, this.requests, this.who?.username ?? "", this.chats));
+  talks = $derived.by(() => {
+    const l = talks(this.tasks, this.requests, this.who?.username ?? "", this.chats);
+    return this.who && !this.ai ? l.map((t) => (t.kind === "task" && t.st === "run" ? { ...t, st: "later" as const, when: w.state.noAI } : t)) : l;
+  });
   later = $derived(later(this.promises, this.released));
   /** Their first day: nothing asked yet, and this browser is new to the page. */
   first = $derived(this.ready && !this.guest && !this.talks.length && Date.now() - since.get() < DAY);
@@ -158,7 +165,7 @@ export class World {
     help.who = this.who.outside?.invitedBy ?? "";
     await Promise.all([this.readApps(), ...(this.guest ? [] : [this.readPlace(), this.readRequests(), this.readTalks(), this.readComputers(), this.readOwn()])]);
     late();
-    was.set(["/v0/me/apps", ...(this.guest ? [] : ["/v0/me/workplace", "/v0/me/requests", "/v0/me/devices", ...(this.ai ? ["/v0/tasks", "/v0/me/promises"] : [])])]);
+    was.set(["/v0/me/apps", ...(this.guest ? [] : ["/v0/me/workplace", "/v0/me/requests", "/v0/me/devices", "/v0/tasks", "/v0/me/promises"])]);
     this.ready = true;
     // Their apps are asked for it, and nobody waits for the slowest of them.
     void this.readWaits().catch(() => undefined);
@@ -193,7 +200,8 @@ export class World {
     this.requests = all;
   };
   readTalks = async () => {
-    if (!this.ai && !this.who.agentReady) return;
+    // What was asked before there was an AI waits for one: once it is there, the line speaks with it.
+    if (!this.ai && this.ready && (this.who = must(await api.GET("/v0/whoami"))).agentReady) void this.readOwn();
     const [tasks, promises] = await Promise.all([api.GET("/v0/tasks").then(must), api.GET("/v0/me/promises").then(must)]);
     // An admin's list holds everyone's: here only their own shows.
     this.tasks = tasks.filter((t) => theirs(t, this.who.username));
