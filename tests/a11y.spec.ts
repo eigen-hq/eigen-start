@@ -46,6 +46,8 @@ const stops: Stop[] = [
   { scene: "update", path: "/" },
   { scene: "empty", path: "/" },
   { scene: "noai", path: "/ask" },
+  { scene: "connect", path: "/ask" },
+  { scene: "connect", path: "/", what: "a question that waits for an AI", scope: ".s-lap", open: async (p) => (await line(p).fill("Was steht heute an?"), await line(p).press("Enter"), p.getByRole("link", { name: "KI verbinden" }).waitFor()) },
   { scene: "guest", path: "/" },
   { scene: "normal", path: "/", what: "a menu", scope: "[role=menu]", open: (p) => p.locator("[data-app]").first().click({ button: "right" }) },
   { scene: "many", path: "/", what: "what the line finds", scope: ".s-lap", open: async (p) => (await line(p).fill("Hartmann"), p.getByText("antwortet gerade nicht").waitFor()) },

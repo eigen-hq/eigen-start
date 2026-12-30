@@ -208,7 +208,7 @@
   <header class="hd">
     <button class="brand" onclick={ui.home}><Mark size={24} /><b>{BRAND.product}</b>{#if s.company}<span class="sep">{s.company}</span>{/if}<span class="vh">, {w.head.home}</span></button>
     <div class="hr">
-      {#if s.ai && ui.view === "home" && s.talks.length}<button class="ib tks" aria-label={w.head.past} onclick={() => (ui.fresh(), (ui.sheet = ui.phone))}><Icon name="chat" size={18} /><span>{w.head.talks}</span></button>{/if}
+      {#if !s.guest && ui.view === "home" && s.talks.length}<button class="ib tks" aria-label={w.head.past} onclick={() => (ui.fresh(), (ui.sheet = ui.phone))}><Icon name="chat" size={18} /><span>{w.head.talks}</span></button>{/if}
       {#if ui.phone && ui.view === "work" && ui.mode === "talk" && ui.conversation?.own && s.mate && s.own?.desk}<a class="ib large" href={s.large(ui.conversation.name)} aria-label={w.side.large}><Icon name="full" size={18} /></a>{/if}
       <button class="ib past" aria-label={w.head.past} aria-expanded={ui.sheet} onclick={() => (ui.sheet = !ui.sheet)}><Icon name="past" size={20} /></button>
       <button class="ib bk" aria-label={w.back} onclick={ui.home}><Icon name="x" size={20} /></button>

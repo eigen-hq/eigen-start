@@ -95,6 +95,6 @@
   <span class="ph" aria-hidden="true">{#if shows}{#key n}<b>{l[n % l.length]}</b>{/key}{/if}</span>
   <span class="wv" aria-hidden="true">{#each Array(18) as _, i (i)}<i></i>{/each}</span>
   {#if ui.takes}<button type="button" class="mic" aria-label={w.line.attach} title={w.line.attach} onclick={() => pick?.click()}><Icon name="clip" size={18} /></button>{/if}
-  {#if s.ai && s.place.voice && canSpeak}<button type="button" class="mic" class:on={!!mic} aria-pressed={!!mic} aria-label={mic ? w.line.stop : w.line.speak} onclick={speak}><Icon name={mic ? "stop" : "mic"} size={18} /></button>{/if}
+  {#if !s.guest && s.place.voice && canSpeak}<button type="button" class="mic" class:on={!!mic} aria-pressed={!!mic} aria-label={mic ? w.line.stop : w.line.speak} onclick={speak}><Icon name={mic ? "stop" : "mic"} size={18} /></button>{/if}
   <button class="go" aria-label={w.line.send} aria-disabled={!ui.q.trim() && !some}><Icon name="up" size={18} /></button>
 </form>

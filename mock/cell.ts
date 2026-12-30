@@ -10,7 +10,7 @@ const FEASTS = ["new-year", "christmas-orthodox", "lunar-new-year", "carnival", 
 export type S = components["schemas"];
 type Cap = S["AppJob"]["capability"];
 
-export const scenes = ["normal", "first", "many", "two", "broken", "update", "empty", "nodev", "noai", "guest", "mate", "asleep"] as const;
+export const scenes = ["normal", "first", "many", "two", "broken", "update", "empty", "nodev", "noai", "connect", "guest", "mate", "asleep"] as const;
 export type Scene = (typeof scenes)[number];
 
 export const ME = "lena.kraemer";
@@ -196,7 +196,7 @@ function waits(now: number, host: string, scene: Scene): S["InboxItem"][] {
     a("hygiene", "bookstack", "BookStack", "Lies die neue Hygieneregel und bestätige sie", "", ["Gelesen"], { due: dayEnd(now, 9) }),
   ];
   if (scene === "normal") return day;
-  if (scene === "noai") return day.slice(1, 2);
+  if (scene === "noai" || scene === "connect") return day.slice(1, 2);
   if (scene !== "many") return [];
   return [
     day[0]!,
@@ -254,7 +254,7 @@ const keeps = (now: number): Pick<Cell, "files" | "remembers" | "skills" | "rout
 };
 
 export function cell(scene: Scene, now: number, host: string): Cell {
-  const a = apps(host), guest = scene === "guest", first = scene === "first", ai = scene !== "noai" && !guest;
+  const a = apps(host), guest = scene === "guest", first = scene === "first", ai = scene !== "noai" && scene !== "connect" && !guest;
   const day = scene === "normal" || scene === "two" || scene === "broken" || scene === "update" || scene === "nodev" || scene === "many";
   const shelf = guest ? [a.first[1]!, a.more[0]!] : first ? a.first : scene === "empty" ? [] : [...a.first, ...a.more, ...(scene === "many" ? a.many : [])];
   const c: Cell = {
@@ -327,7 +327,7 @@ export function cell(scene: Scene, now: number, host: string): Cell {
   if (scene === "broken") c.apps = c.apps.map((x) => (x.name === "nextcloud" ? { ...x, down: true, state: "down" as const } : x));
   if (scene === "update") c.apps = c.apps.map((x) => (x.name === "vaultwarden" ? { ...x, state: "updating" as const } : x));
   if (scene === "nodev") c.devices = { ...c.devices, enabled: false };
-  if (scene === "many") {
+  if (scene === "many" || scene === "connect") {
     c.place.console = `${host}/mock-app/console`;
     c.caller = { ...c.caller, role: "admin" };
   }

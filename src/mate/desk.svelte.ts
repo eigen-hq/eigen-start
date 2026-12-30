@@ -63,6 +63,8 @@ export class Desk {
   private passing = $state<Mood | "">("");
   private looked = $state.raw(looked.get());
 
+  /** Where who runs the cell connects an AI while there is none. */
+  private connect = $state("");
   get name() {
     return this.own?.name || m.stops.off[0]!;
   }
@@ -80,7 +82,7 @@ export class Desk {
     if (this.can || !this.ready) return null;
     const say = ([title, why, go]: string[], to = o?.page, run?: () => void) => ({ title: title!, why: o?.why && o.state !== "off" ? o.why : why!, go: go!, to, run });
     if (this.who.outside) return say(s.guest);
-    if (!o) return say(s.none);
+    if (!o) return this.connect ? say(s.noneAdmin, this.connect) : say(s.none);
     if (o.unavailable) return { ...say(s.unavailable), why: o.unavailable };
     if (o.state === "off" || o.state === "stopped" || o.state === "removing") return say(s[o.state]);
     if (o.reached) return say(s.reached(n), undefined, () => this.go("settings"));
@@ -143,6 +145,9 @@ export class Desk {
       await this.readWork().catch(() => undefined);
       void this.readRoutines().catch(() => undefined);
       void figure.read().catch(() => undefined);
+    } else if (!this.who.outside && this.who.role === "admin") {
+      const { console: at } = must(await api.GET("/v0/me/workplace"));
+      if (at) this.connect = new URL("ai", at).href;
     }
     this.arrive();
     this.ready = true;
