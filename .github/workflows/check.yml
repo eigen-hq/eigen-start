@@ -15,7 +15,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          node-version: ^26.14.0 # before it, Node now and then ended in the middle of a large answer, and the pages with it
       - run: npm ci --no-audit --no-fund
       - run: npm run build
   # The walks in a browser, on two computers side by side.
@@ -32,7 +32,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          node-version: ^26.14.0 # before it, Node now and then ended in the middle of a large answer, and the pages with it
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps --no-shell chromium
       - run: npm run e2e -- --trace off --shard=${{ matrix.part }}/2
@@ -50,7 +50,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          node-version: ^26.14.0 # before it, Node now and then ended in the middle of a large answer, and the pages with it
       - name: Release this version if it is new
         env:
           GH_TOKEN: ${{ github.token }}
